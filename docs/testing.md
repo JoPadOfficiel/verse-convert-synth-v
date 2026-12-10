@@ -208,7 +208,7 @@ The CI
 environment uses Node 22, .NET 10, Rust 1.93.0, an immutable npm install, the
 locked Cargo dependency graph, and Ubuntu 22.04 native Tauri dependencies.
 
-The browser gate retains all 51 rendered application cases and six full page
+The browser gate retains all 67 rendered application cases and six full page
 reloads, with native Tauri IPC/dialogs mocked. It requires a complete passing
 receipt; assertion, navigation, receipt, startup, and cleanup failures remain
 blocking. The lifecycle regression tests also exercise slow startup, process
@@ -575,16 +575,28 @@ broaden an allowlist merely to make a corpus total green.
 ## Lectura liaison verification
 
 `engine::lectura::tests` uses a loopback HTTP server, never the public provider,
-to verify token-only JSON, optional bearer authentication, aligned token/label
-arrays, all five phone labels, authoritative `none`, malformed JSON, unknown
-labels, HTTP/network/timeout failures, redirect refusal and response/request
-bounds. `french_phonetics` injects deterministic predictors for source-owned
+to verify the lyric-free `/v1` status GET, all advertised v1 service-limit units,
+the unauthenticated `/v1/lire` body (`texte` and `langue`), strict Unicode-scalar
+form/offset alignment, apostrophe elision spans, `jonction` values, the five
+locally mapped consonant labels, malformed/unknown response data, HTTP status
+and `Retry-After`, network/timeout failures, redirect refusal and response/request
+bounds. Provider phone fields are never serialized to USTX. `french_phonetics`
+injects deterministic predictors for source-owned
 phrase grouping, manual hints, punctuation, line breaks, provenance barriers,
 owned/unproven holds, split words, phone preservation and target/profile isolation.
-Command tests exercise sealed analysis through direct, batch and bundle exports
-with a counting predictor and the existing stale-snapshot checks. Ordinary test
+Command tests exercise sealed analysis through direct, batch and bundle exports,
+retry snapshot replacement with source/revision checks, and status-free exports.
+The pronunciation memory suite checks local aggregate counters across restart,
+seven UTC days and rollover with no stored lyrics or source IDs. Ordinary test
 and library conversion stays offline; public-service probes use synthetic words
 only and remain separate from the required deterministic gates.
+
+The rendered browser suite checks the startup and refreshed status IPC contains
+no lyric or source arguments, the selector exposes only Automatic and validated
+versions, and Settings displays announced limits and local seven-day counts. It
+also exercises Retry analysis and Convert anyway on separate files, verifies
+that the new snapshot replaces only the retried file, and confirms export makes
+no further Lectura call.
 
 Manual acoustic qualification still requires opening generated USTX in the
 pinned OpenUtau version with a compatible French bank and listening to `tes yeux`,

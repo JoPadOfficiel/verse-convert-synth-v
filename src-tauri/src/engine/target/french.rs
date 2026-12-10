@@ -166,7 +166,15 @@ pub(crate) fn contains_lexeme(key: &str) -> bool {
     }
     if matches!(
         key.as_str(),
-        "d'un" | "ouh" | "tau" | "rê" | "laisses" | "qu'est" | "qu'est-ce" | "montrerai"
+        "d'un"
+            | "ouh"
+            | "tau"
+            | "rê"
+            | "laisses"
+            | "qu'est"
+            | "qu'est-ce"
+            | "montrerai"
+            | "sifflant"
     ) || question_compound(&key)
         || LEXICAL_ALIASES.iter().any(|(alias, _)| *alias == key)
     {
@@ -178,6 +186,7 @@ pub(crate) fn contains_lexeme(key: &str) -> bool {
         || COMMUNITY_INDEX
             .get_or_init(|| shared::index(COMMUNITY))
             .contains_key(key.as_str())
+        || lexical(&key).is_some()
 }
 
 /// Automatic routing may use the same narrowly audited compound readings.
@@ -684,6 +693,50 @@ const LAYOUTS: &[Layout] = &[
         hints: &["fr/s fr/ou", "fr/f fr/l fr/en"],
         orphan_end_slots: &[],
     },
+    // The local French lexical corpus lacks `sifflant`. The source layout and
+    // standard French reading are explicit here: the doubled f is one phone,
+    // and the written final t is latent at a phrase-ending comma.
+    Layout {
+        word: "sifflant",
+        syllables: &["sif", "flant"],
+        hints: &["fr/s fr/ih", "fr/f fr/l fr/en"],
+        orphan_end_slots: &[],
+    },
+    // These monosyllabic words may be written across two lyric attacks. Their
+    // known phones form one word group, with the original second attack marked
+    // as a split so OpenUtau allocates the single nucleus across both pitches.
+    Layout {
+        word: "siffle",
+        syllables: &["sif", "fle"],
+        hints: &["fr/s fr/ih", "fr/f fr/l"],
+        orphan_end_slots: &[],
+    },
+    Layout {
+        word: "siffle(2)",
+        syllables: &["sif", "fle(2)"],
+        hints: &["fr/s fr/ih fr/f fr/l fr/ee", "fr/ee"],
+        orphan_end_slots: &[],
+    },
+    Layout {
+        word: "souffle",
+        syllables: &["souf", "fle"],
+        hints: &["fr/s fr/ou", "fr/f fr/l"],
+        orphan_end_slots: &[],
+    },
+    Layout {
+        word: "cloches",
+        syllables: &["clo", "ches"],
+        hints: &["fr/k fr/l fr/oo", "fr/sh"],
+        orphan_end_slots: &[],
+    },
+    // The source-proven split `d'hi` / `er` spells the one-syllable elision
+    // `d'hier`. Keep its source attacks in one phonetic word group.
+    Layout {
+        word: "d'hier",
+        syllables: &["d'hi", "er"],
+        hints: &["fr/d fr/y", "fr/ae fr/r"],
+        orphan_end_slots: &[],
+    },
     Layout {
         word: "courber",
         syllables: &["cour", "ber"],
@@ -782,6 +835,79 @@ fn phrase_break_before(text: &str) -> bool {
         .starts_with([',', '.', ';', ':', '!', '?', '…'])
 }
 
+const MUTE_H_WORDS: &[&str] = &["hélicoptère", "hélicoptères", "homme", "hommes"];
+const ON_VERB_FORMS: &[&str] = &[
+    "a",
+    "aime",
+    "allait",
+    "arrive",
+    "attend",
+    "avait",
+    "aura",
+    "écoute",
+    "entend",
+    "entendait",
+    "entendra",
+    "est",
+    "était",
+    "ouvre",
+    "oublie",
+    "observe",
+    "obéit",
+    "ira",
+    "irait",
+    "entre",
+];
+const VIEUX_NOUNS: &[&str] = &[
+    "ami", "amis", "enfant", "enfants", "homme", "hommes", "yeux",
+];
+
+fn liaison_target_is_vowel_initial(word: &str) -> bool {
+    let key = normalize(word);
+    let Some(first) = key.chars().find(|character| character.is_alphabetic()) else {
+        return false;
+    };
+    match first {
+        'a' | 'à' | 'â' | 'e' | 'é' | 'è' | 'ê' | 'ë' | 'i' | 'î' | 'ï' | 'o' | 'ô' | 'u' | 'ù'
+        | 'û' | 'ü' | 'y' | 'ÿ' => true,
+        // Unknown h words are barriers. Only local entries with positive
+        // liaison evidence may authorize an h-muet onset.
+        'h' => MUTE_H_WORDS.contains(&key.as_str()),
+        _ => false,
+    }
+}
+
+pub(crate) fn on_precedes_verb(word: &str) -> bool {
+    let key = normalize(word);
+    contains_lexeme(&key) && ON_VERB_FORMS.contains(&key.as_str())
+}
+
+/// Deterministic local liaison rules retained when Lectura is unavailable.
+fn local_liaison(left: &str, right: &str) -> Option<Label> {
+    if !liaison_target_is_vowel_initial(right) {
+        return None;
+    }
+    let right = normalize(right);
+    match (left, right.as_str()) {
+        ("tout", "au" | "à") | ("est", "un") => Some(Label::Lt),
+        (
+            "mes" | "tes" | "ses" | "les" | "des" | "nos" | "vos" | "ces",
+            "ami" | "amis" | "amours" | "enfant" | "enfants" | "hélicoptère" | "hélicoptères"
+            | "homme" | "hommes" | "yeux",
+        ) => Some(Label::Lz),
+        ("un" | "mon" | "ton" | "son", "ami" | "enfant") => Some(Label::Ln),
+        ("on", _) if on_precedes_verb(right.as_str()) => Some(Label::Ln),
+        ("vieux", _) if VIEUX_NOUNS.contains(&right.as_str()) => Some(Label::Lz),
+        _ => None,
+    }
+}
+
+fn provider_label_is_allowed(left: &str, right: &str, label: Label) -> bool {
+    label == Label::None
+        || (liaison_target_is_vowel_initial(right)
+            && crate::engine::lectura::local_spelling_allows(left, label))
+}
+
 /// Next attack inside this source row, allowing only touching genuine holds.
 fn next_attack(notes: &[ProjectedNote], head: usize) -> Option<usize> {
     let mut index = head + 1;
@@ -855,6 +981,35 @@ fn same_source_domain(left: &ProjectedNote, right: &ProjectedNote) -> bool {
 
 fn same_reading_domain(left: &ProjectedNote, right: &ProjectedNote) -> bool {
     same_lane(&left.lyric, &right.lyric) && same_source_domain(left, right)
+}
+
+fn unlinked_noel_fragments(notes: &[ProjectedNote]) -> Vec<(usize, usize)> {
+    let mut groups = Vec::new();
+    for head in 0..notes.len().saturating_sub(1) {
+        let tail = head + 1;
+        let (Some(left), Some(right)) = (source(&notes[head].lyric), source(&notes[tail].lyric))
+        else {
+            continue;
+        };
+        if text(&notes[head].lyric).is_none_or(manual)
+            || text(&notes[tail].lyric).is_none_or(manual)
+            || left.syllabic.is_some()
+            || right.syllabic.is_some()
+            || candidate(&notes[head].lyric).as_deref() != Some("no")
+            || candidate(&notes[tail].lyric).as_deref() != Some("el")
+            || !same_reading_domain(&notes[head], &notes[tail])
+            || !same_lane(&notes[head].lyric, &notes[tail].lyric)
+            || !touches(&notes[head], &notes[tail])
+            || left.line_break.is_some()
+            || right.line_break.is_some()
+            || text(&notes[head].lyric).is_some_and(ends_phrase)
+            || !contains_lexeme("noel")
+        {
+            continue;
+        }
+        groups.push((head, tail));
+    }
+    groups
 }
 
 /// A proven continuation may retain its original technical chord-member track.
@@ -1378,6 +1533,9 @@ fn apply_inner(
     let source_notes = predictor.map(|_| notes.to_vec());
     let mut diagnostics = Vec::new();
     let mut changed = vec![false; notes.len()];
+    let mut unresolved_word_heads = vec![None; notes.len()];
+    let mut unresolved_words = HashMap::<usize, (String, Vec<usize>)>::new();
+    let noel_fragments = unlinked_noel_fragments(notes);
     let fragments = shared::fragments(notes);
     let contextual_blans: Vec<_> = (0..notes.len())
         .filter(|&head| contextual_blan(notes, head))
@@ -1419,9 +1577,25 @@ fn apply_inner(
             } else {
                 words.push((head, *members.last().unwrap(), layout.word.into()));
             }
-            for (member, hint) in members.into_iter().zip(layout.hints) {
-                pronounce(&mut notes[member], hint);
-                changed[member] = true;
+            if matches!(
+                layout.word,
+                "siffle" | "siffle(2)" | "souffle" | "cloches" | "d'hier"
+            ) {
+                let hint = audited_lexical(layout.word).unwrap_or_else(|| layout.hints.join(" "));
+                shared::pronounce_word(notes, &members, layout.word, &hint);
+                if layout.word == "siffle(2)" {
+                    if let ProjectedLyric::Pronounced { text, .. } = &mut notes[head].lyric {
+                        *text = "siffle".into();
+                    }
+                }
+                for member in members {
+                    changed[member] = true;
+                }
+            } else {
+                for (member, hint) in members.into_iter().zip(layout.hints) {
+                    pronounce(&mut notes[member], hint);
+                    changed[member] = true;
+                }
             }
             break;
         }
@@ -1467,16 +1641,68 @@ fn apply_inner(
             words.push((members[0], *members.last().unwrap(), key.clone()));
         }
         if let Some(hint) = hint {
-            if shared::vowel_count(&hint) == members.len() {
+            let vowels = shared::vowel_count(&hint);
+            if vowels > 0 && vowels == members.len() {
                 shared::pronounce_word(notes, &members, &key, &hint);
                 words.push((members[0], *members.last().unwrap(), key));
                 for member in members {
                     changed[member] = true;
                 }
+            } else {
+                let head = members[0];
+                for &member in &members {
+                    unresolved_word_heads[member] = Some(head);
+                }
+                unresolved_words.insert(head, (key, members));
             }
+        } else {
+            let head = members[0];
+            for &member in &members {
+                unresolved_word_heads[member] = Some(head);
+            }
+            unresolved_words.insert(head, (key, members));
         }
     }
     for index in 0..notes.len() {
+        if let Some((head, tail)) = noel_fragments
+            .iter()
+            .copied()
+            .find(|(head, tail)| *head == index || *tail == index)
+        {
+            if index == head {
+                diagnostics.push(diagnose(
+                    UNSUPPORTED,
+                    format!(
+                        "French Millefeuille cannot decide whether source fragments {:?} and {:?} form one word or two; both rows and attacks remain separate for passage verification.",
+                        text(&notes[head].lyric).unwrap_or_default(),
+                        text(&notes[tail].lyric).unwrap_or_default(),
+                    ),
+                    &note_ids[head],
+                ));
+            }
+            continue;
+        }
+        if let Some(head) = unresolved_word_heads[index] {
+            if head == index {
+                let (key, members) = &unresolved_words[&head];
+                let raw_fragments: Vec<_> = members
+                    .iter()
+                    .map(|&member| text(&notes[member].lyric).unwrap_or_default())
+                    .collect();
+                let ids: Vec<_> = members
+                    .iter()
+                    .map(|&member| note_ids[member].as_str())
+                    .collect();
+                diagnostics.push(diagnose(
+                    UNSUPPORTED,
+                    format!(
+                        "French Millefeuille could not resolve complete source word {key:?} from fragments {raw_fragments:?} on notes {ids:?}; original lyric fragments and attacks were retained."
+                    ),
+                    &note_ids[index],
+                ));
+            }
+            continue;
+        }
         if let Some(key) = candidate(&notes[index].lyric) {
             if contextual_blans.contains(&index) {
                 let display = text(&notes[index].lyric).unwrap().to_owned();
@@ -1533,6 +1759,11 @@ fn apply_inner(
         if !liaison_contact(notes, tail, index) {
             continue;
         }
+        // A provider label can select among local French liaison phones, but
+        // it cannot turn a consonant or aspirated-h onset into a liaison site.
+        if !liaison_target_is_vowel_initial(right) {
+            continue;
+        }
         let Some(left_text) = text(&notes[tail].lyric) else {
             continue;
         };
@@ -1544,14 +1775,9 @@ fn apply_inner(
                 Some(phone) => phone,
                 None => continue,
             },
-            None => match (left.as_str(), right.as_str()) {
-                ("tout", "au" | "à") | ("est", "un") => "fr/t",
-                (
-                    "mes" | "tes" | "ses" | "les" | "des" | "nos" | "vos" | "ces",
-                    "ami" | "amis" | "amours" | "enfant" | "enfants" | "homme" | "hommes" | "yeux",
-                ) => "fr/z",
-                ("un" | "mon" | "ton" | "son", "ami" | "enfant") => "fr/n",
-                _ => continue,
+            None => match local_liaison(left, right).and_then(Label::phone) {
+                Some(phone) => phone,
+                None => continue,
             },
         };
         let ProjectedLyric::Pronounced { phonemes, .. } = &mut notes[index].lyric else {
@@ -1721,7 +1947,7 @@ fn predict_phrases(
             diagnostics.push(Diagnostic {
                 code: LOOKUP_FAILED.into(),
                 severity: DiagnosticSeverity::Warning,
-                message: Failure::Limit.message().into(),
+                message: Failure::Limit.message(),
                 source_id: Some(note_ids[words[start].0].clone()),
             });
             start = end;
@@ -1767,7 +1993,23 @@ fn predict_phrases(
                         .collect();
                     predictor.predict(&phrase).and_then(|labels| {
                         if labels.len() == lookup_end - lookup_start {
-                            Ok(labels)
+                            let invalid_final =
+                                labels.last().is_some_and(|label| *label != Label::None);
+                            let invalid_boundary = labels
+                                .iter()
+                                .take(labels.len().saturating_sub(1))
+                                .enumerate()
+                                .any(|(offset, label)| {
+                                    let left = tokens[lookup_start + offset].as_deref().unwrap();
+                                    let right =
+                                        tokens[lookup_start + offset + 1].as_deref().unwrap();
+                                    !provider_label_is_allowed(left, right, *label)
+                                });
+                            if invalid_final || invalid_boundary {
+                                Err(Failure::InvalidResponse)
+                            } else {
+                                Ok(labels)
+                            }
                         } else {
                             Err(Failure::InvalidResponse)
                         }
@@ -1786,7 +2028,7 @@ fn predict_phrases(
                     Err(error) => diagnostics.push(Diagnostic {
                         code: LOOKUP_FAILED.into(),
                         severity: DiagnosticSeverity::Warning,
-                        message: error.message().into(),
+                        message: error.message(),
                         source_id: Some(note_ids[words[lookup_start].0].clone()),
                     }),
                 }
@@ -1796,4 +2038,22 @@ fn predict_phrases(
         start = end;
     }
     result
+}
+
+#[cfg(test)]
+mod local_liaison_tests {
+    use super::*;
+
+    #[test]
+    fn local_fallback_requires_attested_grammatical_context_and_safe_onsets() {
+        assert_eq!(local_liaison("on", "entend"), Some(Label::Ln));
+        assert_eq!(local_liaison("vieux", "enfants"), Some(Label::Lz));
+        assert_eq!(local_liaison("vieux", "hommes"), Some(Label::Lz));
+        assert_eq!(local_liaison("les", "hommes"), Some(Label::Lz));
+        assert_eq!(local_liaison("les", "hélicoptères"), Some(Label::Lz));
+        assert_eq!(local_liaison("vieux", "héros"), None);
+        assert_eq!(local_liaison("vieux", "aide"), None);
+        assert_eq!(local_liaison("on", "enfants"), None);
+        assert_eq!(local_liaison("les", "chats"), None);
+    }
 }

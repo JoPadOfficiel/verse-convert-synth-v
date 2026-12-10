@@ -35,7 +35,8 @@ const registeredCommands = registrations[0][1].split(",").map((name) => name.tri
 test("registered conversion and export RPCs expose only frozen-snapshot adapters", () => {
   assert.deepEqual(registeredCommands.toSorted(), [
     "renderer_status",
-    "pronunciation_convert_files", "pronunciation_export_svp", "pronunciation_export_bundle",
+    "pronunciation_convert_files", "pronunciation_retry_analysis", "pronunciation_export_svp", "pronunciation_export_bundle",
+    "pronunciation_lectura_status", "pronunciation_usage_history", "pronunciation_set_lectura_version",
     "pronunciation_memory", "pronunciation_compare", "pronunciation_confirm",
     "pronunciation_set_status", "pronunciation_exchange", "pronunciation_cancel",
     "pronunciation_release_snapshots",
@@ -43,6 +44,27 @@ test("registered conversion and export RPCs expose only frozen-snapshot adapters
   for (const legacy of ["convert_files", "export_svp", "export_bundle"]) {
     assert.ok(!registeredCommands.includes(legacy), `${legacy} must not bypass snapshot enforcement`);
   }
+});
+
+test("Lectura status is lyric-free and retry names only its prior analysis snapshot", async () => {
+  calls.length = 0;
+  invokeResult = { lectura: { state: "available", validatedVersions: ["v1"] }, usage: [] };
+  await api.getLecturaServiceStatus();
+  assert.equal(calls[0].command, "pronunciation_lectura_status");
+  assert.equal(calls[0].payload, undefined, "status command has no lyric, source path or identifier arguments");
+  calls.length = 0;
+  invokeResult = { usage: [], usageAvailable: true, usageWarning: null };
+  await api.getPronunciationUsage();
+  assert.equal(calls[0].command, "pronunciation_usage_history");
+  assert.equal(calls[0].payload, undefined, "local usage refresh has no source or network arguments");
+  calls.length = 0;
+  const file = { path: "/tmp/retry.mscz", ok: true, pronunciationSnapshotId: "analysis:old" };
+  invokeResult = { ...file, pronunciationSnapshotId: "analysis:new" };
+  await api.retryPronunciationAnalysis(file, "english", undefined, "ustx", "automatic");
+  assert.equal(calls[0].command, "pronunciation_retry_analysis");
+  assert.equal(calls[0].payload.snapshotId, "analysis:old");
+  assert.equal(calls[0].payload.path, file.path);
+  assert.equal(calls[0].payload.exportTarget, "ustx");
 });
 
 test("frontend direct, batch and bundle exports use registered RPCs with the analysed snapshot", async () => {
@@ -111,12 +133,13 @@ const callbackCode = ts.transpileModule(changeTargetSource, { compilerOptions: {
 
 function reanalysisHarness(convertFiles, initialProfile = "default") {
   const state = { items: [{ path: "song.mscz", ok: true }], exportTarget: "ustx", pronunciationProfile: initialProfile,
-    selected: new Set(["song.mscz"]), exportErrors: { "song.mscz": "old export error" }, exportProgress: { "song.mscz": {} }, globalError: null, busy: false, savedProfiles: [] };
+    selected: new Set(["song.mscz"]), exportErrors: { "song.mscz": "old export error" }, exportProgress: { "song.mscz": {} }, lecturaFallbackApprovals: {}, globalError: null, busy: false, savedProfiles: [] };
   const scope = { items: state.items, exportTarget: state.exportTarget, pronunciationProfile: state.pronunciationProfile,
     language: "english", overrides: {}, convertFiles, commandErrorMessage: (error) => error.message,
+    refreshLocalUsage: async () => {},
     storePronunciationProfile: (profile) => state.savedProfiles.push(profile),
     beginBusy: () => { if (state.busy) return false; state.busy = true; return true; }, endBusy: () => { state.busy = false; } };
-  for (const key of ["items", "exportTarget", "pronunciationProfile", "selected", "exportErrors", "exportProgress", "globalError"]) {
+  for (const key of ["items", "exportTarget", "pronunciationProfile", "selected", "exportErrors", "exportProgress", "lecturaFallbackApprovals", "globalError"]) {
     scope[`set${key[0].toUpperCase()}${key.slice(1)}`] = (value) => { state[key] = typeof value === "function" ? value(state[key]) : value; };
   }
   return { state, change: new Function(...Object.keys(scope), `${callbackCode}\nreturn changeTarget;`)(...Object.values(scope)) };
@@ -247,8 +270,8 @@ test("memory reanalysis callback replaces FileResults and their snapshots", asyn
   find(appSource);assert.ok(source);
   const result=[{path:"song.mscz",ok:true,pronunciationSnapshotId:"new-analysis"}];
   let items=[{path:"song.mscz",ok:true,pronunciationSnapshotId:"retired-analysis"}];let ended=false;
-  const callback=new Function("items","beginBusy","endBusy","setGlobalError","convertFiles","language","overrides","exportTarget","pronunciationProfile","setItems","setExportErrors","setExportProgress","setSelected","commandErrorMessage",
+  const callback=new Function("items","beginBusy","endBusy","setGlobalError","convertFiles","language","overrides","exportTarget","pronunciationProfile","setItems","setExportErrors","setExportProgress","setLecturaFallbackApprovals","setSelected","commandErrorMessage","refreshLocalUsage",
     ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2020}}).outputText+"\nreturn reanalyseLoaded;")(
-      items,()=>true,()=>{ended=true;},()=>{},async(paths,write)=>{assert.deepEqual(paths,["song.mscz"]);assert.equal(write,false);return result;},"english",{},"ustx","automatic",(value)=>{items=value;},()=>{},()=>{},()=>{},(e)=>e.message);
+      items,()=>true,()=>{ended=true;},()=>{},async(paths,write)=>{assert.deepEqual(paths,["song.mscz"]);assert.equal(write,false);return result;},"english",{},"ustx","automatic",(value)=>{items=value;},()=>{},()=>{},()=>{},()=>{},(e)=>e.message,async()=>{});
   await callback();assert.equal(items,result);assert.equal(items[0].pronunciationSnapshotId,"new-analysis");assert.ok(ended);
 });

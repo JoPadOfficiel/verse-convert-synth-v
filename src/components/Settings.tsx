@@ -15,8 +15,23 @@ import {
   pickRenderer,
   type RendererStatus,
   type ExportTarget,
+  type PronunciationServiceView,
+  type LecturaServiceLimit,
   type PronunciationProfile,
 } from "@/lib/tauri";
+import type { LecturaVersionChoice } from "@/lib/pronunciation-preference";
+
+const LECTURA_SERVICE_LABELS: Record<LecturaServiceLimit["name"], string> = {
+  lexique: "Lexicon",
+  lire: "Read",
+  ecrire: "Write",
+  corriger: "Correct",
+  traduction: "Translate",
+  synthese: "Synthesis",
+  reconnaissance: "Recognition",
+};
+const lecturaUnitLabel = (unit: string) =>
+  unit === "caracteres" ? "characters" : unit === "requetes" ? "requests" : unit === "secondes" ? "seconds" : unit;
 
 export function Settings({
   outDir,
@@ -24,6 +39,11 @@ export function Settings({
   rendererPath,
   setRendererPath,
   rendererStatus,
+  lecturaService,
+  lecturaRefreshing,
+  lecturaVersion,
+  onLecturaVersionChange,
+  onLecturaRefresh,
   exportTarget,
   pronunciationProfile,
   onPronunciationChange,
@@ -36,6 +56,11 @@ export function Settings({
   rendererPath?: string;
   setRendererPath: (path?: string) => void;
   rendererStatus: RendererStatus | null;
+  lecturaService: PronunciationServiceView | null;
+  lecturaRefreshing: boolean;
+  lecturaVersion: LecturaVersionChoice;
+  onLecturaVersionChange: (version: LecturaVersionChoice) => void;
+  onLecturaRefresh: () => void;
   exportTarget: ExportTarget;
   pronunciationProfile: PronunciationProfile;
   onPronunciationChange: (profile: PronunciationProfile) => void;
@@ -72,6 +97,14 @@ export function Settings({
         ? `${rendererStatus.provider ?? "MuseScore"} ready${rendererStatus.version ? ` · ${rendererStatus.version}` : ""}`
         : rendererStatus.message ??
           "MuseScore Studio 3.6.2 or 4 with score-parts support is required for complete bundles.";
+  const lectura = lecturaService?.lectura;
+  const lecturaStateMessage = !lectura
+    ? "Checking Lectura service status…"
+    : lectura.state === "available"
+      ? `Available · ${lectura.version}`
+      : lectura.state === "unvalidated"
+        ? `Contract not validated · ${lectura.version ?? "unknown version"}`
+        : "Unavailable · local liaison rules remain available";
 
   return (
     <div className="flex flex-col gap-6">
@@ -135,6 +168,79 @@ export function Settings({
             warning; export reuses the analysis without another lookup.</>
           )}
         </p>
+        <section className="rounded-md border p-3" aria-label="Lectura liaison service">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <Label htmlFor="lectura-version">Lectura liaison API version</Label>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={lecturaRefreshing}
+              onClick={onLecturaRefresh}
+            >
+              {lecturaRefreshing ? "Refreshing…" : "Refresh status"}
+            </Button>
+          </div>
+          <select
+            id="lectura-version"
+            value={lecturaVersion}
+            disabled={busy}
+            onChange={(event) => onLecturaVersionChange(event.target.value as LecturaVersionChoice)}
+            className="mt-2 w-full rounded-md border bg-background px-3 py-2 text-sm disabled:opacity-50"
+          >
+            <option value="auto">Automatic</option>
+            {(lectura?.validatedVersions ?? []).map((version) => (
+              <option key={version} value={version}>{version}</option>
+            ))}
+          </select>
+          <p className={"mt-2 text-xs " + (lectura?.state === "available" ? "text-success" : "text-warning")}>
+            {lecturaStateMessage}
+          </p>
+          {lectura?.message && <p className="mt-1 text-xs text-muted-foreground">{lectura.message}</p>}
+          {lectura?.services.length ? (
+            <div className="mt-2 border-t pt-2">
+              <p className="mb-1 font-medium text-foreground">Published v1 limits · Verse uses Read only</p>
+              <div className="space-y-1">
+                {lectura.services.map((service) => (
+                  <div key={service.name} className="grid grid-cols-[6rem_1fr] gap-2">
+                    <span>{LECTURA_SERVICE_LABELS[service.name]} · {service.state === "ouvert" ? "open" : "closed"}</span>
+                    <span className="text-right tabular-nums">
+                      {service.maxPerRequest.toLocaleString()} {lecturaUnitLabel(service.maxPerRequestUnit ?? service.unit)} / request · {service.dailyQuotaPerIp.toLocaleString()} {lecturaUnitLabel(service.unit)} / IP / UTC day
+                    </span>
+                  </div>
+                ))}
+              </div>
+              {lectura.reset && <p className="mt-1">{lectura.reset}</p>}
+            </div>
+          ) : lectura?.maxCharactersPerRequest != null && lectura.dailyCharactersPerIp != null ? (
+            <p className="mt-1 text-xs text-muted-foreground">
+              Published Read limit: {lectura.maxCharactersPerRequest.toLocaleString()} characters per request · {lectura.dailyCharactersPerIp.toLocaleString()} characters per IP each UTC day.
+              {lectura.reset ? ` ${lectura.reset}.` : ""}
+            </p>
+          ) : null}
+          <p className="mt-1 text-xs text-muted-foreground">
+            Remaining server quota is unknown. Local counts cover this Verse installation only.
+          </p>
+          {lecturaService && !lecturaService.usageAvailable && lecturaService.usageWarning && (
+            <p className="mt-1 text-xs text-warning" role="status">{lecturaService.usageWarning}</p>
+          )}
+          <div className="mt-3 border-t pt-2">
+            <p className="mb-1 font-medium text-foreground">Last 7 UTC days</p>
+            <p className="mb-1 text-muted-foreground">
+              Request totals may include failed sends that reached the request path; connection failures before a connection are excluded.
+            </p>
+            <div className="max-h-40 space-y-1 overflow-y-auto">
+              {(lecturaService?.usage ?? []).map((day) => (
+                <div key={day.utcDay} className="grid grid-cols-[5.5rem_1fr] gap-2">
+                  <span>{new Date(day.utcDay * 86_400_000).toISOString().slice(0, 10)}</span>
+                  <span className="text-right tabular-nums">
+                    status {day.statusRequests} · lire {day.lireRequests} / {day.lireCharacters} chars · analyses {day.sourcesAnalyzed} · retries {day.retries} · exports {day.exports}
+                  </span>
+                </div>
+              ))}
+              {!lecturaService?.usage.length && <p>No local usage recorded.</p>}
+            </div>
+          </div>
+        </section>
         <a className="text-xs underline" href="/licenses/french-community-dictionary.txt" target="_blank" rel="noreferrer">
           French community dictionary license
         </a>

@@ -51,27 +51,43 @@ Verse is an offline Tauri desktop application that converts source-owned MIDI/KA
 - Base USTX facts may come from the qualified 0.1.568 source, but per-note `phonemizer` behavior is a 0.1.569+ fact. Verify format behavior against the exact pinned OpenUtau source rather than documentation alone.
 
 <!-- /bmad:context -->
-## Human-approved French liaison API exception (2026-10-07)
+## Human-approved French liaison API exception (2026-10-07; v1 scope 2026-12-10)
 
-The human explicitly selected Lectura's public API for French liaison and accepted
-internet use for this narrow feature. This overrides the offline policy only for
-USTX FrenchMillefeuille and Automatic French liaison analysis. Send only complete
-source-owned French word tokens in safe contiguous phrases; use only liaison
-labels and retain Verse's Millefeuille phones and source/music guards. Never send
-audio, scores, note metadata, source IDs or other languages. No model weights,
-runtime model downloads or remote language classification are authorized.
-Disclose lyric transfer in English UI/docs, do not claim provider content retention
-is known, use bounded requests with local fallback and stable safe diagnostics,
-and reuse the sealed analysis projection during export without remote calls.
+Internet use is authorized only for French liaison analysis in USTX French
+Millefeuille and Automatic, plus a lyric-free Lectura status check at application
+startup and on user refresh. The status route is only
+`GET https://api.lectura.world/v1`; it has no body, authorization header, lyric,
+path or identifier. No other Lectura route or service is authorized.
+
+Analysis may send only complete, source-owned French words in safe contiguous
+phrases to `POST https://api.lectura.world/v1/lire`, with `texte` and
+`langue: "fr"`; omit optional `options`. Do not send audio, scores, note metadata,
+source IDs, paths, other-language words or bearer tokens. Do not import provider
+IPA or phone sequences into a project. Align `forme`, Unicode-scalar `debut` /
+`fin` and `jonction`; decode only one recognized aligned liaison consonant into
+a Verse label, check its source spelling, then discard the provider field. Reject
+the whole phrase on any mismatch. An invalid response does not revoke a
+previously validated v1 contract; unknown status versions remain unavailable for
+Automatic selection.
+
+Language detection and pronunciation remain bundled, deterministic, local and
+non-translating. This Lectura v1 change adds no external weights, datasets or
+third-party code. Do not download models at runtime or classify language
+remotely. Disclose lyric transfer in English UI/docs; provider content retention
+remains unknown. Lookup failures retain local rules and emit
+`FRENCH_LIAISON_LOOKUP_FAILED` without lyrics or response payloads. HTTP status
+and numeric `Retry-After` may be shown only when provided. Advertised service
+limits are informational; do not claim remaining server quota. Local seven-day
+counters store aggregates only, with no lyric, title, path or source identifier.
+
+Use one bounded blocking client per French USTX analysis batch (2 s connect / 4 s
+request, no retries or redirects). Limit each request by the validated v1
+`lire` character limit, 128 tokens and 16 KiB serialized body; responses cap at
+256 KiB. The batch network budget is eight seconds and service unavailability
+stops later lookups. Retry analysis checks source hash, settings, confirmed
+memory and cancellation, seals a fresh outcome, then atomically replaces the
+snapshot for only that file. Failure leaves the previous snapshot unchanged.
+Convert anyway exports its current local snapshot. Exports must never invoke
+Lectura. Retained outcomes have a 256 MiB aggregate fingerprint-size budget and
+ordered engine-input/diagnostic identities; release clears observer references.
 All other conversion paths remain offline and local-first.
-
-Lectura implementation uses one bounded blocking client per French USTX analysis
-batch (2 s connect / 4 s request, no retries or redirects). The optional backend
-`VERSE_LECTURA_BEARER_TOKEN` never enters the frontend. Stable
-`FRENCH_LIAISON_LOOKUP_FAILED` warnings contain no lyric or response payload.
-Sealed snapshots retain the in-memory analysis outcome for direct, batch and
-bundle exports; exports must never instantiate or invoke the liaison client.
-The batch network budget is eight seconds and service unavailability stops
-subsequent lookups. Retained outcomes have a 256 MiB aggregate fingerprint-size
-budget, with ordered engine-input and diagnostic identities; release clears
-observer references.

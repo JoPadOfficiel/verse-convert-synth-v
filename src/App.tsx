@@ -23,19 +23,31 @@ import {
   defaultBundlePath,
   exportBundle,
   exportVocalsWithDialog,
+  getLecturaServiceStatus,
+  getPronunciationUsage,
   getRendererStatus,
   isAudioUnavailableErrorCode,
   pickFiles,
+  retryPronunciationAnalysis,
+  setLecturaVersion,
   uniqueSupportedPaths,
   type ExportTarget,
   type FileResult,
+  type PronunciationServiceView,
+  type LecturaServiceStatus,
   type Language,
   type Overrides,
   type PronunciationProfile,
   type RendererStatus,
 } from "@/lib/tauri";
 import { applyTrackOverrides } from "@/lib/vocal-overrides";
-import { storedPronunciationProfile, storePronunciationProfile } from "@/lib/pronunciation-preference";
+import {
+  storedLecturaVersion,
+  storedPronunciationProfile,
+  storeLecturaVersion,
+  storePronunciationProfile,
+  type LecturaVersionChoice,
+} from "@/lib/pronunciation-preference";
 import { useTheme } from "@/components/theme-provider";
 import {
   failedExportProgress,
@@ -53,8 +65,22 @@ function storedRendererPath(): string | undefined {
   }
 }
 
+function hasLecturaFailure(item: FileResult): boolean {
+  return (
+    item.warnings.some((warning) => warning.code === "FRENCH_LIAISON_LOOKUP_FAILED") ||
+    item.parts.some((part) =>
+      part.warnings.some((warning) => warning.code === "FRENCH_LIAISON_LOOKUP_FAILED"),
+    ) ||
+    item.tracks.some((track) =>
+      track.warnings.some((warning) => warning.code === "FRENCH_LIAISON_LOOKUP_FAILED"),
+    )
+  );
+}
+
 export default function App() {
   const [items, setItems] = useState<FileResult[]>([]);
+  const itemsRef = useRef(items);
+  itemsRef.current = items;
   const [showSettings, setShowSettings] = useState(false);
   const [showCorrections, setShowCorrections] = useState(false);
   const [correctionsBusy, setCorrectionsBusy] = useState(false);
@@ -65,6 +91,9 @@ export default function App() {
   const [rendererStatus, setRendererStatus] = useState<RendererStatus | null>(
     null,
   );
+  const [lecturaService, setLecturaService] = useState<PronunciationServiceView | null>(null);
+  const [lecturaRefreshing, setLecturaRefreshing] = useState(false);
+  const [lecturaVersion, setLecturaVersionState] = useState<LecturaVersionChoice>(storedLecturaVersion);
   const [dragging, setDragging] = useState(false);
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
@@ -79,6 +108,7 @@ export default function App() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [overrides, setOverrides] = useState<Overrides>({});
   const [exportErrors, setExportErrors] = useState<Record<string, string>>({});
+  const [lecturaFallbackApprovals, setLecturaFallbackApprovals] = useState<Record<string, string>>({});
   const [exportProgress, setExportProgress] = useState<
     Record<string, FileExportProgress>
   >({});
@@ -96,6 +126,112 @@ export default function App() {
     busyRef.current = false;
     setBusy(false);
   }, []);
+
+  const refreshLectura = useCallback(async () => {
+    setLecturaRefreshing(true);
+    try {
+      const service = await getLecturaServiceStatus();
+      setLecturaService(service);
+      let selectedVersion = storedLecturaVersion();
+      if (!service.lectura.validatedVersions.includes(selectedVersion) && selectedVersion !== "auto") {
+        selectedVersion = "auto";
+      }
+      try {
+        await setLecturaVersion(selectedVersion);
+      } catch {
+        selectedVersion = "auto";
+        await setLecturaVersion("auto").catch(() => {});
+      }
+      setLecturaVersionState(selectedVersion);
+      storeLecturaVersion(selectedVersion);
+    } catch (error) {
+      const unavailable: LecturaServiceStatus = {
+        state: "unavailable",
+        version: null,
+        validatedVersions: [],
+        readUnit: null,
+        maxCharactersPerRequest: null,
+        dailyCharactersPerIp: null,
+        reset: null,
+        message: commandErrorMessage(error),
+        services: [],
+      };
+      setLecturaService({ lectura: unavailable, usage: [], usageAvailable: false, usageWarning: "Local usage history is unavailable; analysis and exports remain available." });
+      setLecturaVersionState("auto");
+      storeLecturaVersion("auto");
+      await setLecturaVersion("auto").catch(() => {});
+    } finally {
+      setLecturaRefreshing(false);
+    }
+  }, []);
+
+  const refreshLocalUsage = useCallback(async () => {
+    try {
+      const usage = await getPronunciationUsage();
+      setLecturaService((current) => current ? { ...current, ...usage } : current);
+    } catch {
+      setLecturaService((current) => current ? {
+        ...current,
+        usageAvailable: false,
+        usageWarning: "Local usage history is unavailable; analysis and exports remain available.",
+      } : current);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!showSettings) return;
+    let lastUtcDay = new Date().toISOString().slice(0, 10);
+    void refreshLocalUsage();
+    let timer: number;
+    const refreshIfUtcDayChanged = () => {
+      if (document.visibilityState !== "visible") return;
+      const currentDay = new Date().toISOString().slice(0, 10);
+      if (currentDay !== lastUtcDay) {
+        lastUtcDay = currentDay;
+        void refreshLocalUsage();
+      }
+    };
+    const scheduleMidnightRefresh = () => {
+      const now = new Date();
+      const nextMidnight = Date.UTC(
+        now.getUTCFullYear(),
+        now.getUTCMonth(),
+        now.getUTCDate() + 1,
+      );
+      timer = window.setTimeout(() => {
+        refreshIfUtcDayChanged();
+        scheduleMidnightRefresh();
+      }, Math.max(50, nextMidnight - Date.now()));
+    };
+    const onVisibilityChange = () => refreshIfUtcDayChanged();
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    scheduleMidnightRefresh();
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
+  }, [showSettings, refreshLocalUsage]);
+
+  const lecturaStartupRequested = useRef(false);
+  useEffect(() => {
+    if (lecturaStartupRequested.current) return;
+    lecturaStartupRequested.current = true;
+    void refreshLectura();
+  }, [refreshLectura]);
+
+  async function chooseLecturaVersion(next: LecturaVersionChoice) {
+    if (next !== "auto" && !lecturaService?.lectura.validatedVersions.includes(next)) return;
+    const previous = lecturaVersion;
+    setLecturaVersionState(next);
+    storeLecturaVersion(next);
+    try {
+      await setLecturaVersion(next);
+    } catch (error) {
+      setLecturaVersionState(previous);
+      storeLecturaVersion(previous);
+      setGlobalError(commandErrorMessage(error));
+    }
+  }
 
   const setRendererPath = useCallback((path?: string) => {
     const normalized = path?.trim() || undefined;
@@ -137,7 +273,8 @@ export default function App() {
 
   const addPaths = useCallback(
     async (paths: string[]) => {
-      const supported = uniqueSupportedPaths(paths);
+      const alreadyLoaded = new Set(itemsRef.current.map((item) => item.path));
+      const supported = uniqueSupportedPaths(paths).filter((path) => !alreadyLoaded.has(path));
       if (!supported.length) return;
       if (!beginBusy()) return;
       setGlobalError(null);
@@ -161,10 +298,11 @@ export default function App() {
       } catch (error) {
         setGlobalError(commandErrorMessage(error));
       } finally {
+        void refreshLocalUsage();
         endBusy();
       }
     },
-    [beginBusy, endBusy, exportTarget, pronunciationProfile, language, overrides],
+    [beginBusy, endBusy, exportTarget, pronunciationProfile, language, overrides, refreshLocalUsage],
   );
 
   useEffect(() => {
@@ -259,6 +397,7 @@ export default function App() {
       // replaced wholesale here, so the paths they refer to are gone anyway.
       setExportErrors({});
       setExportProgress({});
+      setLecturaFallbackApprovals({});
       setSelected(
         (previous) =>
           new Set(
@@ -270,6 +409,67 @@ export default function App() {
     } catch (error) {
       setGlobalError(commandErrorMessage(error));
     } finally {
+      void refreshLocalUsage();
+      endBusy();
+    }
+  }
+
+  function needsLecturaChoice(item: FileResult): boolean {
+    return hasLecturaFailure(item) &&
+      (!item.pronunciationSnapshotId || lecturaFallbackApprovals[item.path] !== item.pronunciationSnapshotId);
+  }
+
+  function approveLocalFallback(item: FileResult) {
+    if (!item.pronunciationSnapshotId) return;
+    setLecturaFallbackApprovals((previous) => ({
+      ...previous,
+      [item.path]: item.pronunciationSnapshotId!,
+    }));
+    setExportErrors((previous) => {
+      const next = { ...previous };
+      delete next[item.path];
+      return next;
+    });
+  }
+
+  async function retryLiaisonAnalysis(item: FileResult) {
+    if (!beginBusy()) return;
+    setGlobalError(null);
+    try {
+      const result = await retryPronunciationAnalysis(
+        item,
+        language,
+        overrides[item.path],
+        exportTarget,
+        pronunciationProfile,
+      );
+      if (result.ok) {
+        setItems((previous) => previous.map((candidate) => candidate.path === item.path ? result : candidate));
+        setLecturaFallbackApprovals((previous) => {
+          const next = { ...previous };
+          delete next[item.path];
+          return next;
+        });
+        setExportErrors((previous) => {
+          const next = { ...previous };
+          delete next[item.path];
+          return next;
+        });
+        setExportProgress((previous) => {
+          const next = { ...previous };
+          delete next[item.path];
+          return next;
+        });
+      } else {
+        setExportErrors((previous) => ({
+          ...previous,
+          [item.path]: result.msg ?? "Retry analysis failed; the prior snapshot is still available.",
+        }));
+      }
+    } catch (error) {
+      setExportErrors((previous) => ({ ...previous, [item.path]: commandErrorMessage(error) }));
+    } finally {
+      void refreshLocalUsage();
       endBusy();
     }
   }
@@ -353,10 +553,19 @@ export default function App() {
           ),
         );
       }
+    } finally {
+      void refreshLocalUsage();
     }
   }
 
   async function exportOneBundle(item: FileResult) {
+    if (needsLecturaChoice(item)) {
+      setExportErrors((previous) => ({
+        ...previous,
+        [item.path]: "Choose Retry analysis or Convert anyway before exporting with local liaison rules.",
+      }));
+      return;
+    }
     if (!beginBusy()) return;
     setGlobalError(null);
     try {
@@ -372,11 +581,22 @@ export default function App() {
   }
 
   async function exportManyBundles(paths: string[]) {
+    const unresolved = paths.filter((path) => {
+      const item = items.find((candidate) => candidate.path === path);
+      return item?.ok && needsLecturaChoice(item);
+    });
+    const exportablePaths = paths.filter((path) => !unresolved.includes(path));
+    if (!exportablePaths.length) {
+      setGlobalError("Choose Retry analysis or Convert anyway for each affected file before exporting.");
+      return;
+    }
     if (!beginBusy()) return;
-    setGlobalError(null);
+    setGlobalError(unresolved.length
+      ? "Files with failed Lectura lookups were skipped. Choose Retry analysis or Convert anyway for those files."
+      : null);
     setExportProgress((previous) => {
       const next = { ...previous };
-      for (const path of paths) {
+      for (const path of exportablePaths) {
         if (items.some((item) => item.path === path && item.ok)) {
           next[path] = queuedExportProgress();
         }
@@ -384,8 +604,8 @@ export default function App() {
       return next;
     });
     try {
-      const bundlePaths = batchBundlePaths(paths, outDir);
-      for (const path of paths) {
+      const bundlePaths = batchBundlePaths(exportablePaths, outDir);
+      for (const path of exportablePaths) {
         const item = items.find((candidate) => candidate.path === path);
         if (!item?.ok) continue;
         await runBundleExport(
@@ -408,14 +628,22 @@ export default function App() {
       setItems(results);
       setExportErrors({});
       setExportProgress({});
+      setLecturaFallbackApprovals({});
       setSelected((previous) => new Set([...previous].filter((path) => results.some((item) => item.path === path && item.ok))));
     } catch (error) {
       setGlobalError(commandErrorMessage(error));
       throw error;
-    } finally { endBusy(); }
+    } finally { void refreshLocalUsage(); endBusy(); }
   }
 
   async function exportVocals(item: FileResult) {
+    if (needsLecturaChoice(item)) {
+      setExportErrors((previous) => ({
+        ...previous,
+        [item.path]: "Choose Retry analysis or Convert anyway before exporting with local liaison rules.",
+      }));
+      return;
+    }
     if (!beginBusy()) return;
     setGlobalError(null);
     try {
@@ -441,6 +669,7 @@ export default function App() {
         [item.path]: commandErrorMessage(error),
       }));
     } finally {
+      void refreshLocalUsage();
       endBusy();
     }
   }
@@ -473,10 +702,16 @@ export default function App() {
           (item) => results.find((result) => result.path === item.path) ?? item,
         ),
       );
+      setLecturaFallbackApprovals((previous) => {
+        const next = { ...previous };
+        delete next[path];
+        return next;
+      });
     } catch (error) {
       setOverrides(previousOverrides);
       setGlobalError(commandErrorMessage(error));
     } finally {
+      void refreshLocalUsage();
       endBusy();
     }
   }
@@ -570,6 +805,11 @@ export default function App() {
           rendererPath={rendererPath}
           setRendererPath={setRendererPath}
           rendererStatus={rendererStatus}
+          lecturaService={lecturaService}
+          lecturaRefreshing={lecturaRefreshing}
+          lecturaVersion={lecturaVersion}
+          onLecturaVersionChange={(version) => void chooseLecturaVersion(version)}
+          onLecturaRefresh={() => void refreshLectura()}
           exportTarget={exportTarget}
           pronunciationProfile={pronunciationProfile}
           onPronunciationChange={(profile) => void changeTarget(exportTarget, profile)}
@@ -622,6 +862,7 @@ export default function App() {
                   setOverrides({});
                   setExportErrors({});
                   setExportProgress({});
+                  setLecturaFallbackApprovals({});
                   setGlobalError(null);
                 }}
               >
@@ -661,8 +902,11 @@ export default function App() {
             exportErrors={exportErrors}
             exportProgress={exportProgress}
             exportTarget={exportTarget}
+            approvedLecturaFallbacks={lecturaFallbackApprovals}
             onBundle={(item) => void exportOneBundle(item)}
             onVocals={(item) => void exportVocals(item)}
+            onRetryLectura={(item) => void retryLiaisonAnalysis(item)}
+            onConvertAnyway={approveLocalFallback}
             selected={selected}
             onToggleSelect={toggleSelect}
             onToggleVocal={toggleVocalExports}

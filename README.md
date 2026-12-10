@@ -138,12 +138,13 @@ Refusing is the point. OpenUtau's own MusicXML importer truncates the same
 timing at `Format/MusicXML.cs:128`, so a refusal is strictly more faithful than
 the software's native behaviour.
 
-Lyrics are source text. They survive byte for byte in any language and there is
-nothing to configure: `src-tauri/tests/language_fidelity.rs` proves it for
-French, Spanish, English, Portuguese, German, Polish and Turkish. Verse has
-never seen the voice database or singer a track will be sung with, so it does
-not fill `database.language` in a `.svp` and the `.ustx` target never writes a
-language at all.
+Verse preserves the original lyric text as source evidence. For an OpenUtau
+export, **Automatic FR + EN + ES + PT** chooses a phonemizer for each supported
+word using local dictionaries and passage context. French liaison analysis can
+send complete French words to Lectura's public v1 `lire` service. A lyric-free
+status check runs at startup and on refresh. If a lookup fails, Verse reports
+the safe service cause and uses local liaison rules. Exports reuse the sealed
+analysis without another lookup. See the [French liaison API exception](docs/formats-and-fidelity.md#french-liaison-api-exception).
 
 ## Complete preservation bundle
 
@@ -466,4 +467,8 @@ mistake those future application/domain seams for already shipped modules.
 
 ## License
 
-[MIT](LICENSE)
+Verse source code is distributed under the [MIT license](LICENSE). Bundled
+pronunciation dictionaries carry their own [attribution and license
+notices](public/licenses). Access to the Lectura service and rights to
+redistribute its code, datasets and model weights are separate. See
+[Lectura resources and licenses](docs/formats-and-fidelity.md#lectura-resources-and-licenses).

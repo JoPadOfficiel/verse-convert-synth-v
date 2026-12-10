@@ -280,6 +280,45 @@ fn automatic_anchor(key: &str) -> Option<PronunciationLanguage> {
     function_word_anchor(key)
 }
 
+fn phrase_anchor(
+    key: &str,
+    article: Option<&str>,
+    following: Option<&str>,
+) -> Option<PronunciationLanguage> {
+    if key == "on" {
+        if let Some(verb) = article.filter(|word| french::on_precedes_verb(word)) {
+            let verb_membership = lexical_membership(verb);
+            let verb_is_french_only =
+                verb_membership[0] && verb_membership.iter().filter(|known| **known).count() == 1;
+            let following_is_french_donor = following.is_some_and(|word| {
+                automatic_anchor(word) == Some(PronunciationLanguage::French) || {
+                    let membership = lexical_membership(word);
+                    membership[0] && membership.iter().filter(|known| **known).count() == 1
+                }
+            });
+            // `on a` is also valid English text. Keep the French anchor for
+            // attested French verbs such as `entend`, and otherwise require
+            // an independent French word after an ambiguous verb like `a`.
+            if verb_is_french_only || following_is_french_donor {
+                return Some(PronunciationLanguage::French);
+            }
+        }
+    }
+    // `vive le/la/les NOUN` is a French optative construction, but the article
+    // alone is shared Romance evidence. Require coherent French phrase scores
+    // across the next lexical head so real FR/ES/PT switches remain possible.
+    if key != "vive"
+        || !article.is_some_and(|word| matches!(word, "le" | "la" | "les"))
+        || !following.is_some_and(french::contains_lexeme)
+    {
+        return None;
+    }
+    let phrase = format!("{} {} {}", key, article.unwrap(), following.unwrap());
+    let (french_score, english_score) = lingua_scores(&phrase);
+    (french_score >= 0.55 && french_score - english_score >= 0.15)
+        .then_some(PronunciationLanguage::French)
+}
+
 /// Grammatical clues distinguish closely related ES/PT passages. These are
 /// soft context votes: e.g. French `mis` and `eu` must not force another language.
 fn romance_context_vote(key: &str) -> f64 {
@@ -459,6 +498,29 @@ pub fn complete_words(track: &ProjectedTrack) -> Vec<crate::pronunciation::sourc
         start = end;
     }
     words
+}
+
+#[cfg(test)]
+mod phrase_anchor_tests {
+    use super::*;
+
+    #[test]
+    fn optative_phrase_needs_coherent_french_following_word() {
+        assert_eq!(
+            phrase_anchor("on", Some("entend"), None),
+            Some(PronunciationLanguage::French)
+        );
+        assert_eq!(
+            phrase_anchor("on", Some("entend"), None),
+            Some(PronunciationLanguage::French)
+        );
+        assert_eq!(
+            phrase_anchor("vive", Some("le"), Some("vent")),
+            Some(PronunciationLanguage::French)
+        );
+        assert_eq!(phrase_anchor("vive", Some("le"), None), None);
+        assert_eq!(phrase_anchor("vive", Some("la"), Some("vida")), None);
+    }
 }
 
 /// Preserve the qualified FR/EN conditional scorer and compare that language
@@ -779,6 +841,54 @@ fn is_neutral_vocalise(key: &str) -> bool {
     )
 }
 
+fn french_optative_source_context(track: &ProjectedTrack, word: &RoutedWord, key: &str) -> bool {
+    if key != "vive" || !word.complete {
+        return false;
+    }
+    let groups = lexical::automatic_words(&track.notes);
+    let Some(index) = groups
+        .iter()
+        .position(|members| members.first() == word.members.first())
+    else {
+        return false;
+    };
+    let (Some(article), Some(following)) = (groups.get(index + 1), groups.get(index + 2)) else {
+        return false;
+    };
+    let (Some(&head), Some(&article_head), Some(&following_head)) =
+        (word.members.first(), article.first(), following.first())
+    else {
+        return false;
+    };
+    let Some(&article_tail) = article.last() else {
+        return false;
+    };
+    let Some(&head_tail) = word.members.last() else {
+        return false;
+    };
+    let owner = &track.notes[head];
+    [article_head, following_head]
+        .iter()
+        .all(|&member| same_language_context_row(owner, &track.notes[member]))
+        && touches(&track.notes[head_tail], &track.notes[article_head])
+        && touches(&track.notes[article_tail], &track.notes[following_head])
+        && !ends_phrase(&track.notes[head_tail])
+        && !ends_phrase(&track.notes[article_tail])
+        && !context_barrier(&track.notes[article_head])
+        && !context_barrier(&track.notes[following_head])
+        && phrase_anchor(
+            key,
+            groups
+                .get(index + 1)
+                .map(|members| lexical::preferred_joined_key(&track.notes, members, known_lexeme))
+                .as_deref(),
+            groups
+                .get(index + 2)
+                .map(|members| lexical::preferred_joined_key(&track.notes, members, known_lexeme))
+                .as_deref(),
+        ) == Some(PronunciationLanguage::French)
+}
+
 fn starts_capitalized(note: &ProjectedNote) -> bool {
     lexical::raw_text(&note.lyric)
         .and_then(|text| text.chars().find(|character| character.is_alphabetic()))
@@ -807,6 +917,11 @@ fn has_independent_language_evidence(
     let head = word.members[0];
     let key = lexical::preferred_joined_key(&track.notes, &word.members, known_lexeme);
     if automatic_anchor(&key) == Some(language) {
+        return true;
+    }
+    if language == PronunciationLanguage::French
+        && french_optative_source_context(track, word, &key)
+    {
         return true;
     }
     let membership = lexical_membership(&key);
@@ -978,8 +1093,8 @@ pub fn route_tracks_with_snapshot(
                 continue;
             };
             let admissible = |onset: u32| {
-                !barriers.get(&key).is_some_and(|times| {
-                    times.iter().any(|time| {
+                barriers.get(&key).is_none_or(|times| {
+                    !times.iter().any(|time| {
                         *time >= onset.min(head.onset_ticks) && *time <= onset.max(head.onset_ticks)
                     })
                 })
@@ -1275,13 +1390,26 @@ fn build_units(notes: &[ProjectedNote], note_ids: &[String]) -> Vec<Unit> {
         let shared = fr_lex && en_lex;
         let shared_or_unknown = fr_lex == en_lex;
         let unknown = !fr_lex && !en_lex;
-        let unit_anchor = function_word_anchor(&key).or_else(|| {
-            (unknown && members.len() > 1)
-                .then(|| lexical::candidate(&notes[head].lyric))
-                .flatten()
-                .as_deref()
-                .and_then(function_word_anchor)
-        });
+        let unit_anchor = function_word_anchor(&key)
+            .or_else(|| {
+                let anchor = phrase_anchor(
+                    &key,
+                    keys.get(position + 1)
+                        .filter(|_| position + 1 < phrase_end)
+                        .map(String::as_str),
+                    keys.get(position + 2)
+                        .filter(|_| position + 2 < phrase_end)
+                        .map(String::as_str),
+                );
+                anchor
+            })
+            .or_else(|| {
+                (unknown && members.len() > 1)
+                    .then(|| lexical::candidate(&notes[head].lyric))
+                    .flatten()
+                    .as_deref()
+                    .and_then(function_word_anchor)
+            });
         let capitalized = capitalized_units[position];
         let local_log_odds = log_odds(self_fr, self_en);
         let chars = self_text.chars().count();
@@ -1544,7 +1672,7 @@ fn build_units(notes: &[ProjectedNote], note_ids: &[String]) -> Vec<Unit> {
             english_score,
             spanish_score: f64::NEG_INFINITY,
             portuguese_score: f64::NEG_INFINITY,
-            local_uncertain,
+            local_uncertain: local_uncertain && unit_anchor.is_none(),
             inherit_passage: (neutral_vocalise || short_unknown)
                 && function_word_anchor(&self_text).is_none(),
         });
@@ -1750,15 +1878,53 @@ fn route_span_with_snapshot(
         }
     }
 
-    for (unit, language) in units.iter().zip(&decisions) {
+    for (position, (unit, language)) in units.iter().zip(&decisions).enumerate() {
+        let mut ranked_scores = unit.scores();
+        ranked_scores.sort_by(|left, right| right.total_cmp(left));
+        let margin = ranked_scores[0] - ranked_scores[1];
+        let membership = lexical_membership(&unit.key);
+        let has_multiple_owners = membership.iter().filter(|known| **known).count() > 1;
+        let short_terminal_homograph = unit.key.chars().count() <= 3
+            && (unit.boundary_after || position + 1 == units.len())
+            && unit.local_uncertain
+            && margin < 2.0;
+        let neighboring_source_anchor = (position > 0
+            && !units[position - 1].boundary_after
+            && (function_word_anchor(&units[position - 1].key).is_some()
+                || phrase_anchor(
+                    &units[position - 1].key,
+                    Some(&unit.key),
+                    units.get(position + 1).map(|next| next.key.as_str()),
+                )
+                .is_some()))
+            || (position + 1 < units.len()
+                && !unit.boundary_after
+                && function_word_anchor(&units[position + 1].key).is_some());
+        if has_multiple_owners
+            && short_terminal_homograph
+            && !unit.inherit_passage
+            && !neighboring_source_anchor
+            && automatic_anchor(&unit.key).is_none()
+        {
+            // A short shared spelling at a row/phrase end has no following
+            // source context. Keep it as text unless another same-row donor
+            // can resolve the owner after sequence routing.
+            diagnostics.push(Diagnostic {
+                code: LOW_CONFIDENCE.into(),
+                severity: DiagnosticSeverity::Warning,
+                message: format!(
+                    "Automatic FR+EN+ES+PT: {:?} remains unclassified because source-row context does not distinguish its supported languages; original text and notes are retained.",
+                    unit.key
+                ),
+                source_id: Some(unit.source_id.clone()),
+            });
+            continue;
+        }
         for &member in &unit.members {
             languages[member] = Some(*language);
             inherit_passage[member] = unit.inherit_passage;
         }
         counts[language.index()] += 1;
-        let mut scores = unit.scores();
-        scores.sort_by(|left, right| right.total_cmp(left));
-        let margin = scores[0] - scores[1];
         if unit.local_uncertain || margin < 1.0 {
             diagnostics.push(Diagnostic {
                 code: LOW_CONFIDENCE.into(),
@@ -1913,6 +2079,320 @@ pub fn route_track(track: &mut ProjectedTrack) -> Vec<Diagnostic> {
 
 const TRACK_STABILIZATION_WORD_RADIUS: usize = 8;
 
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+struct RepeatWordIdentity {
+    track: String,
+    source_note: String,
+    lyric: String,
+    raw: String,
+    part: String,
+    staff: String,
+    voice: String,
+    lane: String,
+    verse: u32,
+}
+
+fn repeat_word_identity(track: &ProjectedTrack, word: &RoutedWord) -> Option<RepeatWordIdentity> {
+    let head = track.notes.get(*word.members.first()?)?;
+    let origin = head.source_evidence.as_ref()?.origin.as_ref()?;
+    let lyric = lexical::source(&head.lyric)?;
+    Some(RepeatWordIdentity {
+        track: origin.track_id.clone(),
+        source_note: origin.source.id.clone(),
+        lyric: lyric.id.clone(),
+        raw: lyric.raw.clone(),
+        part: origin.source.part_id.clone()?,
+        staff: origin.source.staff_id.clone()?,
+        voice: origin.source.voice.clone()?,
+        lane: lyric.lane.clone(),
+        verse: lyric.verse,
+    })
+}
+
+fn repeated_word_context(
+    track: &ProjectedTrack,
+    words: &[RoutedWord],
+    index: usize,
+    identity: &RepeatWordIdentity,
+) -> Option<Vec<Option<(String, String, String)>>> {
+    let current = words.get(index)?;
+    let head = track.notes.get(*current.members.first()?)?;
+    let source = head.source_evidence.as_ref()?.origin.as_ref()?;
+    let occurrence = source.source.occurrence;
+    let segment = playback_segment(head);
+    let candidates: Vec<_> = words
+        .iter()
+        .enumerate()
+        .filter_map(|(candidate_index, candidate)| {
+            let candidate_head = track.notes.get(*candidate.members.first()?)?;
+            let origin = candidate_head.source_evidence.as_ref()?.origin.as_ref()?;
+            let lyric = lexical::source(&candidate_head.lyric)?;
+            (candidate.complete
+                && origin.track_id == identity.track
+                && origin.source.part_id.as_deref() == Some(identity.part.as_str())
+                && origin.source.staff_id.as_deref() == Some(identity.staff.as_str())
+                && origin.source.voice.as_deref() == Some(identity.voice.as_str())
+                && origin.source.occurrence == occurrence
+                && playback_segment(candidate_head) == segment
+                && lyric.lane == identity.lane
+                && lyric.verse == identity.verse)
+                .then(|| {
+                    let key = lexical::preferred_joined_key(
+                        &track.notes,
+                        &candidate.members,
+                        known_lexeme,
+                    );
+                    (candidate_index, candidate, candidate_head, key)
+                })
+        })
+        .collect();
+    let position = candidates
+        .iter()
+        .position(|(candidate_index, _, _, _)| *candidate_index == index)?;
+    let signature_item = |candidate: &(usize, &RoutedWord, &ProjectedNote, String)| {
+        let origin = candidate.2.source_evidence.as_ref()?.origin.as_ref()?;
+        let lyric = lexical::source(&candidate.2.lyric)?;
+        Some((
+            candidate.3.clone(),
+            origin.source.id.clone(),
+            lyric.id.clone(),
+        ))
+    };
+    let connected = |left: &RoutedWord, right: &RoutedWord| {
+        let Some(left_tail) = left
+            .members
+            .last()
+            .and_then(|member| track.notes.get(*member))
+        else {
+            return false;
+        };
+        let Some(right_head) = right
+            .members
+            .first()
+            .and_then(|member| track.notes.get(*member))
+        else {
+            return false;
+        };
+        touches(left_tail, right_head)
+            && !ends_phrase(left_tail)
+            && lexical::source(&right_head.lyric).is_none_or(|lyric| lyric.line_break.is_none())
+    };
+    let mut signature = vec![None; 5];
+    signature[2] = signature_item(&candidates[position]);
+    for distance in 1..=2 {
+        if position >= distance {
+            let mut open = true;
+            for offset in (position - distance)..position {
+                if !connected(candidates[offset].1, candidates[offset + 1].1) {
+                    open = false;
+                    break;
+                }
+            }
+            if open {
+                signature[2 - distance] = signature_item(&candidates[position - distance]);
+            }
+        }
+        if position + distance < candidates.len() {
+            let mut open = true;
+            for offset in position..(position + distance) {
+                if !connected(candidates[offset].1, candidates[offset + 1].1) {
+                    open = false;
+                    break;
+                }
+            }
+            if open {
+                signature[2 + distance] = signature_item(&candidates[position + distance]);
+            }
+        }
+    }
+    Some(signature)
+}
+
+fn repeated_source_language(
+    track: &ProjectedTrack,
+    words: &[RoutedWord],
+    index: usize,
+    low_confidence_heads: &HashSet<usize>,
+) -> Option<PronunciationLanguage> {
+    let identity = repeat_word_identity(track, words.get(index)?)?;
+    let context = repeated_word_context(track, words, index, &identity)?;
+    if context.iter().flatten().count() < 3 {
+        return None;
+    }
+    let mut owners = words
+        .iter()
+        .enumerate()
+        .filter(|(candidate_index, candidate)| {
+            *candidate_index != index
+                && candidate.is_donor()
+                && !low_confidence_heads.contains(&candidate.members[0])
+                && repeat_word_identity(track, candidate).as_ref() == Some(&identity)
+                && repeated_word_context(track, words, *candidate_index, &identity).as_ref()
+                    == Some(&context)
+        })
+        .filter_map(|(_, candidate)| track.notes[candidate.members[0]].pronunciation_language);
+    let owner = owners.next()?;
+    owners.all(|candidate| candidate == owner).then_some(owner)
+}
+
+fn french_word_donor(track: &ProjectedTrack, word: &RoutedWord) -> bool {
+    let head = &track.notes[word.members[0]];
+    if head.pronunciation_language != Some(PronunciationLanguage::French) {
+        return false;
+    }
+    let key = lexical::preferred_joined_key(&track.notes, &word.members, known_lexeme);
+    if automatic_anchor(&key) == Some(PronunciationLanguage::French) {
+        return true;
+    }
+    let membership = lexical_membership(&key);
+    membership[0] && membership.iter().filter(|known| **known).count() == 1
+}
+
+fn same_french_context_row(left: &ProjectedNote, right: &ProjectedNote) -> bool {
+    same_continuation_domain(left, right)
+        && matches!(
+            (lexical::source(&left.lyric), lexical::source(&right.lyric)),
+            (Some(left), Some(right)) if left.lane == right.lane && left.verse == right.verse
+        )
+}
+
+fn clear_french_context_path(track: &ProjectedTrack, left: usize, right: usize) -> bool {
+    let (from, to) = (left.min(right), left.max(right));
+    (from..=to).all(|index| {
+        !context_barrier(&track.notes[index])
+            && !ends_phrase(&track.notes[index])
+            && lexical::raw_text(&track.notes[index].lyric).is_none_or(|text| {
+                !text
+                    .trim_start_matches(|c: char| c.is_whitespace() || "'’\"«“(".contains(c))
+                    .starts_with([',', '.', ';', ':', '!', '?', '…'])
+            })
+            && lexical::source(&track.notes[index].lyric)
+                .is_none_or(|lyric| lyric.line_break.is_none())
+    }) && (from..to).all(|index| touches(&track.notes[index], &track.notes[index + 1]))
+}
+
+/// A lexically attested split `No` / `el` can belong to French `Noël` even when
+/// the source omits syllabic links. Keep both lyric records separate; only use
+/// a same-row French donor on each side to avoid borrowing Melody's word.
+fn resolve_contextual_noel_fragments(
+    track: &mut ProjectedTrack,
+    words: &[RoutedWord],
+    diagnostics: &mut Vec<Diagnostic>,
+) {
+    for left_index in 0..track.notes.len().saturating_sub(1) {
+        let left_note = track.notes[left_index].clone();
+        let Some(left_lyric) = lexical::source(&left_note.lyric) else {
+            continue;
+        };
+        let Some(left_text) = lexical::raw_text(&left_note.lyric) else {
+            continue;
+        };
+        if lexical::candidate(&left_note.lyric).as_deref() != Some("no")
+            || left_lyric.syllabic.is_some()
+            || left_lyric.line_break.is_some()
+            || left_text.contains(['[', ']'])
+        {
+            continue;
+        }
+        let right_index = left_index + 1;
+        let right_note = track.notes[right_index].clone();
+        let Some(right_lyric) = lexical::source(&right_note.lyric) else {
+            continue;
+        };
+        let Some(right_text) = lexical::raw_text(&right_note.lyric) else {
+            continue;
+        };
+        if lexical::candidate(&right_note.lyric).as_deref() != Some("el")
+            || right_lyric.syllabic.is_some()
+            || right_lyric.line_break.is_some()
+            || right_text.contains(['[', ']'])
+            || !touches(&left_note, &right_note)
+            || !same_french_context_row(&left_note, &right_note)
+            || !french::contains_lexeme("noel")
+        {
+            continue;
+        }
+        let nearest_donor = |before: bool| {
+            words
+                .iter()
+                .filter(|word| word.is_donor())
+                .filter_map(|word| {
+                    let head_index = *word.members.first()?;
+                    let tail_index = *word.members.last()?;
+                    let inside = if before {
+                        tail_index < left_index
+                    } else {
+                        head_index > right_index
+                    };
+                    if !inside
+                        || !same_french_context_row(&left_note, &track.notes[head_index])
+                        || !same_french_context_row(&right_note, &track.notes[head_index])
+                        || !french_word_donor(track, word)
+                        || !clear_french_context_path(
+                            track,
+                            if before { tail_index } else { left_index },
+                            if before { left_index } else { head_index },
+                        )
+                    {
+                        return None;
+                    }
+                    Some((
+                        if before {
+                            left_index.saturating_sub(tail_index)
+                        } else {
+                            head_index.saturating_sub(right_index)
+                        },
+                        head_index,
+                    ))
+                })
+                .filter(|(distance, _)| *distance <= 8)
+                .min_by_key(|(distance, _)| *distance)
+        };
+        let Some((_, before_head)) = nearest_donor(true) else {
+            continue;
+        };
+        let Some((_, after_head)) = nearest_donor(false) else {
+            continue;
+        };
+        let before_tail = words
+            .iter()
+            .find(|word| word.members.first() == Some(&before_head))
+            .and_then(|word| word.members.last())
+            .copied()
+            .unwrap_or(before_head);
+        let independently_foreign = words.iter().any(|word| {
+            let head = word.members[0];
+            let tail = *word.members.last().unwrap_or(&head);
+            let between_french_donors = head > before_tail && tail < after_head;
+            between_french_donors
+                && same_french_context_row(&left_note, &track.notes[head])
+                && word.is_donor()
+                && track.notes[head]
+                    .pronunciation_language
+                    .is_some_and(|language| {
+                        language != PronunciationLanguage::French
+                            && has_independent_language_evidence(track, word, language)
+                    })
+        });
+        if independently_foreign {
+            continue;
+        }
+        let source_id = left_note
+            .source_evidence
+            .as_ref()
+            .map(|evidence| evidence.note_id.clone());
+        for index in [left_index, right_index] {
+            track.notes[index].pronunciation_language = Some(PronunciationLanguage::French);
+        }
+        diagnostics.push(Diagnostic {
+            code: LOW_CONFIDENCE.into(),
+            severity: DiagnosticSeverity::Warning,
+            message: "Automatic FR+EN+ES+PT keeps the source fragments `No` and `el` separate; same-row French context supports French ownership, but no word link or pronunciation was inferred.".into(),
+            source_id,
+        });
+    }
+}
+
 fn stabilize_low_confidence_track_words(
     track: &mut ProjectedTrack,
     words: &[RoutedWord],
@@ -1944,6 +2424,12 @@ fn stabilize_low_confidence_track_words(
         .iter()
         .map(|note| note.pronunciation_language)
         .collect();
+    let mut repeated_identities = HashMap::<RepeatWordIdentity, usize>::new();
+    for word in words {
+        if let Some(identity) = repeat_word_identity(track, word) {
+            *repeated_identities.entry(identity).or_default() += 1;
+        }
+    }
     // A projected sung lane may restart its source voice bookkeeping without
     // changing the authored lyric row. Part/staff, however, remain hard source
     // ownership boundaries for this wider contextual repair.
@@ -1966,6 +2452,44 @@ fn stabilize_low_confidence_track_words(
         }
         let head = word.members[0];
         if word.members.iter().any(|&member| barriers[member]) {
+            continue;
+        }
+        let repeated_identity = repeat_word_identity(track, word)
+            .is_some_and(|identity| repeated_identities.get(&identity).is_some_and(|n| *n > 1));
+        if repeated_identity {
+            if let Some(language) =
+                repeated_source_language(track, words, position, low_confidence_heads)
+            {
+                for &member in &word.members {
+                    if track.notes[member].pronunciation_language != Some(language) {
+                        if let Some(source_id) = track.notes[member]
+                            .source_evidence
+                            .as_ref()
+                            .map(|evidence| evidence.note_id.clone())
+                        {
+                            changed.insert(source_id, language);
+                        }
+                    }
+                    track.notes[member].pronunciation_language = Some(language);
+                }
+                continue;
+            }
+        }
+        let word_key = lexical::preferred_joined_key(&track.notes, &word.members, known_lexeme);
+        if french_optative_source_context(track, word, &word_key) {
+            for &member in &word.members {
+                if track.notes[member].pronunciation_language != Some(PronunciationLanguage::French)
+                {
+                    if let Some(source_id) = track.notes[member]
+                        .source_evidence
+                        .as_ref()
+                        .map(|evidence| evidence.note_id.clone())
+                    {
+                        changed.insert(source_id, PronunciationLanguage::French);
+                    }
+                }
+                track.notes[member].pronunciation_language = Some(PronunciationLanguage::French);
+            }
             continue;
         }
         let previous = words[..position]
@@ -2018,9 +2542,11 @@ fn stabilize_low_confidence_track_words(
                                 known_lexeme,
                             );
                             let membership = lexical_membership(&key);
-                            (membership[language.index()]
-                                && membership.iter().filter(|known| **known).count() == 1)
-                                .then_some(language)
+                            let exclusive = membership[language.index()]
+                                && membership.iter().filter(|known| **known).count() == 1;
+                            (exclusive
+                                || has_independent_language_evidence(track, candidate, language))
+                            .then_some(language)
                         })
                         .take(2)
                         .collect::<Vec<_>>()
@@ -2301,6 +2827,7 @@ fn route_track_with_snapshot(
     // if they agree, use that owner for the uncertain complete word. Confident
     // switches remain untouched, so genuinely multilingual passages still
     // select their own phonemizers.
+    resolve_contextual_noel_fragments(track, &words, &mut diagnostics);
     stabilize_low_confidence_track_words(track, &words, &low_confidence_heads, &mut changed);
 
     // Some source domains contain only a neutral vocalise or a very short
@@ -2529,6 +3056,24 @@ mod tests {
     }
 
     #[test]
+    fn on_before_known_french_verb_routes_as_french() {
+        assert_eq!(
+            languages(&["on", "entend"]).languages,
+            [
+                Some(PronunciationLanguage::French),
+                Some(PronunciationLanguage::French)
+            ]
+        );
+        assert_eq!(
+            languages(&["un", "ami"]).languages,
+            [
+                Some(PronunciationLanguage::French),
+                Some(PronunciationLanguage::French)
+            ]
+        );
+    }
+
+    #[test]
     fn shared_inflected_verb_follows_spanish_and_portuguese_sentences() {
         for (text, language) in [
             (
@@ -2576,6 +3121,17 @@ mod tests {
                 Some(PronunciationLanguage::Spanish)
             ]
         );
+    }
+
+    #[test]
+    fn shared_ver_stays_unclassified_without_reliable_source_context() {
+        let result = languages(&["ver"]);
+        assert_eq!(result.languages, [None]);
+        assert!(result.diagnostics.iter().any(|diagnostic| {
+            diagnostic.code == LOW_CONFIDENCE
+                && diagnostic.severity == DiagnosticSeverity::Warning
+                && diagnostic.message.contains("remains unclassified")
+        }));
     }
 
     #[test]
@@ -4451,6 +5007,12 @@ mod tests {
         assert_eq!(
             route.languages,
             vec![Some(PronunciationLanguage::English); 6]
+        );
+
+        let switch = languages(&["and", "on", "a", "whim"]);
+        assert_eq!(
+            switch.languages,
+            vec![Some(PronunciationLanguage::English); 4]
         );
     }
 

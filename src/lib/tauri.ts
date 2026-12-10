@@ -154,6 +154,85 @@ export type RendererStatus = {
   message: string | null;
 };
 
+export type LecturaServiceStatus = {
+  state: "available" | "unavailable" | "unvalidated";
+  version: string | null;
+  validatedVersions: string[];
+  readUnit: string | null;
+  maxCharactersPerRequest: number | null;
+  dailyCharactersPerIp: number | null;
+  reset: string | null;
+  message: string | null;
+  services: LecturaServiceLimit[];
+};
+
+export type LecturaServiceLimit = {
+  name: "lexique" | "lire" | "ecrire" | "corriger" | "traduction" | "synthese" | "reconnaissance";
+  state: string;
+  unit: "requetes" | "caracteres" | "secondes";
+  maxPerRequest: number;
+  maxPerRequestUnit: "requetes" | "caracteres" | "secondes" | null;
+  dailyQuotaPerIp: number;
+};
+
+export type PronunciationDailyUsage = {
+  /** Integer UTC day since 1970-01-01. */
+  utcDay: number;
+  statusRequests: number;
+  lireRequests: number;
+  lireCharacters: number;
+  sourcesAnalyzed: number;
+  retries: number;
+  exports: number;
+};
+
+export type PronunciationServiceView = {
+  lectura: LecturaServiceStatus;
+  usage: PronunciationDailyUsage[];
+  usageAvailable: boolean;
+  usageWarning: string | null;
+};
+
+export type PronunciationUsageView = Pick<
+  PronunciationServiceView,
+  "usage" | "usageAvailable" | "usageWarning"
+>;
+
+export async function getLecturaServiceStatus(): Promise<PronunciationServiceView> {
+  return await invoke<PronunciationServiceView>("pronunciation_lectura_status");
+}
+
+export async function getPronunciationUsage(): Promise<PronunciationUsageView> {
+  return await invoke<PronunciationUsageView>("pronunciation_usage_history");
+}
+
+export async function setLecturaVersion(version: "auto" | "v1"): Promise<void> {
+  await invoke<void>("pronunciation_set_lectura_version", { version });
+}
+
+export async function retryPronunciationAnalysis(
+  file: FileResult,
+  language: Language,
+  overrides: Record<number, boolean> | undefined,
+  exportTarget: ExportTarget,
+  pronunciationProfile: PronunciationProfile,
+): Promise<FileResult> {
+  const snapshotId = file.pronunciationSnapshotId ?? analysisSnapshots.get(file.path);
+  if (!snapshotId) throw new Error("Missing analysis snapshot; analyse again");
+  const result = await invoke<FileResult>("pronunciation_retry_analysis", {
+    snapshotId,
+    path: file.path,
+    language,
+    overrides: overrides ?? null,
+    exportTarget,
+    pronunciationProfile,
+  });
+  if (result.ok && result.pronunciationSnapshotId) {
+    analysisSnapshots.set(result.path, result.pronunciationSnapshotId);
+  }
+  return result;
+}
+
 export type BundleResult = {
   bundlePath: string;
   projectPath: string;

@@ -457,6 +457,44 @@ pub struct ReferenceInfo {
     pub export_label: Option<String>,
     pub created_at_unix_seconds: Option<i64>,
 }
+
+/// Aggregated daily counters only. No path, title, source ID, lyrics or request body is stored.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct UsageDelta {
+    pub status_requests: u64,
+    pub lire_requests: u64,
+    pub lire_characters: u64,
+    pub sources_analyzed: u64,
+    pub retries: u64,
+    pub exports: u64,
+}
+
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DailyUsage {
+    pub utc_day: i64,
+    pub status_requests: u64,
+    pub lire_requests: u64,
+    pub lire_characters: u64,
+    pub sources_analyzed: u64,
+    pub retries: u64,
+    pub exports: u64,
+}
+
+impl DailyUsage {
+    fn empty(utc_day: i64) -> Self {
+        Self {
+            utc_day,
+            status_requests: 0,
+            lire_requests: 0,
+            lire_characters: 0,
+            sources_analyzed: 0,
+            retries: 0,
+            exports: 0,
+        }
+    }
+}
+
 impl Memory {
     pub fn open(root: &Path) -> Result<Self, Error> {
         std::fs::create_dir_all(root)?;
@@ -467,18 +505,23 @@ impl Memory {
         let transaction =
             connection.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
         let version: i64 = transaction.pragma_query_value(None, "user_version", |r| r.get(0))?;
-        if version > 2 {
+        if version > 3 {
             return Err(Error::new(
                 "PRONUNCIATION_SCHEMA_UNSUPPORTED",
                 "Newer correction database is preserved; downgrade refused",
             ));
         }
-        if existed && version < 2 {
+        if existed && version < 3 {
             let stamp = SystemTime::now()
                 .duration_since(UNIX_EPOCH)
                 .unwrap_or_default()
                 .as_nanos();
-            let backup = root.join(format!("pronunciation-before-v2-{stamp}.sqlite3"));
+            let prefix = if version < 2 {
+                "pronunciation-before-v2"
+            } else {
+                "pronunciation-before-v3"
+            };
+            let backup = root.join(format!("{prefix}-{stamp}.sqlite3"));
             std::fs::OpenOptions::new()
                 .create_new(true)
                 .write(true)
@@ -495,12 +538,99 @@ impl Memory {
         if version < 2 {
             transaction.execute_batch("CREATE TABLE correction_history(sequence INTEGER PRIMARY KEY AUTOINCREMENT, correction_id TEXT NOT NULL, action TEXT NOT NULL, at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP); PRAGMA user_version=2;")?;
         }
+        if version < 3 {
+            transaction.execute_batch("CREATE TABLE pronunciation_usage(utc_day INTEGER PRIMARY KEY, status_requests INTEGER NOT NULL DEFAULT 0, lire_requests INTEGER NOT NULL DEFAULT 0, lire_characters INTEGER NOT NULL DEFAULT 0, sources_analyzed INTEGER NOT NULL DEFAULT 0, retries INTEGER NOT NULL DEFAULT 0, exports INTEGER NOT NULL DEFAULT 0); PRAGMA user_version=3;")?;
+        }
         transaction.commit()?;
         std::fs::create_dir_all(root.join("references"))?;
         Ok(Self {
             connection,
             root: root.into(),
         })
+    }
+
+    pub fn record_usage(&self, delta: UsageDelta) -> Result<(), Error> {
+        let utc_day = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_secs()
+            / 86_400;
+        let utc_day = i64::try_from(utc_day).unwrap_or(i64::MAX);
+        self.record_usage_on(utc_day, delta)
+    }
+
+    pub fn record_usage_on(&self, utc_day: i64, delta: UsageDelta) -> Result<(), Error> {
+        if delta == UsageDelta::default() {
+            return Ok(());
+        }
+        let count = |value: u64| i64::try_from(value).unwrap_or(i64::MAX);
+        self.connection.execute(
+            "INSERT INTO pronunciation_usage(utc_day,status_requests,lire_requests,lire_characters,sources_analyzed,retries,exports) VALUES (?1,?2,?3,?4,?5,?6,?7) ON CONFLICT(utc_day) DO UPDATE SET status_requests=status_requests+excluded.status_requests,lire_requests=lire_requests+excluded.lire_requests,lire_characters=lire_characters+excluded.lire_characters,sources_analyzed=sources_analyzed+excluded.sources_analyzed,retries=retries+excluded.retries,exports=exports+excluded.exports",
+            params![
+                utc_day,
+                count(delta.status_requests),
+                count(delta.lire_requests),
+                count(delta.lire_characters),
+                count(delta.sources_analyzed),
+                count(delta.retries),
+                count(delta.exports),
+            ],
+        )?;
+        let current_day = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_secs()
+            / 86_400;
+        let current_day = i64::try_from(current_day).unwrap_or(i64::MAX);
+        self.connection.execute(
+            "DELETE FROM pronunciation_usage WHERE utc_day < ?1",
+            [current_day.saturating_sub(6)],
+        )?;
+        Ok(())
+    }
+
+    pub fn usage_history(&self) -> Result<Vec<DailyUsage>, Error> {
+        let today = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_secs()
+            / 86_400;
+        let today = i64::try_from(today).unwrap_or(i64::MAX);
+        self.connection.execute(
+            "DELETE FROM pronunciation_usage WHERE utc_day < ?1",
+            [today.saturating_sub(6)],
+        )?;
+        self.usage_history_on(today)
+    }
+
+    fn usage_history_on(&self, today: i64) -> Result<Vec<DailyUsage>, Error> {
+        let first = today.saturating_sub(6);
+        let mut statement = self.connection.prepare(
+            "SELECT utc_day,status_requests,lire_requests,lire_characters,sources_analyzed,retries,exports FROM pronunciation_usage WHERE utc_day BETWEEN ?1 AND ?2 ORDER BY utc_day",
+        )?;
+        let rows = statement.query_map(params![first, today], |row| {
+            Ok(DailyUsage {
+                utc_day: row.get(0)?,
+                status_requests: row.get::<_, i64>(1)?.max(0) as u64,
+                lire_requests: row.get::<_, i64>(2)?.max(0) as u64,
+                lire_characters: row.get::<_, i64>(3)?.max(0) as u64,
+                sources_analyzed: row.get::<_, i64>(4)?.max(0) as u64,
+                retries: row.get::<_, i64>(5)?.max(0) as u64,
+                exports: row.get::<_, i64>(6)?.max(0) as u64,
+            })
+        })?;
+        let mut by_day = std::collections::HashMap::new();
+        for row in rows {
+            let usage = row?;
+            by_day.insert(usage.utc_day, usage);
+        }
+        Ok((first..=today)
+            .map(|day| {
+                by_day
+                    .remove(&day)
+                    .unwrap_or_else(|| DailyUsage::empty(day))
+            })
+            .collect())
     }
     pub fn snapshot(&self) -> Result<Vec<Correction>, Error> {
         Ok(self
@@ -762,5 +892,64 @@ pub fn language_index(language: Language) -> usize {
         Language::English => 1,
         Language::Spanish => 2,
         Language::Portuguese => 3,
+    }
+}
+
+#[cfg(test)]
+mod usage_tests {
+    use super::*;
+
+    #[test]
+    fn usage_is_persistent_aggregate_only_and_rolls_by_utc_day() {
+        let root = std::env::temp_dir().join(format!(
+            "verse-pronunciation-usage-{}-{}",
+            std::process::id(),
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        std::fs::create_dir(&root).unwrap();
+        let mut memory = Memory::open(&root).unwrap();
+        memory
+            .record_usage(UsageDelta {
+                status_requests: 1,
+                lire_requests: 2,
+                lire_characters: 14,
+                sources_analyzed: 1,
+                retries: 1,
+                exports: 1,
+            })
+            .unwrap();
+        let today = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_secs() as i64
+            / 86_400;
+        let history = memory.usage_history().unwrap();
+        assert_eq!(history.len(), 7);
+        assert_eq!(history.last().unwrap().utc_day, today);
+        assert_eq!(history.last().unwrap().lire_requests, 2);
+        assert_eq!(history.last().unwrap().lire_characters, 14);
+        let after_midnight = memory.usage_history_on(today + 1).unwrap();
+        assert_eq!(after_midnight.len(), 7);
+        assert_eq!(after_midnight.last().unwrap().utc_day, today + 1);
+        assert_eq!(after_midnight.last().unwrap().lire_requests, 0);
+        drop(memory);
+        memory = Memory::open(&root).unwrap();
+        let restarted = memory.usage_history().unwrap();
+        assert_eq!(restarted.last().unwrap().sources_analyzed, 1);
+        assert_eq!(restarted.last().unwrap().retries, 1);
+        let serialized = serde_json::to_string(&restarted).unwrap();
+        for forbidden in ["lyrics", "path", "title", "source_id", "song_id"] {
+            assert!(!serialized.contains(forbidden));
+        }
+        let schema: i64 = memory
+            .connection
+            .pragma_query_value(None, "user_version", |row| row.get(0))
+            .unwrap();
+        assert_eq!(schema, 3);
+        drop(memory);
+        std::fs::remove_dir_all(root).unwrap();
     }
 }

@@ -1,7 +1,8 @@
 # Verse Project Overview
 
 **Date:** 2026-07-28  
-**Type:** Offline desktop application  
+**Type:** Local-first desktop application
+
 **Architecture:** Tauri modular monolith with a React webview and Rust
 conversion engine
 
@@ -30,6 +31,14 @@ conversion paths and language detection remain offline. No audio, score files,
 note metadata or source IDs are sent, and provider lyric retention is unknown.
 Exports reuse the sealed analysis without another lookup. See the
 [French liaison exception](formats-and-fidelity.md#french-liaison-api-exception).
+
+The pronunciation update preserves source-word ownership across repeats and
+uses the Lectura v1 liaison API for eligible French USTX analysis. A lyric-free
+status check runs at startup and on refresh. Settings lists advertised service
+limits and seven-day local aggregate usage, without claiming server quota
+remaining. A failed lookup offers Retry analysis or Convert anyway for the
+affected file; export reuses its sealed analysis without another network call.
+[Current behavior and service licensing](formats-and-fidelity.md#french-liaison-api-exception)
 
 ## Repository classification
 

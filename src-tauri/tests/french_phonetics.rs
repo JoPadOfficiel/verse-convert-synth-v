@@ -24,13 +24,19 @@ impl MockLiaison {
 impl LiaisonPredictor for MockLiaison {
     fn predict(&self, tokens: &[String]) -> Result<Vec<Label>, Failure> {
         self.calls.lock().unwrap().push(tokens.to_vec());
-        self.response.map(|label| vec![label; tokens.len()])
+        self.response.map(|label| {
+            let mut labels = vec![label; tokens.len()];
+            if let Some(last) = labels.last_mut() {
+                *last = Label::None;
+            }
+            labels
+        })
     }
 }
 
 fn predict(
     notes: &mut [verse_lib::engine::projection::ProjectedNote],
-    predictor: &MockLiaison,
+    predictor: &dyn LiaisonPredictor,
 ) -> Vec<verse_lib::engine::convert::Diagnostic> {
     french::apply_with_predictor(
         notes,
@@ -44,27 +50,25 @@ fn predict(
 
 #[test]
 fn lectura_labels_keep_base_phones_and_none_overrides_local_pairs() {
-    for (label, phone) in [
-        (Label::Lz, "fr/z"),
-        (Label::Lt, "fr/t"),
-        (Label::Ln, "fr/n"),
-        (Label::Lr, "fr/r"),
-        (Label::Lp, "fr/p"),
+    for (label, phone, words) in [
+        (Label::Lz, "fr/z", ["tes", "yeux"]),
+        (Label::Lt, "fr/t", ["est", "un"]),
+        (Label::Ln, "fr/n", ["on", "entend"]),
+        (Label::Lr, "fr/r", ["pour", "ami"]),
+        (Label::Lp, "fr/p", ["beaucoup", "ami"]),
     ] {
-        let mut notes = direct_notes(&["tes", "yeux"]);
+        let mut notes = direct_notes(&words);
         let original = notes.clone();
         let predictor = MockLiaison::new(Ok(label));
         predict(&mut notes, &predictor);
-        assert_eq!(
-            phones(&notes[1]),
-            Some(format!("{phone} fr/y fr/ee").as_str())
+        assert!(
+            phones(&notes[1]).is_some_and(|value| value.starts_with(&format!("{phone} "))),
+            "{words:?}/{label:?}: {:?}",
+            phones(&notes[1])
         );
-        assert_eq!(*predictor.calls.lock().unwrap(), vec![vec!["tes", "yeux"]]);
+        assert_eq!(*predictor.calls.lock().unwrap(), vec![words.to_vec()]);
         predict(&mut notes, &predictor);
-        assert_eq!(
-            phones(&notes[1]),
-            Some(format!("{phone} fr/y fr/ee").as_str())
-        );
+        assert!(phones(&notes[1]).is_some_and(|value| value.starts_with(&format!("{phone} "))));
         assert_eq!(predictor.calls.lock().unwrap().len(), 1);
         for (before, after) in original.iter().zip(&notes) {
             assert_eq!(
@@ -89,6 +93,39 @@ fn lectura_labels_keep_base_phones_and_none_overrides_local_pairs() {
             assert_eq!(phones(&notes[1]), Some("fr/in"));
         }
     }
+}
+
+#[test]
+fn provider_liaison_cannot_cross_a_source_proven_h_aspire_onset() {
+    let mut notes = direct_notes(&["des", "héros"]);
+    let diagnostics = predict(&mut notes, &MockLiaison::new(Ok(Label::Lz)));
+    assert!(!diagnostics.iter().any(|d| d.code == french::LIAISON));
+    assert!(phones(&notes[1]).is_none_or(|value| !value.starts_with("fr/z ")));
+
+    let mut notes = direct_notes(&["les", "hommes"]);
+    let diagnostics = predict(&mut notes, &MockLiaison::new(Ok(Label::Lz)));
+    assert!(diagnostics.iter().any(|d| d.code == french::LIAISON));
+    assert!(phones(&notes[1]).is_some_and(|value| value.starts_with("fr/z ")));
+
+    let mut notes = direct_notes(&["et", "un"]);
+    let diagnostics = predict(&mut notes, &MockLiaison::new(Ok(Label::Lt)));
+    assert!(!diagnostics.iter().any(|d| d.code == french::LIAISON));
+    assert!(phones(&notes[1]).is_none_or(|value| !value.starts_with("fr/t ")));
+
+    struct InvalidHLink;
+    impl LiaisonPredictor for InvalidHLink {
+        fn predict(&self, tokens: &[String]) -> Result<Vec<Label>, Failure> {
+            assert_eq!(tokens, ["on", "entend", "des", "héros"]);
+            Ok([Label::Ln, Label::None, Label::Lz, Label::None].into())
+        }
+    }
+    let mut notes = direct_notes(&["on", "entend", "des", "héros"]);
+    let diagnostics = predict(&mut notes, &InvalidHLink);
+    assert!(diagnostics.iter().any(|d| d.code == LOOKUP_FAILED));
+    assert!(diagnostics
+        .iter()
+        .any(|d| d.code == french::LIAISON && d.source_id.as_deref() == Some("note-1")));
+    assert!(phones(&notes[3]).is_none_or(|value| !value.starts_with("fr/z ")));
 }
 
 #[test]
@@ -377,9 +414,9 @@ fn lectura_nonuniform_outgoing_labels_are_applied_to_exact_successor_heads() {
             Ok(vec![
                 Label::Lz,
                 Label::None,
-                Label::Lt,
-                Label::Lr,
-                Label::Lp,
+                Label::Lz,
+                Label::Lz,
+                Label::Ln,
                 Label::None,
             ])
         }
@@ -391,9 +428,9 @@ fn lectura_nonuniform_outgoing_labels_are_applied_to_exact_successor_heads() {
     assert_eq!(phones(&notes[0]), Some("fr/t fr/ae"));
     assert_eq!(phones(&notes[1]), Some("fr/z fr/y fr/ee"));
     assert_eq!(phones(&notes[2]), Some("fr/l fr/eh"));
-    assert_eq!(phones(&notes[3]), Some("fr/t fr/en fr/f fr/en"));
-    assert_eq!(phones(&notes[4]), Some("fr/r fr/in"));
-    assert_eq!(phones(&notes[5]), Some("fr/p fr/ah fr/m fr/ih"));
+    assert_eq!(phones(&notes[3]), Some("fr/z fr/en fr/f fr/en"));
+    assert_eq!(phones(&notes[4]), Some("fr/z fr/in"));
+    assert_eq!(phones(&notes[5]), Some("fr/n fr/ah fr/m fr/ih"));
 }
 
 #[test]
@@ -461,7 +498,7 @@ fn live_lectura_synthetic_phrases_keep_millefeuille_phones() {
     use std::io::Write;
     use verse_lib::engine::convert::convert_midi_with_predictor;
     use verse_lib::engine::lectura::Client;
-    let client = Client::production();
+    let client = Client::production(true, Some(2_000));
     let output = std::env::var_os("VERSE_LECTURA_PROBE_OUTPUT_DIR").map(std::path::PathBuf::from);
     if let Some(output) = &output {
         std::fs::create_dir(output).unwrap();
@@ -668,7 +705,7 @@ fn audited_layouts_never_start_inside_a_bound_unknown_word() {
                 .iter()
                 .filter(|d| d.code == french::UNSUPPORTED)
                 .count(),
-            3
+            if gap == 0 { 1 } else { 3 }
         );
     }
     for words in [["zyx-", "u", "ne"], ["zyx‐", "‐u‐", "‐ne"]] {
@@ -3031,7 +3068,7 @@ fn unknown_edge_separators_are_spelling_only_in_direct_and_bundle_exports() {
                         .iter()
                         .filter(|w| w.code == french::UNSUPPORTED)
                         .count(),
-                    4
+                    2
                 );
             }
             let projected = outcome.svp.as_ref().unwrap();
@@ -3146,6 +3183,12 @@ fn a_dictionary_cannot_invent_a_third_vowel_for_a_three_note_word() {
             .iter()
             .filter(|d| d.code == french::UNSUPPORTED)
             .count(),
-        3
+        1
     );
+    let unresolved = diagnostics
+        .iter()
+        .find(|diagnostic| diagnostic.code == french::UNSUPPORTED)
+        .unwrap();
+    assert!(unresolved.message.contains("montagne"));
+    assert!(unresolved.message.contains("notes"));
 }
