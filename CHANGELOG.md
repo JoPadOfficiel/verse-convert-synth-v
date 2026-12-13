@@ -5,6 +5,17 @@ All notable changes to Verse are documented in this file.
 The project follows [Semantic Versioning](https://semver.org/), and release
 entries are maintained by Release Please from Conventional Commits.
 
+## [0.10.2](https://github.com/JoPadOfficiel/verse-convert-synth-v/compare/v0.10.1...v0.10.2) (2026-12-13)
+
+
+### Bug Fixes
+
+* await pending Lectura checks only for eligible analyses ([93feecd](https://github.com/JoPadOfficiel/verse-convert-synth-v/commit/93feecd3784acd23526f85c96276a4d7f2d1a75c))
+* preserve lyric pronunciation and restore Lectura ([f2aeeb6](https://github.com/JoPadOfficiel/verse-convert-synth-v/commit/f2aeeb643b9ddab66eb9b13b3d79d8cf42ed6cb9))
+* preserve multilingual pronunciation and restore Lectura v1 ([d09d1e8](https://github.com/JoPadOfficiel/verse-convert-synth-v/commit/d09d1e87f62f3d66624c8163fde554156650142f))
+* preserve shared refrains and qualify English Lectura readings before export ([8e43d42](https://github.com/JoPadOfficiel/verse-convert-synth-v/commit/8e43d428e30a1b6c5b67eb915985d46744d26cec))
+* preserve sung words and route multilingual pronunciation across exports ([7c57781](https://github.com/JoPadOfficiel/verse-convert-synth-v/commit/7c57781fd6e0d2d4bf99ac4808ac034853be5ae6))
+
 ## [0.10.1](https://github.com/JoPadOfficiel/verse-convert-synth-v/compare/v0.10.0...v0.10.1) (2026-10-20)
 
 
