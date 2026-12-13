@@ -89,7 +89,7 @@ rendered marker. A target owns its own grid, marker vocabulary, cosmetics and
 schema version, and cannot reach back into the conversion engine or change what
 the other target writes.
 
-### Automatic French + English + Spanish + Portuguese
+### Automatic French + English + Spanish + Portuguese + German
 
 Automatic pronunciation is the default for fresh or invalid preference state.
 It handles monolingual songs as well as language changes inside one performed
@@ -164,12 +164,16 @@ that field on complete word heads while retaining one musical lane; split and
 continuation notes inherit their owner's override. The track-level phonemizer is
 kept as a deterministic first-language fallback for older consumers, but older
 OpenUtau versions cannot reproduce mixed per-word switching correctly. Use
-OpenUtau 0.1.569 or newer for Automatic FR+EN+ES+PT. On current OpenUtau every
+OpenUtau 0.1.569 or newer for Automatic FR+EN+ES+PT+DE. On current OpenUtau every
 classified word receives the corresponding French Millefeuille, English,
-Spanish or Portuguese DiffSinger route rather than the Default phonemizer. A
+Spanish, Portuguese or German DiffSinger route. A
 compatible multilingual singer still has to be assigned in OpenUtau.
 
-Synthesizer V shares the same four-language automatic ownership decision for
+German uses local lexical and phrase cues. Verse delegates its pronunciations
+to the native [German DiffSinger phonemizer](https://github.com/openutau/OpenUtau/blob/0.1.576/OpenUtau.Core/DiffSinger/Phonemizers/DiffSingerGermanPhonemizer.cs).
+The German route covers a narrower vocabulary than the four statistical models.
+
+Synthesizer V shares the same five-language automatic ownership decision for
 analysis and diagnostics but retains the existing SVP lyric/phoneme
 serialization. Verse does not inject OpenUtau `phonemizer`, `fr/…`, `en/…` or
 other OpenUtau aliases into SVP, and it does not claim that a Synthesizer V
@@ -217,7 +221,9 @@ apostrophe in `d'un` is retained. `un` receives `[fr/in]`; `d'un` includes
 `[fr/d fr/in]`. The raw word `in` is never substituted.
 Supported touching pairs include `tout au/à`, `est un`, selected plural
 determiners (including `ces`) before `ami(s)`, `amours`, `enfant(s)`, `homme(s)`
-or `yeux`, and `un/mon/ton/son` before `ami` or `enfant`. Liaison is placed on
+or `yeux`, and `un/mon/ton/son` before `ami` or `enfant`. Local rules also
+provide /t/ in `petit enfant` and `petit ami`, and /z/ in their plurals.
+Liaison is placed on
 the next attack. A contiguous source-proven hold chain belonging to the preceding
 word can carry its boundary, as in held `tes` followed by `yeux`; every link must
 retain its owner, predecessor and source domain, or retain a complete written
@@ -263,20 +269,27 @@ explicit elisions can reuse the same literal inflection aliases.
 An explicit hint on a complete word head followed by native `+` markers is
 also a fully pronounced allocation; a bracket is not required on every note.
 
-Source-linked `sif`/`fle`, `souf`/`fle` and `clo`/`ches` use explicit
-per-attack phone hints: one vowel only, with the final consonants on the attack
-the source wrote. They do not gain a vowel or a native `+`/`+~` marker. The
+Source-linked `sif`/`fle`, `souf`/`fle` and `clo`/`ches` use a whole-word
+hint with one vowel and a native `+` on the second pitch. OpenUtau assigns
+the consonant timing. Reviewed silent endings in `neige`, `sage`, `canne`,
+`chaque`, `romance` and `chantent` can also span one extra attack. The
 `sif`/`flant` `sifflant` layout keeps `fl` together on the second attack and
 omits latent final t after phrase punctuation. A sung-vowel witness such as
 `sif`/`flé` retains both dictionary nuclei. These hand-authored layouts ship no
 new lexicon dataset or model weights; OpenUtau timing and audible output remain
 separate qualification.
 
-Unlinked `No`/`el` fragments are not silently joined into `Noël`. Same-row French
-context may settle their language owner, but both source text records remain
-separate and receive a diagnostic when the source has no word binding. A
-source-bound `d'hi`/`er` may use its own local `d'hier` layout; alternate endings
-with no proven common word owner remain source-owned text for review.
+Unmarked neighboring fragments require an audited layout and French context.
+Examples include `No`/`el`, `bou`/`gies`, `chan`/`tent` and `dhi`/`ver`.
+Both source records survive a whole-word hint. A word crossing an alternate
+ending requires a touching, explicit start and end on the same row and voice,
+with the same written start and ending text already attested on a previous
+pass. Verse applies that reading locally, preserving both playback identities.
+
+Automatic English can use independent per-note readings for a complete word
+qualified by score syllables or karaoke spacing across a rest. Each attack
+requires one dictionary vowel. The gap stays silent. The article in `the wind`
+selects the noun reading. An isolated `wind` still needs context.
 
 The source score and lyric objects (raw text, fragments, metadata, ownership
 and bytes) remain unchanged. Supported target spelling and phonemes live in a
@@ -348,7 +361,7 @@ Reanalysis may obtain a different provider result. SVP, Default and English,
 Spanish and Portuguese profiles never call Lectura. Library/test callers use
 an explicit injectable seam; the existing conversion API remains offline.
 
-Automatic FR+EN+ES+PT classifies full source-owned words locally. French local
+Automatic FR+EN+ES+PT+DE classifies full source-owned words locally. French local
 rules cover attested liaison contexts and preserve phrase, source, row, voice,
 pass, silence, manual-hint and written-consonant barriers. An unresolved complete
 word stays source-owned and receives one word-level diagnostic; source fragments

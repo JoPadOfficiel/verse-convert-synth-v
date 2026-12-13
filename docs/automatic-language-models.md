@@ -1,6 +1,10 @@
 # Automatic language models
 
 Verse uses bundled Lingua 1.8 data for French, English, Spanish and Portuguese.
+Automatic also recognizes German through local rules. A German word uses
+OpenUtau's native German DiffSinger dictionary and grapheme-to-phoneme
+conversion. This path requires a compatible singer and adds no language
+model to the distribution.
 Lingua is a statistical language detector, not a generative LLM. Verse first
 reconstructs source-attested words, scores their local and passage context, then
 resolves a language sequence. Pronunciation dictionaries are separate: a language
@@ -102,4 +106,4 @@ with `FRENCH_LIAISON_LOOKUP_FAILED` on failure. Provider content retention and
 model revision are unknown. No request payload is persisted. Sealed analyses
 retain the projection in memory so every export reuses exactly that result
 without a new lookup. See [Formats and fidelity](formats-and-fidelity.md#french-liaison-api-exception)
-for request limits and backend-only bearer configuration.
+for request limits, keyless access, status checks and UTC usage accounting.

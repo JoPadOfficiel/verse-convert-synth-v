@@ -31,6 +31,12 @@ const LEXICAL_ALIASES: &[(&str, &str)] = &[
     ("mords", "mord"),
     ("soupçonnes", "soupçonne"),
     ("aboie", "abois"),
+    // These inflections share the attested spoken form of the cited base.
+    // The pinned community readings add an unspoken vowel to chantent and
+    // omit chantai, so use the exact spoken-equivalent forms.
+    ("chantent", "chante"),
+    ("chantai", "chanté"),
+    ("cries", "crie"),
 ];
 
 fn normalize(text: &str) -> String {
@@ -58,6 +64,7 @@ pub(crate) fn lexical(key: &str) -> Option<String> {
         return Some("fr/k fr/ae fr/s".into());
     }
     let special = match key {
+        "l'an" => Some("fr/l fr/en"),
         "d'un" => Some("fr/d fr/in"),
         "ouh" => Some("fr/ou"),
         "tau" => Some("fr/t fr/oh"),
@@ -136,22 +143,16 @@ fn audited_lexical(key: &str) -> Option<String> {
 fn automatic_word_key(notes: &[ProjectedNote], members: &[usize]) -> String {
     let parts = members
         .iter()
-        .map(|&index| candidate(&notes[index].lyric))
+        .map(|&i| candidate(&notes[i].lyric))
         .collect::<Option<Vec<_>>>();
-    if parts
-        .as_deref()
-        .is_some_and(|parts| parts.len() == 2 && parts[0] == "suis" && parts[1] == "moi")
-    {
-        return "suis-moi".into();
-    }
-    // candidate strips only a score-proven verse prefix. Prefer that complete
-    // source-qualified spelling before the shared raw-fragment joiner.
-    if let Some(key) = parts
-        .as_ref()
-        .map(|parts| parts.concat())
-        .filter(|key| contains_lexeme(key))
-    {
-        return key;
+    if let Some(parts) = parts {
+        if parts == ["suis", "moi"] {
+            return "suis-moi".into();
+        }
+        let key = parts.concat();
+        if contains_lexeme(&key) {
+            return key;
+        }
     }
     shared::preferred_joined_key(notes, members, contains_lexeme)
 }
@@ -215,6 +216,15 @@ struct Layout {
     hints: &'static [&'static str],
     // Only explicitly audited sung layouts can override a premature End.
     orphan_end_slots: &'static [usize],
+}
+
+impl Layout {
+    fn whole_word(&self) -> bool {
+        matches!(
+            self.word,
+            "siffle" | "siffle(2)" | "souffle" | "cloches" | "d'hier" | "d'hiver"
+        )
+    }
 }
 
 // Each slot is an attack, including repeated vowels;
@@ -729,6 +739,12 @@ const LAYOUTS: &[Layout] = &[
         hints: &["fr/k fr/l fr/oo", "fr/sh"],
         orphan_end_slots: &[],
     },
+    Layout {
+        word: "d'hiver",
+        syllables: &["dhi", "ver"],
+        hints: &["fr/d fr/ih", "fr/v fr/ae fr/r"],
+        orphan_end_slots: &[],
+    },
     // The source-proven split `d'hi` / `er` spells the one-syllable elision
     // `d'hier`. Keep its source attacks in one phonetic word group.
     Layout {
@@ -889,13 +905,21 @@ fn local_liaison(left: &str, right: &str) -> Option<Label> {
     }
     let right = normalize(right);
     match (left, right.as_str()) {
-        ("tout", "au" | "à") | ("est", "un") => Some(Label::Lt),
+        ("tout", "au" | "à" | "est") | ("est", "un") => Some(Label::Lt),
+        ("petit", "enfant" | "ami") => Some(Label::Lt),
+        ("petits", "enfants" | "amis") => Some(Label::Lz),
         (
             "mes" | "tes" | "ses" | "les" | "des" | "nos" | "vos" | "ces",
             "ami" | "amis" | "amours" | "enfant" | "enfants" | "hélicoptère" | "hélicoptères"
             | "homme" | "hommes" | "yeux",
         ) => Some(Label::Lz),
-        ("un" | "mon" | "ton" | "son", "ami" | "enfant") => Some(Label::Ln),
+        (
+            "un" | "mon" | "ton" | "son",
+            "ami" | "enfant" | "air" | "arbre" | "avion" | "homme" | "oiseau",
+        ) => Some(Label::Ln),
+        ("nous", "avons" | "étions")
+        | ("vous", "êtes" | "allez")
+        | ("ils" | "elles", "ont" | "avaient" | "étaient") => Some(Label::Lz),
         ("on", _) if on_precedes_verb(right.as_str()) => Some(Label::Ln),
         ("vieux", _) if VIEUX_NOUNS.contains(&right.as_str()) => Some(Label::Lz),
         _ => None,
@@ -981,35 +1005,6 @@ fn same_source_domain(left: &ProjectedNote, right: &ProjectedNote) -> bool {
 
 fn same_reading_domain(left: &ProjectedNote, right: &ProjectedNote) -> bool {
     same_lane(&left.lyric, &right.lyric) && same_source_domain(left, right)
-}
-
-fn unlinked_noel_fragments(notes: &[ProjectedNote]) -> Vec<(usize, usize)> {
-    let mut groups = Vec::new();
-    for head in 0..notes.len().saturating_sub(1) {
-        let tail = head + 1;
-        let (Some(left), Some(right)) = (source(&notes[head].lyric), source(&notes[tail].lyric))
-        else {
-            continue;
-        };
-        if text(&notes[head].lyric).is_none_or(manual)
-            || text(&notes[tail].lyric).is_none_or(manual)
-            || left.syllabic.is_some()
-            || right.syllabic.is_some()
-            || candidate(&notes[head].lyric).as_deref() != Some("no")
-            || candidate(&notes[tail].lyric).as_deref() != Some("el")
-            || !same_reading_domain(&notes[head], &notes[tail])
-            || !same_lane(&notes[head].lyric, &notes[tail].lyric)
-            || !touches(&notes[head], &notes[tail])
-            || left.line_break.is_some()
-            || right.line_break.is_some()
-            || text(&notes[head].lyric).is_some_and(ends_phrase)
-            || !contains_lexeme("noel")
-        {
-            continue;
-        }
-        groups.push((head, tail));
-    }
-    groups
 }
 
 /// A proven continuation may retain its original technical chord-member track.
@@ -1183,6 +1178,117 @@ fn nasal_context(notes: &[ProjectedNote], head: usize, tail: usize) -> (bool, bo
     (french, conflict)
 }
 
+/// These fragment layouts are attested as a unit. Never concatenate
+/// arbitrary neighbors just because the result is in the dictionary.
+fn unlinked_word_groups(notes: &[ProjectedNote], automatic: bool) -> Vec<(Vec<usize>, String)> {
+    let patterns: &[(&[&str], &str)] = &[
+        (&["ro", "man", "ce"], "romance"),
+        (&["chan", "tent"], "chantent"),
+        (&["bou", "gies"], "bougies"),
+        (&["no", "el"], "noel"),
+        (&["can", "ne"], "canne"),
+        (&["chan", "tai"], "chantai"),
+    ];
+    let candidates: Vec<_> = notes.iter().map(|note| candidate(&note.lyric)).collect();
+    let mut groups = Vec::new();
+    let mut next = 0;
+    for head in 0..notes.len() {
+        if head < next || candidates[head].is_none() {
+            continue;
+        }
+        for &(parts, key) in patterns {
+            let end = head + parts.len();
+            if end > notes.len()
+                || !candidates[head..end]
+                    .iter()
+                    .map(Option::as_deref)
+                    .eq(parts.iter().copied().map(Some))
+            {
+                continue;
+            }
+            let group = &notes[head..end];
+            let safe = group.iter().enumerate().all(|(i, note)| {
+                let Some(lyric) = source(&note.lyric) else {
+                    return false;
+                };
+                let Some(raw) = text(&note.lyric) else {
+                    return false;
+                };
+                let marker_ok = lyric.syllabic.is_none()
+                    || (key == "romance"
+                        && matches!(
+                            (i, &lyric.syllabic),
+                            (1, Some(Syllabic::Begin)) | (2, Some(Syllabic::End))
+                        ));
+                marker_ok
+                    && !manual(raw)
+                    && lyric.raw.trim() == lyric.raw
+                    && lyric.line_break.is_none()
+                    && !phrase_break_before(raw)
+                    && (i + 1 == parts.len() || !ends_phrase(raw))
+                    && (i == 0
+                        || (same_reading_domain(&group[i - 1], note)
+                            && touches(&group[i - 1], note)))
+                    && (!automatic
+                        || note.pronunciation_language == Some(PronunciationLanguage::French))
+            });
+            if !safe {
+                continue;
+            }
+            if !automatic {
+                let (french, conflict) = nasal_context(notes, head, end - 1);
+                if !french || conflict {
+                    continue;
+                }
+            }
+            groups.push(((head..end).collect(), key.to_owned()));
+            next = end;
+            break;
+        }
+    }
+    groups
+}
+
+fn matches_french_attack_count(key: &str, vowels: usize, attacks: usize) -> bool {
+    vowels == attacks
+        || (attacks.checked_sub(vowels) == Some(1)
+            && matches!(
+                key,
+                "neige" | "sage" | "canne" | "chaque" | "romance" | "chantent" | "l'an"
+            ))
+}
+
+/// Keep one refusal for an unlinked `No`/`el` pair when no French context can
+/// choose the complete Christmas word. The warning remains attached to the
+/// original head; individual fragments are left untouched.
+fn unlinked_noel_candidates(notes: &[ProjectedNote]) -> Vec<(usize, usize)> {
+    let fragments = shared::fragments(notes);
+    (0..notes.len().saturating_sub(1))
+        .filter_map(|head| {
+            let tail = head + 1;
+            let (left, right) = (source(&notes[head].lyric)?, source(&notes[tail].lyric)?);
+            let left_text = text(&notes[head].lyric)?;
+            let right_text = text(&notes[tail].lyric)?;
+            (candidate(&notes[head].lyric).as_deref() == Some("no")
+                && candidate(&notes[tail].lyric).as_deref() == Some("el")
+                && left.syllabic.is_none()
+                && right.syllabic.is_none()
+                && !fragments[head]
+                && !fragments[tail]
+                && !manual(left_text)
+                && !manual(right_text)
+                && !left.raw.ends_with(char::is_whitespace)
+                && !right.raw.starts_with(char::is_whitespace)
+                && !ends_phrase(left_text)
+                && right.line_break.is_none()
+                && same_reading_domain(&notes[head], &notes[tail])
+                && same_lane(&notes[head].lyric, &notes[tail].lyric)
+                && touches(&notes[head], &notes[tail]))
+            .then_some((head, tail))
+        })
+        .collect()
+}
+
 fn contextual_blan(notes: &[ProjectedNote], head: usize) -> bool {
     let note = &notes[head];
     if candidate(&note.lyric).as_deref() != Some("blan")
@@ -1312,10 +1418,24 @@ fn layout_members_raw(notes: &[ProjectedNote], head: usize, layout: &Layout) -> 
         }
         members.push(index);
     }
+    if layout.word == "d'hiver" {
+        let tail = *members.last()?;
+        if !liaison_contact(notes, head, tail)
+            || text(&notes[tail].lyric).is_some_and(phrase_break_before)
+            || members.iter().any(|&i| {
+                notes[i]
+                    .pronunciation_language
+                    .is_some_and(|language| language != PronunciationLanguage::French)
+            })
+        {
+            return None;
+        }
+    }
     // A rest needs a complete written word, not only an exact surface echo.
     // Emit independent hints below; native + must never bridge the silence.
     if crossed_gap
-        && (layout.word.is_empty()
+        && (layout.whole_word()
+            || layout.word.is_empty()
             || layout.word.contains(' ')
             || members.iter().enumerate().any(|(slot, &member)| {
                 source(&notes[member].lyric).map(|s| &s.syllabic)
@@ -1395,7 +1515,7 @@ pub(crate) fn contextual_readings(notes: &[ProjectedNote]) -> Vec<Vec<(usize, St
     let mut claimed = vec![false; notes.len()];
     let mut result = Vec::new();
     for head in 0..notes.len() {
-        for layout in LAYOUTS {
+        for layout in LAYOUTS.iter().filter(|layout| !layout.whole_word()) {
             let Some(members) = layout_members(notes, head, layout) else {
                 continue;
             };
@@ -1535,7 +1655,6 @@ fn apply_inner(
     let mut changed = vec![false; notes.len()];
     let mut unresolved_word_heads = vec![None; notes.len()];
     let mut unresolved_words = HashMap::<usize, (String, Vec<usize>)>::new();
-    let noel_fragments = unlinked_noel_fragments(notes);
     let fragments = shared::fragments(notes);
     let contextual_blans: Vec<_> = (0..notes.len())
         .filter(|&head| contextual_blan(notes, head))
@@ -1577,10 +1696,7 @@ fn apply_inner(
             } else {
                 words.push((head, *members.last().unwrap(), layout.word.into()));
             }
-            if matches!(
-                layout.word,
-                "siffle" | "siffle(2)" | "souffle" | "cloches" | "d'hier"
-            ) {
+            if layout.whole_word() {
                 let hint = audited_lexical(layout.word).unwrap_or_else(|| layout.hints.join(" "));
                 shared::pronounce_word(notes, &members, layout.word, &hint);
                 if layout.word == "siffle(2)" {
@@ -1598,6 +1714,26 @@ fn apply_inner(
                 }
             }
             break;
+        }
+    }
+    let noel_candidates = unlinked_noel_candidates(notes);
+    let unlinked = unlinked_word_groups(notes, automatic_recovery);
+    let unresolved_noel: Vec<_> = noel_candidates
+        .into_iter()
+        .filter(|(head, tail)| {
+            !unlinked.iter().any(|(members, key)| {
+                normalize(key) == "noel" && members.as_slice() == [*head, *tail]
+            })
+        })
+        .collect();
+    for (members, key) in unlinked {
+        let Some(hint) = audited_lexical(&key) else {
+            continue;
+        };
+        shared::pronounce_word(notes, &members, &key, &hint);
+        words.push((members[0], *members.last().unwrap(), key));
+        for member in members {
+            changed[member] = true;
         }
     }
     // Curated sung layouts take priority. Other complete source words use the
@@ -1630,30 +1766,17 @@ fn apply_inner(
                 parts.concat()
             }
         };
-        let hint = audited_lexical(&key);
-        // Complete words without a renderable dictionary reading still provide
-        // source-owned phrase context. The provider never supplies their phones.
-        if predictor.is_some()
-            && hint
-                .as_ref()
-                .is_none_or(|h| shared::vowel_count(h) != members.len())
-        {
+        let hint = audited_lexical(&key).filter(|hint| {
+            matches_french_attack_count(&key, shared::vowel_count(hint), members.len())
+        });
+        // Unresolved bound words may supply context. Register each word only once.
+        if predictor.is_some() || hint.is_some() {
             words.push((members[0], *members.last().unwrap(), key.clone()));
         }
         if let Some(hint) = hint {
-            let vowels = shared::vowel_count(&hint);
-            if vowels > 0 && vowels == members.len() {
-                shared::pronounce_word(notes, &members, &key, &hint);
-                words.push((members[0], *members.last().unwrap(), key));
-                for member in members {
-                    changed[member] = true;
-                }
-            } else {
-                let head = members[0];
-                for &member in &members {
-                    unresolved_word_heads[member] = Some(head);
-                }
-                unresolved_words.insert(head, (key, members));
+            shared::pronounce_word(notes, &members, &key, &hint);
+            for member in members {
+                changed[member] = true;
             }
         } else {
             let head = members[0];
@@ -1664,7 +1787,7 @@ fn apply_inner(
         }
     }
     for index in 0..notes.len() {
-        if let Some((head, tail)) = noel_fragments
+        if let Some((head, tail)) = unresolved_noel
             .iter()
             .copied()
             .find(|(head, tail)| *head == index || *tail == index)
@@ -1753,10 +1876,12 @@ fn apply_inner(
         automatic_recovery,
     );
     for (pair_index, pair) in words.windows(2).enumerate() {
-        let (_, tail, left) = &pair[0];
+        let (head, tail, left) = &pair[0];
         let (index, _, right) = &pair[1];
         let (tail, index) = (*tail, *index);
-        if !liaison_contact(notes, tail, index) {
+        if !liaison_contact(notes, tail, index)
+            || text(&notes[index].lyric).is_some_and(phrase_break_before)
+        {
             continue;
         }
         // A provider label can select among local French liaison phones, but
@@ -1780,6 +1905,15 @@ fn apply_inner(
                 None => continue,
             },
         };
+        let left_reading = match &notes[tail].lyric {
+            ProjectedLyric::PronouncedSplit { .. } => &notes[*head].lyric,
+            lyric => lyric,
+        };
+        if matches!(left_reading, ProjectedLyric::Pronounced { phonemes, .. }
+            if phonemes.split_whitespace().last() == Some(consonant))
+        {
+            continue;
+        }
         let ProjectedLyric::Pronounced { phonemes, .. } = &mut notes[index].lyric else {
             continue;
         };
@@ -2047,6 +2181,12 @@ mod local_liaison_tests {
     #[test]
     fn local_fallback_requires_attested_grammatical_context_and_safe_onsets() {
         assert_eq!(local_liaison("on", "entend"), Some(Label::Ln));
+        assert_eq!(local_liaison("petit", "enfant"), Some(Label::Lt));
+        assert_eq!(local_liaison("petits", "enfants"), Some(Label::Lz));
+        assert_eq!(local_liaison("petit", "ami"), Some(Label::Lt));
+        assert_eq!(local_liaison("petits", "amis"), Some(Label::Lz));
+        assert_eq!(local_liaison("petit", "amis"), None);
+        assert_eq!(local_liaison("petits", "ami"), None);
         assert_eq!(local_liaison("vieux", "enfants"), Some(Label::Lz));
         assert_eq!(local_liaison("vieux", "hommes"), Some(Label::Lz));
         assert_eq!(local_liaison("les", "hommes"), Some(Label::Lz));

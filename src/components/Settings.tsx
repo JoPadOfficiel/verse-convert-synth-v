@@ -124,7 +124,7 @@ export function Settings({
           onChange={(event) => onPronunciationChange(event.target.value as PronunciationProfile)}
           className="rounded-md border bg-background px-3 py-2 text-sm disabled:opacity-50"
         >
-          <option value="automatic">Automatic French + English + Spanish + Portuguese</option>
+          <option value="automatic">Automatic French + English + Spanish + Portuguese + German</option>
           <option value="default">Default — no pronunciation fixes</option>
           <option value="frenchMillefeuille" disabled={exportTarget !== "ustx"}>
             French DiffSinger Millefeuille
@@ -142,8 +142,8 @@ export function Settings({
         <p className="text-xs text-muted-foreground">
           {pronunciationProfile === "automatic"
             ? exportTarget === "ustx"
-              ? "Automatic FR+EN+ES+PT detects complete sung words in context, including songs in a single language. French uses Millefeuille, English uses ARPAbet, and Spanish and Portuguese use their native DiffSinger phonemizers. Use OpenUtau 0.1.569 or newer and assign a compatible multilingual singer; Portuguese dialect depends on the singer and its pronunciation dictionary."
-              : "Automatic FR+EN+ES+PT runs fully offline and classifies complete sung words in context, including songs in a single language. Synthesizer V keeps Verse's existing lyric and phoneme serialization; no OpenUtau aliases or phonemizer metadata are injected."
+              ? "Automatic FR+EN+ES+PT+DE detects complete sung words in context, including songs in a single language. French uses Millefeuille, English uses ARPAbet, Spanish and Portuguese use their native DiffSinger phonemizers, and German uses OpenUtau's native DiffSinger German phonemizer without Verse-generated phone hints. German routing uses conservative local anchors and phrase context. Use OpenUtau 0.1.569 or newer and assign a compatible multilingual singer; Portuguese dialect depends on the singer and its pronunciation dictionary."
+              : "Automatic FR+EN+ES+PT+DE runs fully offline and classifies complete sung words in context, including songs in a single language. German uses conservative local anchors and phrase context, with no German model or phone data added. Synthesizer V keeps Verse's existing lyric and phoneme serialization; no OpenUtau aliases or phonemizer metadata are injected."
             : pronunciationProfile === "spanishDiffSinger"
               ? "Spanish words use OpenUtau's native DiffSinger Spanish phonemizer. Assign a compatible Spanish DiffSinger singer after export; incomplete source words appear in diagnostics."
             : pronunciationProfile === "portugueseDiffSinger"
@@ -159,7 +159,7 @@ export function Settings({
           loaded, it is saved after reanalysis succeeds.
           {pronunciationProfile === "automatic" && (
             <> Language detection and pronunciation dictionaries use bundled local data;
-            no separate installation is required.</>
+            German routing uses local anchors and phrase context without a German model or phone table.</>
           )}
           {exportTarget === "ustx" && (pronunciationProfile === "automatic" || pronunciationProfile === "frenchMillefeuille") && (
             <> French liaison analysis sends complete French lyric tokens to Lectura and

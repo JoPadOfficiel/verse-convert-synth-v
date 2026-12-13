@@ -436,7 +436,7 @@ function Row({
           </Button>
           {fallbackApproved && (
             <span className="w-full text-muted-foreground">
-              Local liaison rules will be used; choose an export action to write the project.
+              Successful phrase results are retained; failed phrases use local liaison rules. Choose an export action to write the project.
             </span>
           )}
         </div>

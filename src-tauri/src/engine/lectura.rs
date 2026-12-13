@@ -693,7 +693,7 @@ mod tests {
     use super::*;
     use std::{
         io::Write,
-        net::TcpListener,
+        net::{TcpListener, TcpStream},
         sync::{
             atomic::{AtomicUsize, Ordering},
             mpsc, Arc,
@@ -716,6 +716,35 @@ mod tests {
             self.characters
                 .fetch_add(character_count as usize, Ordering::Relaxed);
         }
+    }
+
+    fn read_request(socket: &mut TcpStream) -> String {
+        socket
+            .set_read_timeout(Some(Duration::from_secs(2)))
+            .unwrap();
+        let mut bytes = Vec::new();
+        let mut buffer = [0; 1024];
+        loop {
+            let n = socket.read(&mut buffer).unwrap();
+            assert!(n > 0);
+            bytes.extend_from_slice(&buffer[..n]);
+            let text = String::from_utf8_lossy(&bytes);
+            if let Some((headers, body)) = text.split_once("\r\n\r\n") {
+                let length: usize = headers
+                    .lines()
+                    .find_map(|line| {
+                        line.to_ascii_lowercase()
+                            .strip_prefix("content-length: ")
+                            .map(str::to_owned)
+                    })
+                    .and_then(|length| length.parse().ok())
+                    .unwrap_or_default();
+                if body.len() >= length {
+                    break;
+                }
+            }
+        }
+        String::from_utf8(bytes).unwrap()
     }
 
     fn server(
@@ -769,6 +798,31 @@ mod tests {
             let _ = socket.write_all(reply.as_bytes());
         });
         (format!("{origin}{path}"), rx, worker)
+    }
+
+    fn response_sequence_server(
+        bodies: Vec<String>,
+    ) -> (String, mpsc::Receiver<String>, thread::JoinHandle<()>) {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let origin = format!("http://{}", listener.local_addr().unwrap());
+        let (tx, rx) = mpsc::channel();
+        let worker = thread::spawn(move || {
+            for body in bodies {
+                let (mut socket, _) = listener.accept().unwrap();
+                tx.send(read_request(&mut socket)).unwrap();
+                let reply = format!(
+                    "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+                socket.write_all(reply.as_bytes()).unwrap();
+            }
+        });
+        (origin, rx, worker)
+    }
+
+    fn status_body(version: &str) -> String {
+        r#"{"resultat":{"version":"v1","services":{"lexique":{"etat":"ouvert","unite":"requetes","max_par_requete":1,"quota_par_jour_et_par_ip":3000},"lire":{"etat":"ouvert","unite":"caracteres","max_par_requete":2000,"quota_par_jour_et_par_ip":200000},"ecrire":{"etat":"ouvert","unite":"caracteres","max_par_requete":2000,"quota_par_jour_et_par_ip":100000},"corriger":{"etat":"ouvert","unite":"caracteres","max_par_requete":1000,"quota_par_jour_et_par_ip":20000},"traduction":{"etat":"ouvert","unite":"caracteres","max_par_requete":2000,"quota_par_jour_et_par_ip":50000},"synthese":{"etat":"ouvert","unite":"secondes","max_par_requete":300,"quota_par_jour_et_par_ip":300,"max_par_requete_unite":"caracteres"},"reconnaissance":{"etat":"ouvert","unite":"secondes","max_par_requete":60,"quota_par_jour_et_par_ip":600}},"remise_a_zero":"chaque jour à minuit UTC"}}"#
+            .replacen("\"version\":\"v1\"", &format!("\"version\":\"{version}\""), 1)
     }
 
     fn tokens() -> Vec<String> {
@@ -882,6 +936,35 @@ mod tests {
     }
 
     #[test]
+    fn unknown_status_version_disables_analysis_without_posting() {
+        let body = status_body("v2");
+        let (endpoint, request, worker) = server("/v1", "200 OK", "", &body, Duration::ZERO);
+        let origin = endpoint.strip_suffix("/v1").unwrap();
+        let status = Client::new(origin, Duration::from_secs(1))
+            .status()
+            .unwrap();
+        assert_eq!(status.state, "unvalidated");
+        assert_eq!(status.version.as_deref(), Some("v2"));
+        assert!(status.validated_versions.is_empty());
+        assert_eq!(status.max_characters_per_request, None);
+        assert!(request.recv().unwrap().starts_with("GET /v1 HTTP/1.1"));
+        worker.join().unwrap();
+
+        let mut analysis = Client::production(
+            status
+                .validated_versions
+                .iter()
+                .any(|version| version == "v1"),
+            status.max_characters_per_request,
+        );
+        analysis.read_endpoint = format!("{origin}/v1/lire");
+        assert_eq!(
+            analysis.predict(&["tes".into(), "yeux".into()]),
+            Err(Failure::Unavailable)
+        );
+    }
+
+    #[test]
     fn usage_omits_preconnect_failures_but_counts_possible_timeout_sends() {
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let origin = format!("http://{}", listener.local_addr().unwrap());
@@ -892,20 +975,28 @@ mod tests {
         assert!(client.predict(&tokens()).is_err());
         assert_eq!(usage.lire.load(Ordering::Relaxed), 0);
 
-        let body = r#"{"resultat":[{"mots":[{"forme":"on","debut":0,"fin":2,"jonction":"espace"},{"forme":"entend","debut":3,"fin":9,"jonction":"espace"}]}]}"#;
-        let (endpoint, request, worker) =
-            server("/v1/lire", "200 OK", "", body, Duration::from_millis(150));
-        let origin = endpoint.strip_suffix("/v1/lire").unwrap();
-        let mut client = Client::new(origin, Duration::from_secs(1));
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let origin = format!("http://{}", listener.local_addr().unwrap());
+        let (tx, request) = mpsc::channel();
+        let (release, wait_for_release) = mpsc::channel();
+        let worker = thread::spawn(move || {
+            let (mut socket, _) = listener.accept().unwrap();
+            tx.send(read_request(&mut socket)).unwrap();
+            let _ = wait_for_release.recv_timeout(Duration::from_secs(5));
+            let _ = socket
+                .write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+        });
+        let mut client = Client::new(&origin, Duration::from_secs(1));
         let usage = Arc::new(UsageCounts::default());
         client.set_usage_observer(usage.clone());
         assert_eq!(
-            client.predict_with_timeout(&tokens(), Duration::from_millis(20)),
+            client.predict_with_timeout(&tokens(), Duration::from_millis(250)),
             Err(Failure::Timeout)
         );
         assert!(request.recv_timeout(Duration::from_secs(1)).is_ok());
         assert_eq!(usage.lire.load(Ordering::Relaxed), 1);
         assert_eq!(usage.characters.load(Ordering::Relaxed), 9);
+        release.send(()).unwrap();
         worker.join().unwrap();
     }
 
@@ -965,6 +1056,85 @@ mod tests {
             Err(Failure::InvalidResponse)
         );
         request.recv().unwrap();
+        worker.join().unwrap();
+    }
+
+    #[test]
+    fn invalid_alignment_keeps_the_batch_client_available_for_next_lookup() {
+        let invalid = r#"{"resultat":[{"mots":[{"forme":"wrong","debut":0,"fin":2,"jonction":"liaison"},{"forme":"entend","debut":3,"fin":9,"jonction":"espace"}]}]}"#.to_owned();
+        let valid = r#"{"resultat":[{"mots":[{"forme":"tes","debut":0,"fin":3,"jonction":"espace"},{"forme":"yeux","debut":4,"fin":8,"jonction":"espace"}]}]}"#.to_owned();
+        let (origin, requests, worker) = response_sequence_server(vec![invalid, valid]);
+        let client = Client::new(&origin, Duration::from_secs(1));
+        let batch = BudgetedPredictor::new(&client, Duration::from_secs(8));
+        let followup = vec!["tes".into(), "yeux".into()];
+        assert_eq!(batch.predict(&tokens()), Err(Failure::InvalidResponse));
+        assert_eq!(batch.predict(&followup), Ok(vec![Label::None; 2]));
+        for _ in 0..2 {
+            assert!(requests
+                .recv()
+                .unwrap()
+                .starts_with("POST /v1/lire HTTP/1.1"));
+        }
+        worker.join().unwrap();
+    }
+
+    #[test]
+    fn response_without_content_length_is_bounded_before_peer_closes() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let origin = format!("http://{}", listener.local_addr().unwrap());
+        let (tx, request) = mpsc::channel();
+        let (release, wait_for_release) = mpsc::channel();
+        let worker = thread::spawn(move || {
+            let (mut socket, _) = listener.accept().unwrap();
+            tx.send(read_request(&mut socket)).unwrap();
+            socket
+                .write_all(
+                    b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nConnection: keep-alive\r\n\r\n",
+                )
+                .unwrap();
+            socket
+                .write_all(&vec![b'x'; MAX_RESPONSE_BYTES as usize + 1])
+                .unwrap();
+            socket.flush().unwrap();
+            let _ = wait_for_release.recv_timeout(Duration::from_secs(5));
+        });
+        let result = Client::new(&origin, Duration::from_secs(2)).predict(&tokens());
+        assert_eq!(result, Err(Failure::InvalidResponse));
+        assert!(request
+            .recv_timeout(Duration::from_secs(1))
+            .unwrap()
+            .starts_with("POST /v1/lire HTTP/1.1"));
+        release.send(()).unwrap();
+        worker.join().unwrap();
+    }
+
+    #[test]
+    fn redirects_return_http_status_without_forwarding_request() {
+        let destination = TcpListener::bind("127.0.0.1:0").unwrap();
+        destination.set_nonblocking(true).unwrap();
+        let destination_url = format!("http://{}/v1/lire", destination.local_addr().unwrap());
+        let location = format!("Location: {destination_url}\r\n");
+        let (endpoint, request, worker) = server(
+            "/v1/lire",
+            "307 Temporary Redirect",
+            &location,
+            "",
+            Duration::ZERO,
+        );
+        let origin = endpoint.strip_suffix("/v1/lire").unwrap();
+        let error = Client::new(origin, Duration::from_secs(1))
+            .predict(&tokens())
+            .unwrap_err();
+        assert!(matches!(
+            destination.accept(),
+            Err(error) if error.kind() == std::io::ErrorKind::WouldBlock
+        ));
+        assert_eq!(error.kind, FailureKind::Http);
+        assert_eq!(error.http_status, Some(307));
+        assert!(request
+            .recv()
+            .unwrap()
+            .starts_with("POST /v1/lire HTTP/1.1"));
         worker.join().unwrap();
     }
 

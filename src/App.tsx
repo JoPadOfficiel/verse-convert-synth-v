@@ -93,6 +93,7 @@ export default function App() {
   );
   const [lecturaService, setLecturaService] = useState<PronunciationServiceView | null>(null);
   const [lecturaRefreshing, setLecturaRefreshing] = useState(false);
+  const lecturaStatusCheck = useRef<Promise<void> | null>(null);
   const [lecturaVersion, setLecturaVersionState] = useState<LecturaVersionChoice>(storedLecturaVersion);
   const [dragging, setDragging] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -127,41 +128,57 @@ export default function App() {
     setBusy(false);
   }, []);
 
-  const refreshLectura = useCallback(async () => {
+  const refreshLectura = useCallback((): Promise<void> => {
+    if (lecturaStatusCheck.current) return lecturaStatusCheck.current;
     setLecturaRefreshing(true);
-    try {
-      const service = await getLecturaServiceStatus();
-      setLecturaService(service);
-      let selectedVersion = storedLecturaVersion();
-      if (!service.lectura.validatedVersions.includes(selectedVersion) && selectedVersion !== "auto") {
-        selectedVersion = "auto";
-      }
+    let pending: Promise<void>;
+    pending = Promise.resolve().then(async () => {
       try {
-        await setLecturaVersion(selectedVersion);
-      } catch {
-        selectedVersion = "auto";
+        const service = await getLecturaServiceStatus();
+        setLecturaService(service);
+        let selectedVersion = storedLecturaVersion();
+        if (!service.lectura.validatedVersions.includes(selectedVersion) && selectedVersion !== "auto") {
+          selectedVersion = "auto";
+        }
+        try {
+          await setLecturaVersion(selectedVersion);
+        } catch {
+          selectedVersion = "auto";
+          await setLecturaVersion("auto").catch(() => {});
+        }
+        setLecturaVersionState(selectedVersion);
+        storeLecturaVersion(selectedVersion);
+      } catch (error) {
+        const unavailable: LecturaServiceStatus = {
+          state: "unavailable",
+          version: null,
+          validatedVersions: [],
+          readUnit: null,
+          maxCharactersPerRequest: null,
+          dailyCharactersPerIp: null,
+          reset: null,
+          message: commandErrorMessage(error),
+          services: [],
+        };
+        setLecturaService({ lectura: unavailable, usage: [], usageAvailable: false, usageWarning: "Local usage history is unavailable; analysis and exports remain available." });
+        setLecturaVersionState("auto");
+        storeLecturaVersion("auto");
         await setLecturaVersion("auto").catch(() => {});
       }
-      setLecturaVersionState(selectedVersion);
-      storeLecturaVersion(selectedVersion);
-    } catch (error) {
-      const unavailable: LecturaServiceStatus = {
-        state: "unavailable",
-        version: null,
-        validatedVersions: [],
-        readUnit: null,
-        maxCharactersPerRequest: null,
-        dailyCharactersPerIp: null,
-        reset: null,
-        message: commandErrorMessage(error),
-        services: [],
-      };
-      setLecturaService({ lectura: unavailable, usage: [], usageAvailable: false, usageWarning: "Local usage history is unavailable; analysis and exports remain available." });
-      setLecturaVersionState("auto");
-      storeLecturaVersion("auto");
-      await setLecturaVersion("auto").catch(() => {});
-    } finally {
+    }).finally(() => {
+      if (lecturaStatusCheck.current === pending) lecturaStatusCheck.current = null;
       setLecturaRefreshing(false);
+    });
+    lecturaStatusCheck.current = pending;
+    return pending;
+  }, []);
+
+  const waitForPendingLecturaCheck = useCallback(async (
+    target: ExportTarget,
+    profile: PronunciationProfile,
+  ) => {
+    if (target === "ustx" && (profile === "automatic" || profile === "frenchMillefeuille")) {
+      await lecturaStatusCheck.current;
     }
   }, []);
 
@@ -279,6 +296,7 @@ export default function App() {
       if (!beginBusy()) return;
       setGlobalError(null);
       try {
+        await waitForPendingLecturaCheck(exportTarget, pronunciationProfile);
         const results = await convertFiles(
           supported,
           false,
@@ -302,7 +320,7 @@ export default function App() {
         endBusy();
       }
     },
-    [beginBusy, endBusy, exportTarget, pronunciationProfile, language, overrides, refreshLocalUsage],
+    [beginBusy, endBusy, exportTarget, pronunciationProfile, language, overrides, refreshLocalUsage, waitForPendingLecturaCheck],
   );
 
   useEffect(() => {
@@ -379,6 +397,7 @@ export default function App() {
     if (!beginBusy()) return;
     setGlobalError(null);
     try {
+      await waitForPendingLecturaCheck(nextTarget, nextProfile);
       const results = await convertFiles(
         items.map((item) => item.path),
         false,
@@ -436,6 +455,7 @@ export default function App() {
     if (!beginBusy()) return;
     setGlobalError(null);
     try {
+      await waitForPendingLecturaCheck(exportTarget, pronunciationProfile);
       const result = await retryPronunciationAnalysis(
         item,
         language,
@@ -763,7 +783,7 @@ export default function App() {
               onChange={(event) => void changeTarget(exportTarget, event.target.value as PronunciationProfile)}
               className="max-w-56 rounded-md border bg-background px-2 py-1 text-foreground disabled:opacity-50"
             >
-              <option value="automatic">Automatic FR + EN + ES + PT</option>
+              <option value="automatic">Automatic FR + EN + ES + PT + DE</option>
               <option value="default">Default — no pronunciation fixes</option>
               <option value="frenchMillefeuille" disabled={exportTarget !== "ustx"}>
                 French Millefeuille

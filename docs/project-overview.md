@@ -32,7 +32,9 @@ note metadata or source IDs are sent, and provider lyric retention is unknown.
 Exports reuse the sealed analysis without another lookup. See the
 [French liaison exception](formats-and-fidelity.md#french-liaison-api-exception).
 
-The pronunciation update preserves source-word ownership across repeats and
+Automatic routing covers French, English, Spanish, Portuguese and German.
+German uses local context and OpenUtau's native German DiffSinger phonemizer.
+Automatic routing preserves source-word ownership across repeats and
 uses the Lectura v1 liaison API for eligible French USTX analysis. A lyric-free
 status check runs at startup and on refresh. Settings lists advertised service
 limits and seven-day local aggregate usage, without claiming server quota

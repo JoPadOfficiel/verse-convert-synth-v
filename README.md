@@ -139,7 +139,7 @@ timing at `Format/MusicXML.cs:128`, so a refusal is strictly more faithful than
 the software's native behaviour.
 
 Verse preserves the original lyric text as source evidence. For an OpenUtau
-export, **Automatic FR + EN + ES + PT** chooses a phonemizer for each supported
+export, **Automatic FR + EN + ES + PT + DE** chooses a phonemizer for each supported
 word using local dictionaries and passage context. French liaison analysis can
 send complete French words to Lectura's public v1 `lire` service. A lyric-free
 status check runs at startup and on refresh. If a lookup fails, Verse reports
@@ -279,13 +279,15 @@ instrumental WAV in a bundle does not need one.
    re-analyses every loaded file, because the two targets accept different
    timings.
 4. **Pronunciation** defaults to **Automatic French + English + Spanish +
-   Portuguese**. Detection is fully offline: Verse reconstructs complete
+   Portuguese + German**. Detection runs offline. Verse reconstructs complete
    source-owned words, combines its bundled four-language detector with local
    lexical evidence and passage context, and handles both monolingual songs and
    language changes inside one vocal lane. French uses Millefeuille, English
    uses ARPAbet, and Spanish/Portuguese use bundled, pinned Montreal Forced
    Aligner pronunciation dictionaries for Spain/Latin America and
-   Brazil/Portugal. Verse emits a DiffSinger hint only when every applicable MFA
+   Brazil/Portugal. German routing uses local language cues and delegates the
+   reading to OpenUtau's German DiffSinger phonemizer. Short shared words can
+   remain ambiguous. Verse emits a Spanish or Portuguese hint only when every applicable MFA
    reading maps exactly to the verified OpenUtau base phone inventory and
    converges on one result; otherwise it preserves the source spelling and
    reports the unresolved pronunciation. No per-song language confirmation or
@@ -302,8 +304,8 @@ instrumental WAV in a bundle does not need one.
 9. Open the project — from inside a bundle it is under `project/` — and assign a
    Synthesizer V voice database or an OpenUtau singer to the vocal tracks.
 
-Automatic FR+EN+ES+PT is pronunciation routing, not translation: source words,
-identities, repeats and verse selection remain the source's. With OpenUtau
+Automatic FR+EN+ES+PT+DE preserves source words, identities, repeats and verse
+selection. With OpenUtau
 0.1.569 or newer, Verse keeps each mixed-language vocal lane intact and writes
 the selected phonemizer on complete word heads; continuations inherit their
 word's choice. The bundled Spanish and Portuguese community TSVs are routing

@@ -334,7 +334,7 @@ async function run() {
       localStorage.removeItem("verse.lecturaVersion");
       await act(async () => { root.render(null); });
       await mount();
-      check(header().value === "automatic", "Fresh startup must select Automatic FR+EN+ES+PT");
+      check(header().value === "automatic", "Fresh startup must select Automatic FR+EN+ES+PT+DE");
       check(header().selectedOptions[0].textContent?.includes("ES + PT"), "Automatic must advertise all four languages");
       const startupStatus = calls.filter((call) => call.command === "pronunciation_lectura_status");
       check(startupStatus.length === 1, "Fresh startup must request Lectura status once");
@@ -465,7 +465,7 @@ async function run() {
         "SVP Default selection must reanalyse as SVP");
       await choose("automatic", svpProfile);
       check(last("pronunciation_convert_files").exportTarget === "svp" && last("pronunciation_convert_files").pronunciationProfile === "automatic",
-        "SVP Automatic FR+EN+ES+PT selection must reanalyse as SVP");
+        "SVP Automatic FR+EN+ES+PT+DE selection must reanalyse as SVP");
       stored("automatic");
     }
     await click("Back");

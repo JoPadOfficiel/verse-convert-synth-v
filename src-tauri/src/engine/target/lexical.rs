@@ -111,6 +111,78 @@ fn ends_phrase(text: &str) -> bool {
         .ends_with([',', '.', ';', ':', '!', '?', '…'])
 }
 
+pub(crate) fn ends_source_phrase(lyric: &ProjectedLyric) -> bool {
+    raw_text(lyric).is_some_and(ends_phrase)
+}
+
+fn encoded_lyric(lyric: &ProjectedLyric) -> Option<&Lyric> {
+    source(lyric).filter(|s| !s.raw_bytes.is_empty() && s.syllabic.is_none())
+}
+
+fn has_encoded_word_spacing(notes: &[ProjectedNote]) -> bool {
+    let has_lines = notes
+        .iter()
+        .any(|n| encoded_lyric(&n.lyric).is_some_and(|s| s.line_break.is_some()));
+    let has_word_spaces = notes.iter().any(|n| {
+        encoded_lyric(&n.lyric).is_some_and(|s| {
+            s.raw.starts_with(char::is_whitespace) || s.raw.ends_with(char::is_whitespace)
+        })
+    });
+    has_lines && has_word_spaces
+}
+
+fn same_source_row(left: &Lyric, right: &Lyric) -> bool {
+    left.lane == right.lane
+        && left.verse == right.verse
+        && left.time_only == right.time_only
+        && right.line_break.is_none()
+}
+
+fn encoded_word_continues(left: &ProjectedLyric, right: &ProjectedLyric) -> bool {
+    let (Some(left_source), Some(right_source)) = (encoded_lyric(left), encoded_lyric(right))
+    else {
+        return false;
+    };
+    same_source_row(left_source, right_source)
+        && !right_source.raw.starts_with(char::is_whitespace)
+        && !left_source.raw.ends_with(char::is_whitespace)
+        && raw_text(left).is_some_and(|text| !text.is_empty() && !ends_phrase(text))
+        && raw_text(right).is_some_and(|text| !text.is_empty())
+}
+
+/// A local context may use only two independently complete, same-row words.
+/// Encoded karaoke needs an explicit source space; score lyrics use their
+/// separate standalone lyric objects. Manual and syllabic fragments fail this
+/// gate before context can affect a dictionary variant.
+pub(crate) fn adjacent_complete_words(left: &ProjectedLyric, right: &ProjectedLyric) -> bool {
+    let (Some(left_source), Some(right_source)) = (source(left), source(right)) else {
+        return false;
+    };
+    if !same_source_row(left_source, right_source)
+        || !standalone_word(left)
+        || !standalone_word(right)
+        || ends_source_phrase(left)
+        || raw_text(right).is_some_and(|text| {
+            text.trim_start()
+                .starts_with([',', '.', ';', ':', '!', '?', '…'])
+        })
+    {
+        return false;
+    }
+    if !left_source.raw_bytes.is_empty() || !right_source.raw_bytes.is_empty() {
+        left_source.raw.ends_with(char::is_whitespace)
+            || right_source.raw.starts_with(char::is_whitespace)
+    } else {
+        true
+    }
+}
+
+pub(crate) fn standalone_word(lyric: &ProjectedLyric) -> bool {
+    matches!(binding(lyric), Some((false, false)))
+        && source(lyric)
+            .is_some_and(|source| matches!(source.syllabic, None | Some(Syllabic::Single)))
+}
+
 fn binding(lyric: &ProjectedLyric) -> Option<(bool, bool)> {
     let lyric = source(lyric)?;
     let LyricState::Text(text) = &lyric.state else {
@@ -164,31 +236,11 @@ pub(crate) fn fragments(notes: &[ProjectedNote]) -> Vec<bool> {
     // records without a boundary are fragments even across performed gaps.
     // This is only a lookup guard: native + cannot bridge those gaps without
     // changing the source duration. XML lyrics have no encoded MIDI payload.
-    fn encoded(lyric: &ProjectedLyric) -> Option<&Lyric> {
-        source(lyric).filter(|s| !s.raw_bytes.is_empty() && s.syllabic.is_none())
-    }
-    let has_lines = notes
-        .iter()
-        .any(|n| encoded(&n.lyric).is_some_and(|s| s.line_break.is_some()));
-    let has_word_spaces = notes.iter().any(|n| {
-        encoded(&n.lyric).is_some_and(|s| {
-            s.raw.starts_with(char::is_whitespace) || s.raw.ends_with(char::is_whitespace)
-        })
-    });
-    if has_lines && has_word_spaces {
+    if has_encoded_word_spacing(notes) {
         for (head, pair) in notes.windows(2).enumerate() {
-            if let (Some(left), Some(right)) = (encoded(&pair[0].lyric), encoded(&pair[1].lyric)) {
-                if left.lane == right.lane
-                    && right.line_break.is_none()
-                    && !right.raw.starts_with(char::is_whitespace)
-                    && !left.raw.ends_with(char::is_whitespace)
-                    && raw_text(&pair[0].lyric)
-                        .is_some_and(|text| !text.is_empty() && !ends_phrase(text))
-                    && raw_text(&pair[1].lyric).is_some_and(|text| !text.is_empty())
-                {
-                    result[head] = true;
-                    result[head + 1] = true;
-                }
+            if encoded_word_continues(&pair[0].lyric, &pair[1].lyric) {
+                result[head] = true;
+                result[head + 1] = true;
             }
         }
     }
@@ -215,6 +267,90 @@ pub(crate) fn fragments(notes: &[ProjectedNote]) -> Vec<bool> {
         }
     }
     result
+}
+
+fn push_if_gapped(notes: &[ProjectedNote], groups: &mut Vec<Vec<usize>>, members: Vec<usize>) {
+    if members.len() > 1
+        && members
+            .windows(2)
+            .any(|pair| !touches(&notes[pair[0]], &notes[pair[1]]))
+    {
+        groups.push(members);
+    }
+}
+
+/// Finds complete source words whose attacks have a performed gap. These
+/// groups are eligible only for separate per-attack readings; they must never
+/// be serialized as a syllable-split marker across the gap.
+pub(crate) fn automatic_gapped_words(notes: &[ProjectedNote]) -> Vec<Vec<usize>> {
+    let mut groups = Vec::new();
+
+    // MusicXML and MuseScore provide explicit syllabic ownership. Require a
+    // complete Begin/Middle/End sequence in one source row; a gap does not
+    // weaken that evidence, but no blank, boundary, or unmarked tail is bridged.
+    for head in 0..notes.len() {
+        let Some(first) = source(&notes[head].lyric) else {
+            continue;
+        };
+        if first.syllabic != Some(Syllabic::Begin) || candidate(&notes[head].lyric).is_none() {
+            continue;
+        }
+        let mut members = vec![head];
+        let mut complete = false;
+        for next in head + 1..notes.len() {
+            let Some(previous_source) = source(&notes[next - 1].lyric) else {
+                break;
+            };
+            let Some(current_source) = source(&notes[next].lyric) else {
+                break;
+            };
+            if !same_source_row(previous_source, current_source)
+                || ends_source_phrase(&notes[next - 1].lyric)
+                || candidate(&notes[next].lyric).is_none()
+            {
+                break;
+            }
+            match current_source.syllabic {
+                Some(Syllabic::Middle) => members.push(next),
+                Some(Syllabic::End) => {
+                    members.push(next);
+                    complete = true;
+                    break;
+                }
+                _ => break,
+            }
+        }
+        if complete {
+            push_if_gapped(notes, &mut groups, members);
+        }
+    }
+
+    for members in encoded_word_groups(notes) {
+        push_if_gapped(notes, &mut groups, members);
+    }
+    groups
+}
+
+/// A karaoke stream can delimit words with whitespace rather than dashes.
+/// Never promote a partial run around a manual hint to a different word.
+fn encoded_word_groups(notes: &[ProjectedNote]) -> Vec<Vec<usize>> {
+    let mut groups = Vec::new();
+    if !has_encoded_word_spacing(notes) {
+        return groups;
+    }
+    let mut head = 0;
+    while head < notes.len() {
+        let mut end = head + 1;
+        while end < notes.len() && encoded_word_continues(&notes[end - 1].lyric, &notes[end].lyric)
+        {
+            end += 1;
+        }
+        if end - head > 1 && (head..end).all(|i| candidate(&notes[i].lyric).is_some()) {
+            groups.push((head..end).collect());
+        }
+        head = end;
+    }
+    groups
 }
 
 fn words_impl(notes: &[ProjectedNote], allow_unmarked_tail: bool) -> Vec<Vec<usize>> {
@@ -287,7 +423,19 @@ pub(crate) fn words(notes: &[ProjectedNote]) -> Vec<Vec<usize>> {
 /// an explicit Begin/Middle followed immediately by an unmarked touching tail.
 /// Existing explicit monolingual profile behavior keeps the stricter `words`.
 pub(crate) fn automatic_words(notes: &[ProjectedNote]) -> Vec<Vec<usize>> {
-    words_impl(notes, true)
+    let mut groups = words_impl(notes, true);
+    for members in encoded_word_groups(notes) {
+        if members
+            .windows(2)
+            .all(|w| touches(&notes[w[0]], &notes[w[1]]))
+            && members.iter().all(|&i| standalone_word(&notes[i].lyric))
+            && super::english::contains_lexeme(&joined_key(notes, &members))
+        {
+            groups.push(members);
+        }
+    }
+    groups.sort_by_key(|members| members[0]);
+    groups
 }
 
 pub(crate) fn joined_key(notes: &[ProjectedNote], members: &[usize]) -> String {

@@ -309,6 +309,7 @@ pub fn reading(note: &NativeNote, fallback: &str) -> Result<Reading, Error> {
         Language::English,
         Language::Spanish,
         Language::Portuguese,
+        Language::German,
     ]
     .into_iter()
     .find(|l| {

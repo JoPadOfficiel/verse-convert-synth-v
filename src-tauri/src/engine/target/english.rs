@@ -105,6 +105,63 @@ fn valid_hint(hint: &str) -> bool {
         })
 }
 
+fn independent_attack_readings(hint: &str, members: &[usize]) -> Option<Vec<String>> {
+    let phones: Vec<_> = hint.split_whitespace().collect();
+    let nuclei: Vec<_> = phones
+        .iter()
+        .enumerate()
+        .filter_map(|(index, phone)| (lexical::vowel_count(phone) == 1).then_some(index))
+        .collect();
+    if members.len() < 2 || nuclei.len() != members.len() {
+        return None;
+    }
+
+    // Put the consonant run before each nucleus on that attack. Leading
+    // consonants stay with the first nucleus; final consonants stay with the
+    // last. This keeps every CMU phone and gives each source attack one vowel.
+    let mut attacks = Vec::with_capacity(members.len());
+    for (syllable, &nucleus) in nuclei.iter().enumerate() {
+        let start = if syllable == 0 {
+            0
+        } else {
+            nuclei[syllable - 1] + 1
+        };
+        attacks.push(phones[start..=nucleus].to_vec());
+    }
+    attacks
+        .last_mut()?
+        .extend_from_slice(&phones[nuclei.last()? + 1..]);
+
+    let readings: Vec<_> = attacks.into_iter().map(|phones| phones.join(" ")).collect();
+    readings
+        .iter()
+        .all(|reading| valid_hint(reading) && lexical::vowel_count(reading) == 1)
+        .then_some(readings)
+}
+
+fn contextual_automatic_hint(
+    key: &str,
+    notes: &[ProjectedNote],
+    source_keys: &[Option<String>],
+    fragments: &[bool],
+    index: usize,
+) -> Option<&'static str> {
+    if key != "wind" || index == 0 {
+        return None;
+    }
+    let previous = index - 1;
+    if fragments[previous]
+        || fragments[index]
+        || notes[previous].pronunciation_language != notes[index].pronunciation_language
+        || source_keys[previous].as_deref() != Some("the")
+        || !lexical::adjacent_complete_words(&notes[previous].lyric, &notes[index].lyric)
+    {
+        return None;
+    }
+    let hint = lookup("wind(2)")?;
+    valid_hint(hint).then_some(hint)
+}
+
 fn diagnostic(code: &str, message: String, source_id: &str) -> Diagnostic {
     Diagnostic {
         code: code.into(),
@@ -140,9 +197,47 @@ fn apply_inner(
     assert_eq!(notes.len(), note_ids.len());
     preserve_bracketed_melismas(notes);
     let fragments = lexical::fragments(notes);
+    let source_keys: Vec<_> = notes
+        .iter()
+        .map(|note| lexical::candidate(&note.lyric))
+        .collect();
     let mut handled = vec![false; notes.len()];
     let mut changed = vec![false; notes.len()];
     let mut diagnostics = Vec::new();
+
+    if automatic_recovery {
+        for members in lexical::automatic_gapped_words(notes) {
+            let key = lexical::preferred_joined_key(notes, &members, contains_lexeme);
+            let result = reading(&key).and_then(|hint| {
+                let vowels = lexical::vowel_count(hint);
+                if vowels != members.len() {
+                    return Err((VOWEL_MISMATCH, format!("English ARPAbet: {key:?} has {vowels} dictionary vowel(s) for {} source syllable attacks; no independent attack readings were assigned, and source text and attacks were retained.", members.len())));
+                }
+                independent_attack_readings(hint, &members).ok_or_else(|| {
+                    (UNSUPPORTED, format!("English ARPAbet: {key:?} has a complete dictionary reading, but it cannot be assigned safely across {} separate source attacks; source text and attacks were retained.", members.len()))
+                })
+            });
+            match result {
+                Ok(readings) => {
+                    for (&index, phones) in members.iter().zip(readings) {
+                        let text = lexical::normalize(
+                            lexical::raw_text(&notes[index].lyric).unwrap_or_default(),
+                        );
+                        lexical::pronounce(&mut notes[index], &text, &phones);
+                        changed[index] = true;
+                    }
+                }
+                Err((code, message)) => {
+                    for &index in &members {
+                        diagnostics.push(diagnostic(code, message.clone(), &note_ids[index]));
+                    }
+                }
+            }
+            for index in members {
+                handled[index] = true;
+            }
+        }
+    }
 
     let words = if automatic_recovery {
         lexical::automatic_words(notes)
@@ -155,7 +250,20 @@ fn apply_inner(
         } else {
             lexical::joined_key(notes, &members)
         };
-        let result = reading(&key).and_then(|hint| {
+        let result = reading(&key).or_else(|error| {
+            if automatic_recovery && members.len() == 1 {
+                contextual_automatic_hint(
+                    &key,
+                    notes,
+                    &source_keys,
+                    &fragments,
+                    members[0],
+                )
+                .ok_or(error)
+            } else {
+                Err(error)
+            }
+        }).and_then(|hint| {
             let vowels = lexical::vowel_count(hint);
             if vowels == members.len() {
                 Ok(hint)
@@ -195,7 +303,14 @@ fn apply_inner(
             diagnostics.push(diagnostic(UNSUPPORTED, format!("English ARPAbet: source fragment {:?} belongs to an unrecognized or incomplete connected word; no independent whole-word reading was applied.", lexical::raw_text(&notes[index].lyric).unwrap_or_default()), &note_ids[index]));
             continue;
         }
-        match reading(&key) {
+        let result = reading(&key).or_else(|error| {
+            if automatic_recovery {
+                contextual_automatic_hint(&key, notes, &source_keys, &fragments, index).ok_or(error)
+            } else {
+                Err(error)
+            }
+        });
+        match result {
             Ok(hint) => {
                 lexical::pronounce(&mut notes[index], &key, hint);
                 changed[index] = true;
@@ -229,8 +344,8 @@ pub(crate) fn apply_automatic(notes: &mut [ProjectedNote], note_ids: &[String]) 
 #[cfg(test)]
 mod tests {
     use super::{apply_automatic, valid_hint};
-    use crate::engine::midi::{Lyric, Syllabic};
-    use crate::engine::projection::{ProjectedLyric, ProjectedNote};
+    use crate::engine::midi::{LineBreak, Lyric, LyricState, Syllabic};
+    use crate::engine::projection::{ProjectedLyric, ProjectedNote, PronunciationLanguage};
 
     fn source_note(onset: u32, text: &str, syllabic: Syllabic) -> ProjectedNote {
         let mut lyric = Lyric::text(onset.to_string(), text.into());
@@ -288,5 +403,239 @@ mod tests {
             &notes[1].lyric,
             ProjectedLyric::PronouncedSplit { source } if source.raw == "tles"
         ));
+    }
+
+    fn encoded_note(onset: u32, text: &str, raw: &str, line: Option<LineBreak>) -> ProjectedNote {
+        let mut note = source_note(onset, text, Syllabic::Single);
+        note.duration_ticks = 240;
+        let ProjectedLyric::Source(source) = &mut note.lyric else {
+            unreachable!()
+        };
+        source.syllabic = None;
+        source.raw = raw.into();
+        source.raw_bytes = raw.as_bytes().to_vec();
+        source.line_break = line;
+        note
+    }
+
+    fn rendered(note: &ProjectedNote) -> (&str, &str) {
+        let ProjectedLyric::Pronounced { text, phonemes, .. } = &note.lyric else {
+            panic!(
+                "expected an independent pronunciation, got {:?}",
+                note.lyric
+            );
+        };
+        (text, phonemes)
+    }
+
+    #[test]
+    fn automatic_complete_syllables_across_rests_get_independent_attack_readings() {
+        let mut notes = [
+            source_note(0, "No", Syllabic::Begin),
+            source_note(600, "thing", Syllabic::End),
+        ];
+        for note in &mut notes {
+            note.duration_ticks = 240;
+        }
+        let before = notes.clone();
+        let diagnostics = apply_automatic(&mut notes, &["no".into(), "thing".into()]);
+
+        assert_eq!(rendered(&notes[0]), ("no", "en/n en/ah"));
+        assert_eq!(rendered(&notes[1]), ("thing", "en/th en/ih en/ng"));
+        assert!(notes
+            .iter()
+            .all(|note| !matches!(note.lyric, ProjectedLyric::PronouncedSplit { .. })));
+        assert_eq!(
+            notes
+                .iter()
+                .map(|note| (note.onset_ticks, note.duration_ticks, note.pitch))
+                .collect::<Vec<_>>(),
+            before
+                .iter()
+                .map(|note| (note.onset_ticks, note.duration_ticks, note.pitch))
+                .collect::<Vec<_>>()
+        );
+        for (note, original) in notes.iter().zip(&before) {
+            assert_eq!(
+                super::lexical::source(&note.lyric),
+                super::lexical::source(&original.lyric),
+                "the source lyric object remains unchanged"
+            );
+        }
+        assert_eq!(diagnostics.len(), 2);
+        assert!(diagnostics.iter().all(|item| item.code == super::APPLIED));
+    }
+
+    #[test]
+    fn automatic_karaoke_words_can_use_dictionary_phones_per_gapped_syllable() {
+        let mut notes = [
+            encoded_note(0, "cab", " cab", Some(LineBreak::Line)),
+            encoded_note(400, "a", "a", None),
+            encoded_note(800, "ret", "ret", None),
+        ];
+        let original_raw: Vec<_> = notes
+            .iter()
+            .map(|note| super::lexical::source(&note.lyric).unwrap().raw.clone())
+            .collect();
+        let diagnostics = apply_automatic(&mut notes, &["cab".into(), "a".into(), "ret".into()]);
+
+        assert_eq!(rendered(&notes[0]), ("cab", "en/k en/ae"));
+        assert_eq!(rendered(&notes[1]), ("a", "en/b en/er"));
+        assert_eq!(rendered(&notes[2]), ("ret", "en/ey"));
+        assert!(notes
+            .iter()
+            .all(|note| !matches!(note.lyric, ProjectedLyric::PronouncedSplit { .. })));
+        assert_eq!(
+            notes
+                .iter()
+                .map(|note| super::lexical::source(&note.lyric).unwrap().raw.clone())
+                .collect::<Vec<_>>(),
+            original_raw
+        );
+        assert_eq!(diagnostics.len(), 3);
+        assert!(diagnostics.iter().all(|item| item.code == super::APPLIED));
+    }
+
+    #[test]
+    fn automatic_karaoke_no_thing_and_easy_keep_separate_rest_gapped_readings() {
+        for (parts, expected) in [
+            (
+                ["No", "thing"],
+                [("no", "en/n en/ah"), ("thing", "en/th en/ih en/ng")],
+            ),
+            (["ea", "sy."], [("ea", "en/iy"), ("sy", "en/z en/iy")]),
+        ] {
+            let mut notes: Vec<_> = parts
+                .iter()
+                .enumerate()
+                .map(|(index, part)| {
+                    let raw = if index == 0 {
+                        format!(" {part}")
+                    } else {
+                        (*part).into()
+                    };
+                    encoded_note(
+                        index as u32 * 600,
+                        part,
+                        &raw,
+                        (index == 0).then_some(LineBreak::Line),
+                    )
+                })
+                .collect();
+            let ids = ["first".into(), "second".into()];
+            let diagnostics = apply_automatic(&mut notes, &ids);
+
+            assert_eq!(rendered(&notes[0]), expected[0]);
+            assert_eq!(rendered(&notes[1]), expected[1]);
+            assert!(notes
+                .iter()
+                .all(|note| !matches!(note.lyric, ProjectedLyric::PronouncedSplit { .. })));
+            assert_eq!(diagnostics.len(), 2);
+            assert!(diagnostics.iter().all(|item| item.code == super::APPLIED));
+        }
+    }
+
+    #[test]
+    fn automatic_gapped_word_with_the_wrong_attack_count_stays_source_owned() {
+        let mut notes = [
+            source_note(0, "He", Syllabic::Begin),
+            source_note(600, "lp", Syllabic::End),
+        ];
+        for note in &mut notes {
+            note.duration_ticks = 240;
+        }
+        let diagnostics = apply_automatic(&mut notes, &["he".into(), "lp".into()]);
+        assert!(notes
+            .iter()
+            .all(|note| matches!(note.lyric, ProjectedLyric::Source(_))));
+        assert_eq!(diagnostics.len(), 2);
+        assert!(diagnostics
+            .iter()
+            .all(|item| item.code == super::VOWEL_MISMATCH));
+    }
+
+    fn wind_pair(previous: &str, current: &str) -> [ProjectedNote; 2] {
+        [
+            encoded_note(0, previous, previous, Some(LineBreak::Line)),
+            encoded_note(600, current, &format!(" {current}"), None),
+        ]
+    }
+
+    #[test]
+    fn automatic_resolves_wind_after_an_article_but_keeps_real_ambiguity() {
+        let mut notes = wind_pair("the", "wind");
+        assert!(super::lexical::adjacent_complete_words(
+            &notes[0].lyric,
+            &notes[1].lyric
+        ));
+        assert_eq!(
+            super::lexical::candidate(&notes[0].lyric).as_deref(),
+            Some("the")
+        );
+        let diagnostics = apply_automatic(&mut notes, &["the".into(), "wind".into()]);
+        assert!(
+            matches!(
+                &notes[1].lyric,
+                ProjectedLyric::Pronounced { text, phonemes, .. }
+                    if text == "wind" && phonemes == "en/w en/ih en/n en/d"
+            ),
+            "{:?} {:?}",
+            diagnostics,
+            notes[1].lyric
+        );
+        assert!(diagnostics.iter().any(|item| item.code == super::APPLIED));
+        assert!(!diagnostics.iter().any(|item| item.code == super::AMBIGUOUS));
+
+        let mut alone = [source_note(0, "wind", Syllabic::Single)];
+        let diagnostics = apply_automatic(&mut alone, &["wind".into()]);
+        assert!(matches!(alone[0].lyric, ProjectedLyric::Source(_)));
+        assert_eq!(diagnostics[0].code, super::AMBIGUOUS);
+
+        let mut close = [source_note(0, "close", Syllabic::Single)];
+        let diagnostics = apply_automatic(&mut close, &["close".into()]);
+        assert!(matches!(close[0].lyric, ProjectedLyric::Source(_)));
+        assert_eq!(diagnostics[0].code, super::AMBIGUOUS);
+    }
+
+    #[test]
+    fn automatic_wind_context_respects_manual_phrase_row_and_language_boundaries() {
+        let mut punctuated = wind_pair("the.", "wind");
+        let diagnostics = apply_automatic(&mut punctuated, &["the".into(), "wind".into()]);
+        assert!(
+            diagnostics.iter().any(|item| item.code == super::AMBIGUOUS),
+            "{diagnostics:?}"
+        );
+
+        let mut other_row = wind_pair("the", "wind");
+        let ProjectedLyric::Source(current) = &mut other_row[1].lyric else {
+            unreachable!()
+        };
+        current.lane = "2".into();
+        let diagnostics = apply_automatic(&mut other_row, &["the".into(), "wind".into()]);
+        assert!(diagnostics.iter().any(|item| item.code == super::AMBIGUOUS));
+
+        let mut other_language = wind_pair("the", "wind");
+        other_language[0].pronunciation_language = Some(PronunciationLanguage::French);
+        other_language[1].pronunciation_language = Some(PronunciationLanguage::English);
+        let diagnostics = apply_automatic(&mut other_language, &["the".into(), "wind".into()]);
+        assert!(diagnostics.iter().any(|item| item.code == super::AMBIGUOUS));
+
+        let mut manual_context = wind_pair("the", "wind");
+        let ProjectedLyric::Source(previous) = &mut manual_context[0].lyric else {
+            unreachable!()
+        };
+        previous.state = LyricState::Text("the[en/dh en/iy]".into());
+        let diagnostics = apply_automatic(&mut manual_context, &["the".into(), "wind".into()]);
+        assert!(diagnostics.iter().any(|item| item.code == super::AMBIGUOUS));
+
+        let mut manual_wind = [source_note(
+            0,
+            "wind[en/w en/ay en/n en/d]",
+            Syllabic::Single,
+        )];
+        let original = manual_wind[0].lyric.clone();
+        let diagnostics = apply_automatic(&mut manual_wind, &["wind".into()]);
+        assert_eq!(manual_wind[0].lyric, original);
+        assert!(diagnostics.is_empty());
     }
 }

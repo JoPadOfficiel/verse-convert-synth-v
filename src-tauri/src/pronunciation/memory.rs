@@ -892,6 +892,7 @@ pub fn language_index(language: Language) -> usize {
         Language::English => 1,
         Language::Spanish => 2,
         Language::Portuguese => 3,
+        Language::German => 4,
     }
 }
 

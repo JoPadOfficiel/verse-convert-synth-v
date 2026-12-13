@@ -2032,6 +2032,7 @@ mod output_tests {
                     diffsinger::PORTUGUESE_PHONEMIZER,
                     diffsinger::PORTUGUESE_NAME,
                 ),
+                German => (diffsinger::GERMAN_PHONEMIZER, diffsinger::GERMAN_NAME),
             }
         }
 

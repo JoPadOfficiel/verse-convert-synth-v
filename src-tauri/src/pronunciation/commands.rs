@@ -29,13 +29,17 @@ struct Plan {
     signature: String,
     snapshot: Arc<Snapshot>,
 }
+struct LecturaRuntime {
+    validated_versions: BTreeSet<String>,
+    preference: String,
+    available: bool,
+    max_characters: Option<u64>,
+}
 pub struct AppState {
     pub root: PathBuf,
     plans: Mutex<HashMap<String, Plan>>,
-    lectura_versions: Mutex<BTreeSet<String>>,
-    lectura_preference: Mutex<String>,
-    lectura_available: AtomicBool,
-    lectura_max_characters: Mutex<Option<u64>>,
+    lectura: Mutex<LecturaRuntime>,
+    usage_persistence_failed: AtomicBool,
     active: Mutex<HashMap<u64, Arc<AtomicBool>>>,
     next_operation: AtomicU64,
     retained_limit: usize,
@@ -51,6 +55,8 @@ struct Operation {
 }
 #[derive(Default)]
 struct UsageAccumulator(Mutex<BTreeMap<i64, UsageDelta>>);
+const USAGE_PERSISTENCE_WARNING: &str =
+    "Some local usage counts could not be saved; history may be incomplete. Analysis and exports remain available.";
 
 fn current_utc_day() -> i64 {
     let days = SystemTime::now()
@@ -134,10 +140,13 @@ impl AppState {
         Self {
             root,
             plans: Mutex::new(HashMap::new()),
-            lectura_versions: Mutex::new(BTreeSet::new()),
-            lectura_preference: Mutex::new("auto".into()),
-            lectura_available: AtomicBool::new(false),
-            lectura_max_characters: Mutex::new(None),
+            lectura: Mutex::new(LecturaRuntime {
+                validated_versions: BTreeSet::new(),
+                preference: "auto".into(),
+                available: false,
+                max_characters: None,
+            }),
+            usage_persistence_failed: AtomicBool::new(false),
             active: Mutex::new(HashMap::new()),
             next_operation: AtomicU64::new(0),
             retained_limit: super::MAX_RETAINED_BYTES,
@@ -160,74 +169,55 @@ impl AppState {
             work,
         })
     }
-    fn set_lectura_versions(&self, versions: &[String]) -> Result<(), Error> {
-        let validated: BTreeSet<_> = versions.iter().cloned().collect();
-        *self.lectura_versions.lock().map_err(|_| {
-            Error::new("PRONUNCIATION_STATE", "Lectura version state unavailable")
-        })? = validated.clone();
-        let mut preference = self
-            .lectura_preference
-            .lock()
-            .map_err(|_| Error::new("PRONUNCIATION_STATE", "Lectura preference unavailable"))?;
-        if *preference != "auto" && !validated.contains(&*preference) {
-            *preference = "auto".into();
-        }
-        Ok(())
-    }
     fn set_lectura_status(
         &self,
         status: &crate::engine::lectura::LecturaStatus,
     ) -> Result<(), Error> {
-        self.set_lectura_versions(&status.validated_versions)?;
-        self.lectura_available
-            .store(status.state == "available", Ordering::Relaxed);
-        *self.lectura_max_characters.lock().map_err(|_| {
-            Error::new("PRONUNCIATION_STATE", "Lectura service limits unavailable")
-        })? = status.max_characters_per_request;
+        let mut lectura = self
+            .lectura
+            .lock()
+            .map_err(|_| Error::new("PRONUNCIATION_STATE", "Lectura state unavailable"))?;
+        lectura.validated_versions = status.validated_versions.iter().cloned().collect();
+        if lectura.preference != "auto" && !lectura.validated_versions.contains(&lectura.preference)
+        {
+            lectura.preference = "auto".into();
+        }
+        lectura.available = status.state == "available";
+        lectura.max_characters = status.max_characters_per_request;
         Ok(())
     }
     #[cfg(not(test))]
-    fn lectura_max_characters(&self) -> Option<u64> {
-        self.lectura_max_characters
+    fn lectura_client_config(&self, version: &str) -> (bool, Option<u64>) {
+        self.lectura
             .lock()
-            .ok()
-            .and_then(|limit| *limit)
+            .map(|lectura| {
+                let max_characters = lectura.max_characters;
+                let validated = lectura.available
+                    && lectura.validated_versions.contains(version)
+                    && (lectura.preference == "auto" || lectura.preference == version)
+                    && max_characters.is_some();
+                (validated, max_characters)
+            })
+            .unwrap_or((false, None))
     }
     fn set_lectura_preference(&self, preference: &str) -> Result<(), Error> {
-        if preference != "auto"
-            && !self
-                .lectura_versions
-                .lock()
-                .map_err(|_| {
-                    Error::new("PRONUNCIATION_STATE", "Lectura version state unavailable")
-                })?
-                .contains(preference)
-        {
+        let mut lectura = self
+            .lectura
+            .lock()
+            .map_err(|_| Error::new("PRONUNCIATION_STATE", "Lectura state unavailable"))?;
+        if preference != "auto" && !lectura.validated_versions.contains(preference) {
             return Err(Error::new(
                 "LECTURA_VERSION_UNVALIDATED",
                 "Only Automatic and validated Lectura versions are available",
             ));
         }
-        *self
-            .lectura_preference
-            .lock()
-            .map_err(|_| Error::new("PRONUNCIATION_STATE", "Lectura preference unavailable"))? =
-            preference.into();
+        lectura.preference = preference.into();
         Ok(())
     }
-    #[cfg(not(test))]
-    fn lectura_version_validated(&self, version: &str) -> bool {
-        let validated = self
-            .lectura_versions
-            .lock()
-            .is_ok_and(|versions| versions.contains(version));
-        let preference = self.lectura_preference.lock().is_ok_and(|preference| {
-            preference.as_str() == "auto" || preference.as_str() == version
-        });
-        validated
-            && preference
-            && self.lectura_available.load(Ordering::Relaxed)
-            && self.lectura_max_characters().is_some()
+    fn note_usage_persistence(&self, saved: bool) {
+        if !saved {
+            self.usage_persistence_failed.store(true, Ordering::Relaxed);
+        }
     }
     pub fn cancel_running(&self) -> Result<(), Error> {
         for token in self
@@ -258,7 +248,7 @@ impl AppState {
         snapshot: Snapshot,
         digest: String,
     ) -> Result<Arc<Snapshot>, Error> {
-        self.publish_plan_replacing(signature, snapshot, digest, None)
+        self.publish_plan_replacing(signature, snapshot, digest, None, None)
     }
     fn publish_plan_replacing(
         &self,
@@ -266,6 +256,7 @@ impl AppState {
         mut snapshot: Snapshot,
         digest: String,
         replace_id: Option<&str>,
+        source_path: Option<&Path>,
     ) -> Result<Arc<Snapshot>, Error> {
         snapshot.expected_projection_sha256 = Some(digest);
         let retained = super::OBSERVED_OUTCOME.with(|s| s.take());
@@ -301,6 +292,19 @@ impl AppState {
                     "Source, options or confirmed memory changed; analyse again",
                 ));
             }
+            let source_path = source_path.ok_or_else(|| {
+                Error::new("PRONUNCIATION_STATE", "Replacement source path unavailable")
+            })?;
+            let source_sha256 = hash(&read_bounded(source_path, crate::MAX_INPUT_BYTES)?);
+            let current_corrections = Memory::open(&self.root)?.trusted_snapshot()?;
+            if source_sha256 != snapshot.source_sha256
+                || current_corrections.identity() != snapshot.corrections.identity()
+            {
+                return Err(Error::new(
+                    "PRONUNCIATION_SNAPSHOT_STALE",
+                    "Source or confirmed memory changed during analysis; retry again",
+                ));
+            }
         }
         if let Some(existing) = plans.get(&snapshot.id) {
             let existing = existing.snapshot.clone();
@@ -331,6 +335,7 @@ impl AppState {
                 "Retained analysis byte budget exceeded; release unused analyses",
             ));
         }
+        snapshot.work.check()?;
         let snapshot = Arc::new(snapshot);
         if let Some(replace_id) = replace_id {
             plans.remove(replace_id);
@@ -586,10 +591,8 @@ fn convert_batch_mode(
     );
     #[cfg(not(test))]
     let mut lectura = use_liaison.then(|| {
-        crate::engine::lectura::Client::production(
-            state.lectura_version_validated("v1"),
-            state.lectura_max_characters(),
-        )
+        let (validated, max_characters) = state.lectura_client_config("v1");
+        crate::engine::lectura::Client::production(validated, max_characters)
     });
     #[cfg(not(test))]
     if let Some(client) = lectura.as_mut() {
@@ -716,6 +719,7 @@ fn convert_batch_mode(
                             draft,
                             digest,
                             Some(previous.id.as_str()),
+                            Some(Path::new(&path)),
                         )?
                     } else {
                         state.publish_plan(signature.clone(), draft, digest)?
@@ -753,7 +757,8 @@ fn convert_batch_mode(
     }
     // Usage persistence is auxiliary. A full/busy local database must not turn
     // a published output or new sealed snapshot into a reported failure.
-    let _usage_saved = usage_observer.persist(&state.root);
+    let usage_saved = usage_observer.persist(&state.root);
+    state.note_usage_persistence(usage_saved);
     Ok::<_, Error>(results)
 }
 #[tauri::command]
@@ -828,7 +833,7 @@ fn export_vocals(
             pronunciation_profile,
         )
     })?;
-    let _usage_saved = Memory::open(&state.root)
+    let usage_saved = Memory::open(&state.root)
         .and_then(|memory| {
             memory.record_usage(UsageDelta {
                 exports: 1,
@@ -836,6 +841,7 @@ fn export_vocals(
             })
         })
         .is_ok();
+    state.note_usage_persistence(usage_saved);
     Ok(output)
 }
 
@@ -927,7 +933,7 @@ fn export_bundle_service(
             test_renderer,
         )
     })?;
-    let _usage_saved = Memory::open(&state.root)
+    let usage_saved = Memory::open(&state.root)
         .and_then(|memory| {
             memory.record_usage(UsageDelta {
                 exports: 1,
@@ -935,6 +941,7 @@ fn export_bundle_service(
             })
         })
         .is_ok();
+    state.note_usage_persistence(usage_saved);
     Ok(result)
 }
 
@@ -975,13 +982,14 @@ pub struct PronunciationUsageView {
 pub async fn pronunciation_usage_history(
     state: State<'_, Arc<AppState>>,
 ) -> Result<PronunciationUsageView, CommandErrorDto> {
-    let root = state.root.clone();
-    worker(
-        move || match Memory::open(&root).and_then(|memory| memory.usage_history()) {
+    let state = state.inner().clone();
+    worker(move || {
+        let persistence_failed = state.usage_persistence_failed.load(Ordering::Relaxed);
+        match Memory::open(&state.root).and_then(|memory| memory.usage_history()) {
             Ok(usage) => Ok(PronunciationUsageView {
                 usage,
-                usage_available: true,
-                usage_warning: None,
+                usage_available: !persistence_failed,
+                usage_warning: persistence_failed.then(|| USAGE_PERSISTENCE_WARNING.into()),
             }),
             Err(_) => Ok(PronunciationUsageView {
                 usage: Vec::new(),
@@ -991,8 +999,8 @@ pub async fn pronunciation_usage_history(
                         .into(),
                 ),
             }),
-        },
-    )
+        }
+    })
     .await
 }
 
@@ -1008,7 +1016,10 @@ pub async fn pronunciation_lectura_status(
         let status = client.status().unwrap_or_else(|failure| {
             crate::engine::lectura::LecturaStatus::unavailable(failure.message())
         });
-        let mut usage_available = usage_observer.persist(&state.root);
+        let usage_saved = usage_observer.persist(&state.root);
+        state.note_usage_persistence(usage_saved);
+        let mut usage_available =
+            usage_saved && !state.usage_persistence_failed.load(Ordering::Relaxed);
         state.set_lectura_status(&status)?;
         let usage = match Memory::open(&state.root).and_then(|memory| memory.usage_history()) {
             Ok(history) => history,
@@ -1022,7 +1033,12 @@ pub async fn pronunciation_lectura_status(
             usage,
             usage_available,
             usage_warning: (!usage_available).then(|| {
-                "Local usage history is unavailable; analysis and exports remain available.".into()
+                if state.usage_persistence_failed.load(Ordering::Relaxed) {
+                    USAGE_PERSISTENCE_WARNING.into()
+                } else {
+                    "Local usage history is unavailable; analysis and exports remain available."
+                        .into()
+                }
             }),
         })
     })
@@ -1481,6 +1497,7 @@ mod tests {
             replacement,
             "new-projection".into(),
             Some(&old_id),
+            None,
         ) {
             Err(error) => error,
             Ok(_) => panic!("a cancelled plan must not replace the prior snapshot"),
@@ -1516,6 +1533,7 @@ mod tests {
         .unwrap()
         .remove(0);
         assert!(analysis.ok, "{:?}", analysis.msg);
+        assert!(state.usage_persistence_failed.load(Ordering::Relaxed));
         let snapshot_id = analysis.pronunciation_snapshot_id.unwrap();
         assert!(state.plans.lock().unwrap().contains_key(&snapshot_id));
 

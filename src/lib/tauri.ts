@@ -430,7 +430,7 @@ export async function convertFiles(
   return results;
 }
 
-export type CorrectionReading = { aliases?: { member: number; index: number; phone: string }[] | null; authority?: string | null; language: "fr" | "en" | "es" | "pt" | null; phonemizer: string; lexical_reading: string | null; phones: string[] | null; alphabet: string | null };
+export type CorrectionReading = { aliases?: { member: number; index: number; phone: string }[] | null; authority?: string | null; language: "fr" | "en" | "es" | "pt" | "de" | null; phonemizer: string; lexical_reading: string | null; phones: string[] | null; alphabet: string | null };
 export type ImportedCorrection = {
   accepted_variant?: string | null;
   id: string; fingerprint: string;

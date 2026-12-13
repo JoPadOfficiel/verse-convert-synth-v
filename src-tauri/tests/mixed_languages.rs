@@ -365,7 +365,7 @@ fn automatic_dhier_reconstruction_uses_one_word_group_across_source_attacks() {
 }
 
 #[test]
-fn automatic_noel_fragments_keep_separate_text_with_two_sided_french_context() {
+fn automatic_noel_fragments_use_full_reading_with_two_sided_french_context() {
     let xml = musicxml_score(&["bonjour", "No", "el", "aux", "mille", "merci"])
         .replacen(
             "<syllabic>single</syllabic><text>No</text>",
@@ -388,11 +388,15 @@ fn automatic_noel_fragments_keep_separate_text_with_two_sided_french_context() {
         [Some(PronunciationLanguage::French); 2]
     );
     let native = ustx::serialize(project).unwrap();
-    assert_eq!(native.voice_parts[0].notes[1].lyric, "No");
-    assert_eq!(native.voice_parts[0].notes[2].lyric, "el");
-    assert!(native.voice_parts[0].notes[1..3]
-        .iter()
-        .all(|note| !note.lyric.contains("en/")));
+    assert_eq!(
+        native.voice_parts[0].notes[1].lyric,
+        "noel[fr/n fr/oo fr/ae fr/l]"
+    );
+    assert_eq!(native.voice_parts[0].notes[2].lyric, "+");
+    assert_eq!(
+        native.voice_parts[0].notes[1].phonemizer.as_deref(),
+        Some(target::diffsinger::FRENCH_NAME)
+    );
     assert_eq!(source_lyric(&project.tracks[0].notes[1]).unwrap().raw, "No");
     assert_eq!(source_lyric(&project.tracks[0].notes[2]).unwrap().raw, "el");
 }
@@ -931,12 +935,13 @@ fn automatic_routing_agrees_across_midi_karaoke_musicxml_and_musescore() {
 
 #[test]
 fn four_language_routing_preserves_source_notes_across_all_adapters() {
-    let words = ["bonjour", "beautiful", "hola", "obrigado", "merci"];
+    let words = ["bonjour", "beautiful", "hola", "obrigado", "ich", "merci"];
     let expected = [
         PronunciationLanguage::French,
         PronunciationLanguage::English,
         PronunciationLanguage::Spanish,
         PronunciationLanguage::Portuguese,
+        PronunciationLanguage::German,
         PronunciationLanguage::French,
     ];
     let phonemizers = [
@@ -944,6 +949,7 @@ fn four_language_routing_preserves_source_notes_across_all_adapters() {
         target::diffsinger::ENGLISH_NAME,
         target::diffsinger::SPANISH_NAME,
         target::diffsinger::PORTUGUESE_NAME,
+        target::diffsinger::GERMAN_NAME,
         target::diffsinger::FRENCH_NAME,
     ];
     let sources = [

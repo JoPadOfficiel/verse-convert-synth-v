@@ -54,7 +54,7 @@ fn lectura_labels_keep_base_phones_and_none_overrides_local_pairs() {
         (Label::Lz, "fr/z", ["tes", "yeux"]),
         (Label::Lt, "fr/t", ["est", "un"]),
         (Label::Ln, "fr/n", ["on", "entend"]),
-        (Label::Lr, "fr/r", ["pour", "ami"]),
+        (Label::Lr, "fr/r", ["premier", "ami"]),
         (Label::Lp, "fr/p", ["beaucoup", "ami"]),
     ] {
         let mut notes = direct_notes(&words);
@@ -96,6 +96,75 @@ fn lectura_labels_keep_base_phones_and_none_overrides_local_pairs() {
 }
 
 #[test]
+fn liaison_does_not_repeat_an_already_pronounced_final_consonant() {
+    let mut notes = direct_notes(&["pour", "ami"]);
+    predict(&mut notes, &MockLiaison::new(Ok(Label::Lr)));
+    assert_eq!(phones(&notes[0]), Some("fr/p fr/ou fr/r"));
+    assert_eq!(phones(&notes[1]), Some("fr/ah fr/m fr/ih"));
+}
+
+#[test]
+fn local_liaison_covers_vowel_initial_nouns_and_verbs() {
+    for (pair, phone) in [
+        (["tout", "est"], "fr/t "),
+        (["un", "air"], "fr/n "),
+        (["un", "arbre"], "fr/n "),
+        (["un", "avion"], "fr/n "),
+        (["un", "homme"], "fr/n "),
+        (["un", "oiseau"], "fr/n "),
+        (["nous", "avons"], "fr/z "),
+        (["vous", "êtes"], "fr/z "),
+        (["ils", "ont"], "fr/z "),
+        (["elles", "étaient"], "fr/z "),
+    ] {
+        let mut notes = direct_notes(&pair);
+        direct_apply(&mut notes);
+        assert!(
+            phones(&notes[1]).is_some_and(|p| p.starts_with(phone)),
+            "{pair:?}"
+        );
+    }
+}
+
+#[test]
+fn petit_enfant_liaison_respects_provider_and_punctuation() {
+    use verse_lib::engine::midi::Syllabic::{Begin, End};
+    let split_pair = || {
+        let mut notes = direct_notes(&["pe", "tit", "en", "fant"]);
+        for (note, syllabic) in notes.iter_mut().zip([Begin, End, Begin, End]) {
+            edit_source(note).syllabic = Some(syllabic);
+        }
+        notes
+    };
+    let mut notes = split_pair();
+    direct_apply(&mut notes);
+    assert_eq!(phones(&notes[2]), Some("fr/t fr/en fr/f fr/en"));
+    for (prediction, expected) in [
+        (Ok(Label::Lt), "fr/t fr/en fr/f fr/en"),
+        (Err(Failure::Timeout), "fr/t fr/en fr/f fr/en"),
+        (Ok(Label::None), "fr/en fr/f fr/en"),
+    ] {
+        let mut notes = split_pair();
+        let predictor = MockLiaison::new(prediction);
+        predict(&mut notes, &predictor);
+        assert_eq!(phones(&notes[2]), Some(expected));
+        assert_eq!(
+            *predictor.calls.lock().unwrap(),
+            vec![vec!["petit", "enfant"]]
+        );
+    }
+    for pair in [["petit,", "enfant"], ["petit", ",enfant"]] {
+        let mut notes = direct_notes(&pair);
+        direct_apply(&mut notes);
+        assert_eq!(phones(&notes[1]), Some("fr/en fr/f fr/en"));
+    }
+    let mut notes = split_pair();
+    notes[1].duration_ticks -= 1;
+    direct_apply(&mut notes);
+    assert_eq!(phones(&notes[2]), Some("fr/en fr/f fr/en"));
+}
+
+#[test]
 fn provider_liaison_cannot_cross_a_source_proven_h_aspire_onset() {
     let mut notes = direct_notes(&["des", "héros"]);
     let diagnostics = predict(&mut notes, &MockLiaison::new(Ok(Label::Lz)));
@@ -116,7 +185,7 @@ fn provider_liaison_cannot_cross_a_source_proven_h_aspire_onset() {
     impl LiaisonPredictor for InvalidHLink {
         fn predict(&self, tokens: &[String]) -> Result<Vec<Label>, Failure> {
             assert_eq!(tokens, ["on", "entend", "des", "héros"]);
-            Ok([Label::Ln, Label::None, Label::Lz, Label::None].into())
+            Ok([Label::None, Label::None, Label::Lz, Label::None].into())
         }
     }
     let mut notes = direct_notes(&["on", "entend", "des", "héros"]);
@@ -125,6 +194,7 @@ fn provider_liaison_cannot_cross_a_source_proven_h_aspire_onset() {
     assert!(diagnostics
         .iter()
         .any(|d| d.code == french::LIAISON && d.source_id.as_deref() == Some("note-1")));
+    assert!(phones(&notes[1]).is_some_and(|value| value.starts_with("fr/n ")));
     assert!(phones(&notes[3]).is_none_or(|value| !value.starts_with("fr/z ")));
 }
 
@@ -152,6 +222,37 @@ fn lectura_failures_retain_local_liaison_with_safe_stable_warning() {
         assert!(!warning.message.contains("tes"));
         assert!(!warning.message.contains("yeux"));
     }
+}
+
+#[test]
+fn invalid_provider_phrase_falls_back_while_next_phrase_uses_its_valid_result() {
+    struct InvalidThenValid {
+        calls: Mutex<Vec<Vec<String>>>,
+    }
+    impl LiaisonPredictor for InvalidThenValid {
+        fn predict(&self, tokens: &[String]) -> Result<Vec<Label>, Failure> {
+            let mut calls = self.calls.lock().unwrap();
+            calls.push(tokens.to_vec());
+            if calls.len() == 1 {
+                Err(Failure::InvalidResponse)
+            } else {
+                Ok(vec![Label::None; tokens.len()])
+            }
+        }
+    }
+
+    let mut notes = direct_notes(&["tes", "yeux,", "des", "hommes"]);
+    let predictor = InvalidThenValid {
+        calls: Mutex::new(Vec::new()),
+    };
+    let diagnostics = predict(&mut notes, &predictor);
+    assert_eq!(
+        *predictor.calls.lock().unwrap(),
+        vec![vec!["tes", "yeux"], vec!["des", "hommes"]]
+    );
+    assert!(diagnostics.iter().any(|d| d.code == LOOKUP_FAILED));
+    assert_eq!(phones(&notes[1]), Some("fr/z fr/y fr/ee"));
+    assert!(phones(&notes[3]).is_none_or(|value| !value.starts_with("fr/z ")));
 }
 
 #[test]
@@ -3191,4 +3292,200 @@ fn a_dictionary_cannot_invent_a_third_vowel_for_a_three_note_word() {
         .unwrap();
     assert!(unresolved.message.contains("montagne"));
     assert!(unresolved.message.contains("notes"));
+}
+
+#[test]
+fn linked_french_words_use_complete_readings_across_source_attacks() {
+    use verse_lib::engine::midi::Syllabic;
+    for (fragments, expected_text, expected_phones) in [
+        (vec!["chan", "tent"], "chantent", "fr/sh fr/en fr/t"),
+        (vec!["bou", "gies"], "bougies", "fr/b fr/ou fr/j fr/ih"),
+        (
+            vec!["ro", "man", "ce"],
+            "romance",
+            "fr/r fr/oo fr/m fr/en fr/s",
+        ),
+        (vec!["No", "el"], "noel", "fr/n fr/oo fr/ae fr/l"),
+        (vec!["dhi", "ver"], "d'hiver", "fr/d fr/ih fr/v fr/ae fr/r"),
+        (vec!["can", "ne"], "canne", "fr/k fr/ah fr/n"),
+        (vec!["nei", "ge"], "neige", "fr/n fr/ae fr/j"),
+        (vec!["sa", "ge"], "sage", "fr/s fr/ah fr/j"),
+        (vec!["cha", "que"], "chaque", "fr/sh fr/ah fr/k"),
+        (vec!["chan", "tai"], "chantai", "fr/sh fr/en fr/t fr/eh"),
+        (vec!["l'", "an"], "l'an", "fr/l fr/en"),
+    ] {
+        let mut notes = direct_notes(&fragments);
+        let note_count = notes.len();
+        for (index, note) in notes.iter_mut().enumerate() {
+            edit_source(note).syllabic = Some(if index == 0 {
+                Syllabic::Begin
+            } else if index + 1 == note_count {
+                Syllabic::End
+            } else {
+                Syllabic::Middle
+            });
+        }
+        let before = notes.clone();
+        let diagnostics = direct_apply(&mut notes);
+        assert_eq!(phones(&notes[0]), Some(expected_phones), "{fragments:?}");
+        assert!(matches!(notes[0].lyric, ProjectedLyric::Pronounced { .. }));
+        assert!(
+            notes[1..]
+                .iter()
+                .all(|note| matches!(note.lyric, ProjectedLyric::PronouncedSplit { .. })),
+            "{fragments:?}"
+        );
+        assert!(
+            !diagnostics
+                .iter()
+                .any(|diagnostic| diagnostic.code == french::UNSUPPORTED),
+            "{fragments:?}"
+        );
+        assert!(
+            matches!(&notes[0].lyric,
+            ProjectedLyric::Pronounced { text, .. } if text == expected_text),
+            "{fragments:?}"
+        );
+        for (note, original) in notes.iter().zip(&before) {
+            assert_eq!(
+                (note.onset_ticks, note.duration_ticks, note.pitch),
+                (
+                    original.onset_ticks,
+                    original.duration_ticks,
+                    original.pitch
+                ),
+                "{fragments:?}"
+            );
+            let original_raw = match &original.lyric {
+                ProjectedLyric::Source(source) => source.raw.as_str(),
+                _ => unreachable!(),
+            };
+            let source = match &note.lyric {
+                ProjectedLyric::Pronounced { source, .. }
+                | ProjectedLyric::PronouncedSplit { source } => source,
+                other => panic!("{fragments:?}: {other:?}"),
+            };
+            assert_eq!(source.raw, original_raw, "{fragments:?}");
+        }
+    }
+}
+
+#[test]
+fn unlinked_word_recovery_needs_attested_french_context_and_keeps_source_text() {
+    for (fragments, expected_text, expected_phones) in [
+        (vec!["No", "el"], "noel", "fr/n fr/oo fr/ae fr/l"),
+        (vec!["bou", "gies"], "bougies", "fr/b fr/ou fr/j fr/ih"),
+        (
+            vec!["ro", "man", "ce"],
+            "romance",
+            "fr/r fr/oo fr/m fr/en fr/s",
+        ),
+        (vec!["dhi", "ver"], "d'hiver", "fr/d fr/ih fr/v fr/ae fr/r"),
+        (vec!["can", "ne"], "canne", "fr/k fr/ah fr/n"),
+        (vec!["chan", "tent"], "chantent", "fr/sh fr/en fr/t"),
+        (vec!["chan", "tai"], "chantai", "fr/sh fr/en fr/t fr/eh"),
+    ] {
+        let mut words = vec!["joyeux"];
+        words.extend(fragments.iter().copied());
+        words.push("aux");
+        let mut notes = direct_notes(&words);
+        let head = 1;
+        let tail = head + fragments.len() - 1;
+        let before = notes.clone();
+        let diagnostics = direct_apply(&mut notes);
+        assert_eq!(
+            phones(&notes[head]),
+            Some(expected_phones),
+            "{fragments:?}: {:?}; {diagnostics:?}",
+            notes[head].lyric
+        );
+        assert!(
+            matches!(&notes[head].lyric,
+            ProjectedLyric::Pronounced { text, .. } if text == expected_text),
+            "{fragments:?}"
+        );
+        assert!(
+            notes[head + 1..=tail]
+                .iter()
+                .all(|note| matches!(note.lyric, ProjectedLyric::PronouncedSplit { .. })),
+            "{fragments:?}"
+        );
+        assert!(
+            !diagnostics
+                .iter()
+                .any(|diagnostic| diagnostic.code == french::UNSUPPORTED),
+            "{fragments:?}"
+        );
+        for index in head..=tail {
+            assert_eq!(
+                (
+                    notes[index].onset_ticks,
+                    notes[index].duration_ticks,
+                    notes[index].pitch
+                ),
+                (
+                    before[index].onset_ticks,
+                    before[index].duration_ticks,
+                    before[index].pitch
+                ),
+                "{fragments:?}"
+            );
+            let original_raw = match &before[index].lyric {
+                ProjectedLyric::Source(source) => source.raw.as_str(),
+                _ => unreachable!(),
+            };
+            let source = match &notes[index].lyric {
+                ProjectedLyric::Pronounced { source, .. }
+                | ProjectedLyric::PronouncedSplit { source } => source,
+                other => panic!("{fragments:?}: {other:?}"),
+            };
+            assert_eq!(source.raw, original_raw, "{fragments:?}");
+        }
+    }
+
+    use verse_lib::engine::midi::LyricState;
+    for boundary in [
+        "no-context",
+        "english",
+        "punctuation",
+        "gap",
+        "row",
+        "manual",
+    ] {
+        let mut notes = match boundary {
+            "no-context" => direct_notes(&["No", "el"]),
+            "english" => direct_notes(&["the", "No", "el", "aux"]),
+            "punctuation" => direct_notes(&["bonjour", "No,", "el", "aux"]),
+            _ => direct_notes(&["bonjour", "No", "el", "aux"]),
+        };
+        match boundary {
+            "gap" => notes[1].duration_ticks -= 1,
+            "row" => edit_source(&mut notes[2]).lane = "other".into(),
+            "manual" => {
+                edit_source(&mut notes[1]).state = LyricState::Text("No[fr/n fr/oo]".into())
+            }
+            _ => {}
+        }
+        let before = notes.clone();
+        let diagnostics = direct_apply(&mut notes);
+        assert!(
+            !notes.iter().any(|note| matches!(&note.lyric,
+            ProjectedLyric::Pronounced { text, .. } if text == "noel")),
+            "{boundary}"
+        );
+        if boundary == "no-context" || boundary == "english" {
+            assert!(
+                diagnostics
+                    .iter()
+                    .any(|diagnostic| diagnostic.code == french::UNSUPPORTED),
+                "unsafe or ambiguous fragments retain a pronunciation warning: {boundary}"
+            );
+        }
+        if boundary == "manual" {
+            assert_eq!(notes[1], before[1], "manual phonemes stay untouched");
+        }
+        if boundary == "gap" {
+            assert_eq!(notes[1].duration_ticks, before[1].duration_ticks);
+        }
+    }
 }

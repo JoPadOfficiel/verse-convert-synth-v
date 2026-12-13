@@ -28,6 +28,11 @@ const api = await load("../src/lib/tauri.ts", {
 });
 
 const rustAdapter = await readFile(new URL("../src-tauri/src/lib.rs", import.meta.url), "utf8");
+const tauriTypes = await readFile(new URL("../src/lib/tauri.ts", import.meta.url), "utf8");
+const correctionUi = await readFile(
+  new URL("../src/components/ImportedCorrectionsReview.tsx", import.meta.url),
+  "utf8",
+);
 const registrations = [...rustAdapter.matchAll(/tauri::generate_handler!\[([\s\S]*?)\]/g)];
 assert.equal(registrations.length, 1, "Audit the actual application IPC registration");
 const registeredCommands = registrations[0][1].split(",").map((name) => name.trim()).filter(Boolean);
@@ -44,6 +49,14 @@ test("registered conversion and export RPCs expose only frozen-snapshot adapters
   for (const legacy of ["convert_files", "export_svp", "export_bundle"]) {
     assert.ok(!registeredCommands.includes(legacy), `${legacy} must not bypass snapshot enforcement`);
   }
+});
+
+test("German correction language is represented in the frontend DTO and review label", () => {
+  assert.ok(
+    tauriTypes.includes('language: "fr" | "en" | "es" | "pt" | "de" | null'),
+    "CorrectionReading must accept the serialized German code",
+  );
+  assert.ok(correctionUi.includes('de: "German"'));
 });
 
 test("Lectura status is lyric-free and retry names only its prior analysis snapshot", async () => {
