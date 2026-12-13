@@ -1731,9 +1731,9 @@ fn pronounce_repeated_endings(
         }
         if first.playback_segment >= last.playback_segment
             || to <= from.saturating_add(1)
-            || !ordinary
+            || ordinary
                 .get(&key)
-                .is_some_and(|prior| *prior < a.occurrence)
+                .is_none_or(|prior| *prior >= a.occurrence)
         {
             continue;
         }

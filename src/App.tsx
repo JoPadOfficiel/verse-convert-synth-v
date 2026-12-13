@@ -173,13 +173,14 @@ export default function App() {
     return pending;
   }, []);
 
-  const waitForPendingLecturaCheck = useCallback(async (
+  const pendingLecturaCheck = useCallback((
     target: ExportTarget,
     profile: PronunciationProfile,
   ) => {
     if (target === "ustx" && (profile === "automatic" || profile === "frenchMillefeuille")) {
-      await lecturaStatusCheck.current;
+      return lecturaStatusCheck.current;
     }
+    return null;
   }, []);
 
   const refreshLocalUsage = useCallback(async () => {
@@ -296,7 +297,8 @@ export default function App() {
       if (!beginBusy()) return;
       setGlobalError(null);
       try {
-        await waitForPendingLecturaCheck(exportTarget, pronunciationProfile);
+        const pending = pendingLecturaCheck(exportTarget, pronunciationProfile);
+        if (pending) await pending;
         const results = await convertFiles(
           supported,
           false,
@@ -320,7 +322,7 @@ export default function App() {
         endBusy();
       }
     },
-    [beginBusy, endBusy, exportTarget, pronunciationProfile, language, overrides, refreshLocalUsage, waitForPendingLecturaCheck],
+    [beginBusy, endBusy, exportTarget, pronunciationProfile, language, overrides, refreshLocalUsage, pendingLecturaCheck],
   );
 
   useEffect(() => {
@@ -397,7 +399,8 @@ export default function App() {
     if (!beginBusy()) return;
     setGlobalError(null);
     try {
-      await waitForPendingLecturaCheck(nextTarget, nextProfile);
+      const pending = pendingLecturaCheck(nextTarget, nextProfile);
+      if (pending) await pending;
       const results = await convertFiles(
         items.map((item) => item.path),
         false,
@@ -455,7 +458,8 @@ export default function App() {
     if (!beginBusy()) return;
     setGlobalError(null);
     try {
-      await waitForPendingLecturaCheck(exportTarget, pronunciationProfile);
+      const pending = pendingLecturaCheck(exportTarget, pronunciationProfile);
+      if (pending) await pending;
       const result = await retryPronunciationAnalysis(
         item,
         language,
@@ -644,6 +648,8 @@ export default function App() {
     if (!items.length || !beginBusy()) return;
     setGlobalError(null);
     try {
+      const pending = pendingLecturaCheck(exportTarget, pronunciationProfile);
+      if (pending) await pending;
       const results = await convertFiles(items.map((item) => item.path), false, language, undefined, overrides, exportTarget, pronunciationProfile);
       setItems(results);
       setExportErrors({});
@@ -708,6 +714,8 @@ export default function App() {
     setOverrides(next);
     setGlobalError(null);
     try {
+      const pending = pendingLecturaCheck(exportTarget, pronunciationProfile);
+      if (pending) await pending;
       const results = await convertFiles(
         [path],
         false,

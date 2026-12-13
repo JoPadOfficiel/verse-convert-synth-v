@@ -144,12 +144,13 @@ findChangeTarget(appSource);
 assert.ok(changeTargetSource, "App must expose its actual reanalysis callback");
 const callbackCode = ts.transpileModule(changeTargetSource, { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText;
 
-function reanalysisHarness(convertFiles, initialProfile = "default") {
+function reanalysisHarness(convertFiles, initialProfile = "default", pendingLecturaCheck = () => null) {
   const state = { items: [{ path: "song.mscz", ok: true }], exportTarget: "ustx", pronunciationProfile: initialProfile,
     selected: new Set(["song.mscz"]), exportErrors: { "song.mscz": "old export error" }, exportProgress: { "song.mscz": {} }, lecturaFallbackApprovals: {}, globalError: null, busy: false, savedProfiles: [] };
   const scope = { items: state.items, exportTarget: state.exportTarget, pronunciationProfile: state.pronunciationProfile,
     language: "english", overrides: {}, convertFiles, commandErrorMessage: (error) => error.message,
     refreshLocalUsage: async () => {},
+    pendingLecturaCheck,
     storePronunciationProfile: (profile) => state.savedProfiles.push(profile),
     beginBusy: () => { if (state.busy) return false; state.busy = true; return true; }, endBusy: () => { state.busy = false; } };
   for (const key of ["items", "exportTarget", "pronunciationProfile", "selected", "exportErrors", "exportProgress", "lecturaFallbackApprovals", "globalError"]) {
@@ -283,8 +284,24 @@ test("memory reanalysis callback replaces FileResults and their snapshots", asyn
   find(appSource);assert.ok(source);
   const result=[{path:"song.mscz",ok:true,pronunciationSnapshotId:"new-analysis"}];
   let items=[{path:"song.mscz",ok:true,pronunciationSnapshotId:"retired-analysis"}];let ended=false;
-  const callback=new Function("items","beginBusy","endBusy","setGlobalError","convertFiles","language","overrides","exportTarget","pronunciationProfile","setItems","setExportErrors","setExportProgress","setLecturaFallbackApprovals","setSelected","commandErrorMessage","refreshLocalUsage",
+  const callback=new Function("items","beginBusy","endBusy","setGlobalError","convertFiles","language","overrides","exportTarget","pronunciationProfile","setItems","setExportErrors","setExportProgress","setLecturaFallbackApprovals","setSelected","commandErrorMessage","refreshLocalUsage","pendingLecturaCheck",
     ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2020}}).outputText+"\nreturn reanalyseLoaded;")(
-      items,()=>true,()=>{ended=true;},()=>{},async(paths,write)=>{assert.deepEqual(paths,["song.mscz"]);assert.equal(write,false);return result;},"english",{},"ustx","automatic",(value)=>{items=value;},()=>{},()=>{},()=>{},()=>{},(e)=>e.message,async()=>{});
+      items,()=>true,()=>{ended=true;},()=>{},async(paths,write)=>{assert.deepEqual(paths,["song.mscz"]);assert.equal(write,false);return result;},"english",{},"ustx","automatic",(value)=>{items=value;},()=>{},()=>{},()=>{},()=>{},(e)=>e.message,async()=>{},()=>null);
   await callback();assert.equal(items,result);assert.equal(items[0].pronunciationSnapshotId,"new-analysis");assert.ok(ended);
+});
+
+
+test("eligible reanalysis waits for a pending status check before conversion", async () => {
+  let finish;
+  const pending = new Promise((resolve) => { finish = resolve; });
+  let calls = 0;
+  const { change } = reanalysisHarness(async () => {
+    calls += 1;
+    return [{ path: "song.mscz", ok: true }];
+  }, "default", () => pending);
+  const operation = change("ustx", "automatic");
+  assert.equal(calls, 0);
+  finish();
+  await operation;
+  assert.equal(calls, 1);
 });

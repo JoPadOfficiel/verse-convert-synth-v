@@ -220,8 +220,7 @@ fn word_run(
         };
         // A missing marker can be supplied by the other side. An explicit
         // end or single cannot open a new binding, even before another end.
-        if (!joins_next && !joins_previous)
-            || (*opens_stated && !joins_next)
+        if (!joins_next && (*opens_stated || !joins_previous))
             || (*closes_stated && !joins_previous)
         {
             return (members, sustained, None);

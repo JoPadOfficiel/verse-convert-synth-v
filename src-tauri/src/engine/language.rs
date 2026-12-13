@@ -463,6 +463,9 @@ fn german_cue(key: &str, membership: [bool; 4]) -> Option<GermanCue> {
             | "bleibst"
             | "bleibt"
             | "bleiben"
+            | "freund"
+            | "freunde"
+            | "freunden"
             | "guten"
             | "tag"
             | "wiedersehen"
@@ -2564,25 +2567,27 @@ fn repeated_word_context(
     Some(signature)
 }
 
+type RepeatContextIndex = HashMap<
+    (
+        String,
+        String,
+        String,
+        String,
+        u32,
+        Option<u32>,
+        String,
+        u32,
+    ),
+    Vec<usize>,
+>;
+
 fn repeated_source_language(
     track: &ProjectedTrack,
     words: &[RoutedWord],
     index: usize,
     low_confidence_heads: &HashSet<usize>,
     repeated_identities: &HashMap<RepeatWordIdentity, Vec<usize>>,
-    context_candidates: &HashMap<
-        (
-            String,
-            String,
-            String,
-            String,
-            u32,
-            Option<u32>,
-            String,
-            u32,
-        ),
-        Vec<usize>,
-    >,
+    context_candidates: &RepeatContextIndex,
 ) -> Option<PronunciationLanguage> {
     let identity = repeat_word_identity(track, words.get(index)?)?;
     let identity_candidates = repeated_identities.get(&identity)?;
@@ -2828,19 +2833,7 @@ fn stabilize_low_confidence_track_words(
         .map(|note| note.pronunciation_language)
         .collect();
     let mut repeated_identities = HashMap::<RepeatWordIdentity, Vec<usize>>::new();
-    let mut context_candidates = HashMap::<
-        (
-            String,
-            String,
-            String,
-            String,
-            u32,
-            Option<u32>,
-            String,
-            u32,
-        ),
-        Vec<usize>,
-    >::new();
+    let mut context_candidates = RepeatContextIndex::new();
     // Word-order insertion keeps indexed context neighbors deterministic.
     for (index, word) in words.iter().enumerate() {
         let Some(identity) = repeat_word_identity(track, word) else {
