@@ -631,6 +631,9 @@ fn convert_batch_mode(
         .as_ref()
         .map(|p| p as &dyn crate::engine::lectura::LiaisonPredictor);
     for path in paths {
+        if let Some(budgeted) = &budgeted {
+            budgeted.clear_french_phrases();
+        }
         if retry {
             usage_observer.record(UsageDelta {
                 retries: 1,
@@ -2158,6 +2161,89 @@ mod tests {
             .unwrap();
             assert!(String::from_utf8_lossy(&bytes).contains("yeux[fr/z fr/y fr/ee]"));
         }
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn retry_accepts_french_word_groups_and_enchainement_before_bundle_export() {
+        let (root, mut state, path, _) = state();
+        let notes: String = ["bonne", "année", "notre", "ami", "premier", "ami"]
+            .iter()
+            .map(|word| format!("<note><pitch><step>C</step><octave>4</octave></pitch><duration>480</duration><lyric><text>{word}</text></lyric></note>"))
+            .collect();
+        let xml = std::fs::read_to_string(&path)
+            .unwrap()
+            .replace(
+                "<note><pitch><step>C</step><octave>4</octave></pitch><duration>480</duration><lyric><text>hello</text></lyric></note>",
+                &notes,
+            );
+        std::fs::write(&path, xml).unwrap();
+        let response = r#"{"resultat":[{"mots":[
+          {"forme":"bonne année","debut":0,"fin":11,"jonction":"espace"},
+          {"forme":"notre","debut":12,"fin":17,"jonction":"enchainement","phone":"ignored"},
+          {"forme":"ami","debut":18,"fin":21,"jonction":"espace"},
+          {"forme":"premier","debut":22,"fin":29,"jonction":"liaison","phone":"pʁə.mje.ʁ‿"},
+          {"forme":"ami","debut":30,"fin":33,"jonction":"espace"}
+        ]}]}"#;
+        let (origin, requests, worker) =
+            crate::engine::lectura::tests::response_sequence_server(vec![
+                response.replace("bonne année", "bonne annee"),
+                response.to_owned(),
+            ]);
+        Arc::get_mut(&mut state).unwrap().test_lire_origin = Some(origin);
+        let profile = PronunciationProfile::FrenchMillefeuille;
+        let analyse = |retry, id: Option<String>| {
+            convert_batch_mode(
+                state.clone(),
+                vec![path.clone()],
+                false,
+                None,
+                None,
+                None,
+                Some(ExportTarget::Ustx),
+                Some(profile),
+                id.map(|id| HashMap::from([(path.clone(), id)])),
+                retry,
+            )
+            .unwrap()
+            .remove(0)
+        };
+        let first = analyse(false, None);
+        assert!(first.ok, "{:?}", first.msg);
+        assert_eq!(
+            lookup_failure_warning(&first).map(|warning| warning.code.as_str()),
+            Some(crate::engine::lectura::LOOKUP_FAILED),
+        );
+        let previous = first.pronunciation_snapshot_id.unwrap();
+        let retried = analyse(true, Some(previous.clone()));
+        assert!(retried.ok, "{:?}", retried.msg);
+        assert!(lookup_failure_warning(&retried).is_none());
+        let current = retried.pronunciation_snapshot_id.unwrap();
+        assert_ne!(previous, current);
+        worker.join().unwrap();
+        assert_eq!(requests.iter().count(), 2);
+
+        let result = export_bundle_service(
+            state.clone(),
+            path,
+            root.join("recovered.versebundle")
+                .to_string_lossy()
+                .into_owned(),
+            None,
+            None,
+            None,
+            Some(ExportTarget::Ustx),
+            Some(profile),
+            Some(current),
+            tauri::ipc::Channel::new(|_| Ok(())),
+            Some(crate::bundle::tests::successful_renderer()),
+        )
+        .unwrap();
+        let ustx = std::fs::read_to_string(result.project_path).unwrap();
+        assert!(ustx.contains("ami[fr/r fr/ah fr/m fr/ih]"));
+        assert!(!ustx.contains("ignored"));
+        let history = Memory::open(&state.root).unwrap().usage_history().unwrap();
+        assert_eq!(history.iter().map(|day| day.lire_requests).sum::<u64>(), 2);
         std::fs::remove_dir_all(root).unwrap();
     }
 

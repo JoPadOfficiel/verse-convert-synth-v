@@ -20,9 +20,12 @@ pub const MAX_ENGLISH_CONTEXT_TOKENS: usize = 8;
 pub const MAX_ENGLISH_CONTEXT_CHARACTERS: usize = 256;
 const MAX_REQUEST_BYTES: usize = 16 * 1024;
 const MAX_RESPONSE_BYTES: u64 = 256 * 1024;
+const MAX_CACHED_FRENCH_PHRASES: usize = 256;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Label {
+    /// The provider combined multiple source words and supplied no separate boundary label.
+    Unspecified,
     None,
     Lz,
     Lt,
@@ -33,7 +36,7 @@ pub enum Label {
 impl Label {
     pub fn phone(self) -> Option<&'static str> {
         match self {
-            Self::None => None,
+            Self::Unspecified | Self::None => None,
             Self::Lz => Some("fr/z"),
             Self::Lt => Some("fr/t"),
             Self::Ln => Some("fr/n"),
@@ -214,6 +217,7 @@ fn current_utc_day() -> i64 {
 struct Budget {
     remaining: Duration,
     available: bool,
+    french_phrases: HashMap<Vec<String>, Vec<Label>>,
 }
 impl Budget {
     fn record<T>(&mut self, elapsed: Duration, result: &Result<T, Failure>) {
@@ -244,16 +248,23 @@ impl<'a> BudgetedPredictor<'a> {
             budget: Mutex::new(Budget {
                 remaining: limit,
                 available: true,
+                french_phrases: HashMap::new(),
             }),
+        }
+    }
+
+    pub(crate) fn clear_french_phrases(&self) {
+        if let Ok(mut budget) = self.budget.lock() {
+            budget.french_phrases.clear();
         }
     }
 
     fn with_budget<T>(
         &self,
+        budget: &mut Budget,
         timeout: Duration,
         call: impl FnOnce(&dyn LiaisonPredictor, Duration) -> Result<T, Failure>,
     ) -> Result<T, Failure> {
-        let mut budget = self.budget.lock().map_err(|_| Failure::Unavailable)?;
         if !budget.available
             || budget.remaining.is_zero()
             || crate::pronunciation::check_work().is_err()
@@ -277,9 +288,33 @@ impl LiaisonPredictor for BudgetedPredictor<'_> {
         tokens: &[String],
         timeout: Duration,
     ) -> Result<Vec<Label>, Failure> {
-        self.with_budget(timeout.min(Duration::from_secs(4)), |inner, timeout| {
-            inner.predict_with_timeout(tokens, timeout)
-        })
+        let mut budget = self.budget.lock().map_err(|_| Failure::Unavailable)?;
+        if let Some(labels) = budget.french_phrases.get(tokens) {
+            crate::pronunciation::check_work().map_err(|_| Failure::Unavailable)?;
+            return Ok(labels.clone());
+        }
+        let labels = self.with_budget(
+            &mut budget,
+            timeout.min(Duration::from_secs(4)),
+            |inner, timeout| inner.predict_with_timeout(tokens, timeout),
+        )?;
+        // The same words often occur in multiple voices and repeat passes.
+        // Reuse a successful response within this score, then validate each
+        // use against that voice's musical and pronunciation boundaries.
+        if budget.french_phrases.len() < MAX_CACHED_FRENCH_PHRASES
+            && tokens.len() <= MAX_TOKENS
+            && tokens
+                .iter()
+                .map(|token| token.chars().count())
+                .sum::<usize>()
+                <= MAX_CHARACTERS
+            && labels.len() == tokens.len()
+        {
+            budget
+                .french_phrases
+                .insert(tokens.to_vec(), labels.clone());
+        }
+        Ok(labels)
     }
 
     fn predict_english(&self, tokens: &[String]) -> Result<Vec<EnglishEvidence>, Failure> {
@@ -291,9 +326,12 @@ impl LiaisonPredictor for BudgetedPredictor<'_> {
         tokens: &[String],
         timeout: Duration,
     ) -> Result<Vec<EnglishEvidence>, Failure> {
-        self.with_budget(timeout.min(Duration::from_secs(4)), |inner, timeout| {
-            inner.predict_english_with_timeout(tokens, timeout)
-        })
+        let mut budget = self.budget.lock().map_err(|_| Failure::Unavailable)?;
+        self.with_budget(
+            &mut budget,
+            timeout.min(Duration::from_secs(4)),
+            |inner, timeout| inner.predict_english_with_timeout(tokens, timeout),
+        )
     }
 }
 
@@ -679,27 +717,23 @@ fn alignment_chars(text: &str) -> Vec<char> {
         .collect()
 }
 
-pub(crate) fn local_spelling_allows(token: &str, label: Label) -> bool {
+pub(crate) fn spelling_liaison(token: &str) -> Option<Label> {
     if token.eq_ignore_ascii_case("et") {
-        return false;
+        return None;
     }
-    let Some(last_letter) = token
+    let last_letter = token
         .chars()
         .rev()
-        .find(|character| character.is_alphabetic())
-    else {
-        return false;
-    };
-    let Some(last_letter) = last_letter.to_lowercase().next() else {
-        return false;
-    };
+        .find(|character| character.is_alphabetic())?
+        .to_lowercase()
+        .next()?;
     match last_letter {
-        's' | 'x' | 'z' => label == Label::Lz,
-        't' | 'd' => label == Label::Lt,
-        'n' => label == Label::Ln,
-        'r' => label == Label::Lr,
-        'p' => label == Label::Lp,
-        _ => false,
+        's' | 'x' | 'z' => Some(Label::Lz),
+        't' | 'd' => Some(Label::Lt),
+        'n' => Some(Label::Ln),
+        'r' => Some(Label::Lr),
+        'p' => Some(Label::Lp),
+        _ => None,
     }
 }
 
@@ -710,11 +744,11 @@ fn liaison_label(phone: Option<&str>, source_word: &str) -> Result<Label, Failur
         "z" => Label::Lz,
         "t" => Label::Lt,
         "n" => Label::Ln,
-        "r" => Label::Lr,
+        "r" | "ʁ" => Label::Lr,
         "p" => Label::Lp,
         _ => return Err(Failure::InvalidResponse),
     };
-    if local_spelling_allows(source_word, label) {
+    if spelling_liaison(source_word) == Some(label) {
         Ok(label)
     } else {
         Err(Failure::InvalidResponse)
@@ -731,70 +765,84 @@ fn validate_alignment(
     }
     let words = response.resultat.into_iter().next().unwrap().mots;
     let source: Vec<char> = phrase.chars().collect();
+    // The provider can split elisions and clitics, or combine a fixed
+    // expression. Consume its spans in source order without moving any word
+    // boundary in Verse. A covered internal space has no separate label.
+    let mut ends = tokens.iter().scan(0usize, |start, token| {
+        let end = *start + token.chars().count();
+        *start = end + 1;
+        Some(end)
+    });
+    let mut token_end = ends.next().ok_or(Failure::InvalidResponse)?;
     let mut result = Vec::with_capacity(tokens.len());
-    let mut word_index = 0;
     let mut cursor = 0usize;
-    for (token_index, token) in tokens.iter().enumerate() {
-        let source_start = cursor;
-        let token_chars: Vec<char> = token.chars().collect();
-        let source_end = source_start
-            .checked_add(token_chars.len())
-            .ok_or(Failure::InvalidResponse)?;
-        if source.get(source_start..source_end).is_none_or(|slice| {
-            alignment_chars(&slice.iter().collect::<String>()) != alignment_chars(token)
-        }) {
+    for word in &words {
+        if word.debut != cursor || word.fin <= cursor || word.fin > source.len() {
             return Err(Failure::InvalidResponse);
         }
-        let mut consumed = source_start;
-        let mut final_word = None;
-        while consumed < source_end {
-            let word = words.get(word_index).ok_or(Failure::InvalidResponse)?;
-            if word.debut != consumed || word.fin <= word.debut || word.fin > source_end {
-                return Err(Failure::InvalidResponse);
-            }
-            let source_form: String = source[word.debut..word.fin].iter().collect();
-            if alignment_chars(&source_form) != alignment_chars(&word.forme) {
-                return Err(Failure::InvalidResponse);
-            }
-            let at_source_boundary = word.fin == source_end;
-            if !at_source_boundary {
-                let boundary = source[word.fin - 1];
-                let valid_internal = match (boundary, word.jonction.as_str()) {
-                    ('\'' | '\u{2018}' | '\u{2019}' | '\u{02bc}', "elision") => true,
-                    (hyphen, "espace") if "-‐‑‒–—".contains(hyphen) => true,
-                    _ => false,
-                };
-                if !valid_internal {
-                    return Err(Failure::InvalidResponse);
-                }
-            } else {
-                final_word = Some(word);
-            }
-            consumed = word.fin;
-            word_index += 1;
-        }
-        let final_word = final_word.ok_or(Failure::InvalidResponse)?;
-        if token_index + 1 == tokens.len() && final_word.jonction == "liaison" {
+        let span = &source[word.debut..word.fin];
+        let source_form: String = span.iter().collect();
+        if span[0] == ' '
+            || span[span.len() - 1] == ' '
+            || french_alignment_chars(&source_form) != french_alignment_chars(&word.forme)
+        {
             return Err(Failure::InvalidResponse);
         }
-        let label = match final_word.jonction.as_str() {
+        while token_end < word.fin {
+            result.push(Label::Unspecified);
+            token_end = ends.next().ok_or(Failure::InvalidResponse)?;
+        }
+        cursor = word.fin;
+        if cursor < token_end {
+            validate_internal_join(word, &source, &source_form)?;
+            continue;
+        }
+        let label = match word.jonction.as_str() {
             "espace" => Label::None,
-            "liaison" => liaison_label(final_word.phone.as_deref(), token)?,
+            "enchainement" if cursor < source.len() => Label::None,
+            "liaison" if cursor < source.len() => {
+                let token = tokens.get(result.len()).ok_or(Failure::InvalidResponse)?;
+                liaison_label(word.phone.as_deref(), token)?
+            }
             _ => return Err(Failure::InvalidResponse),
         };
         result.push(label);
-        cursor = source_end;
-        if token_index + 1 < tokens.len() {
+        if let Some(end) = ends.next() {
             if source.get(cursor) != Some(&' ') {
                 return Err(Failure::InvalidResponse);
             }
+            token_end = end;
             cursor += 1;
         }
     }
-    if word_index != words.len() || cursor != source.len() {
+    if result.len() != tokens.len() || cursor != source.len() {
         return Err(Failure::InvalidResponse);
     }
     Ok(result)
+}
+
+fn french_alignment_chars(text: &str) -> Vec<char> {
+    alignment_chars(text)
+        .into_iter()
+        .map(|ch| match ch {
+            '‐' | '‑' => '-',
+            other => other,
+        })
+        .collect()
+}
+
+fn validate_internal_join(word: &ReadWord, source: &[char], form: &str) -> Result<(), Failure> {
+    let before = source[word.fin - 1];
+    let after = source[word.fin];
+    match word.jonction.as_str() {
+        "elision" if matches!(before, '\'' | '‘' | '’' | 'ʼ') => Ok(()),
+        "espace" if "-‐‑‒–—".contains(before) => Ok(()),
+        "clitique" | "enchainement" if "-‐‑".contains(after) => Ok(()),
+        "liaison" if "-‐‑".contains(after) => {
+            liaison_label(word.phone.as_deref(), form).map(|_| ())
+        }
+        _ => Err(Failure::InvalidResponse),
+    }
 }
 
 fn validate_english_analysis(analysis: EnglishReadAnalysis) -> Result<EnglishEvidence, Failure> {
@@ -1172,6 +1220,76 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn french_fixed_expression_and_enchainement_keep_later_liaison_aligned() {
+        let phrase = "bonne année notre ami deux amis";
+        let tokens: Vec<_> = phrase.split_whitespace().map(str::to_owned).collect();
+        let body = r#"{"resultat":[{"mots":[
+          {"forme":"bonne année","debut":0,"fin":11,"jonction":"espace"},
+          {"forme":"notre","debut":12,"fin":17,"jonction":"enchainement","phone":"ignored"},
+          {"forme":"ami","debut":18,"fin":21,"jonction":"espace"},
+          {"forme":"deux","debut":22,"fin":26,"jonction":"liaison","phone":"dø.z‿"},
+          {"forme":"amis","debut":27,"fin":31,"jonction":"espace"}
+        ]}]}"#;
+        let align =
+            |body: &str| validate_alignment(phrase, &tokens, serde_json::from_str(body).unwrap());
+        assert_eq!(
+            align(body).unwrap(),
+            [
+                Label::Unspecified,
+                Label::None,
+                Label::None,
+                Label::None,
+                Label::Lz,
+                Label::None
+            ],
+        );
+        for malformed in [
+            body.replace("bonne année", "bonne annee"),
+            body.replace("\"fin\":11", "\"fin\":12"),
+            body.replace("\"debut\":12", "\"debut\":11"),
+            body.replace("enchainement", "unknown"),
+        ] {
+            assert_eq!(align(&malformed), Err(Failure::InvalidResponse));
+        }
+    }
+
+    #[test]
+    fn french_internal_clitic_stays_on_its_word_and_rhotic_liaison_is_local() {
+        let phrase = "qu’est-ce vient‑il ici premier ami";
+        let tokens: Vec<_> = phrase.split_whitespace().map(str::to_owned).collect();
+        let body = r#"{"resultat":[{"mots":[
+          {"forme":"qu'","debut":0,"fin":3,"jonction":"elision"},
+          {"forme":"est","debut":3,"fin":6,"jonction":"clitique"},
+          {"forme":"-ce","debut":6,"fin":9,"jonction":"espace"},
+          {"forme":"vient","debut":10,"fin":15,"jonction":"liaison","phone":"vjɛ̃.t‿"},
+          {"forme":"-il","debut":15,"fin":18,"jonction":"enchainement"},
+          {"forme":"ici","debut":19,"fin":22,"jonction":"espace"},
+          {"forme":"premier","debut":23,"fin":30,"jonction":"liaison","phone":"pʁə.mje.ʁ‿"},
+          {"forme":"ami","debut":31,"fin":34,"jonction":"espace"}
+        ]}]}"#;
+        let align =
+            |body: &str| validate_alignment(phrase, &tokens, serde_json::from_str(body).unwrap());
+        assert_eq!(
+            align(body).unwrap(),
+            [
+                Label::None,
+                Label::None,
+                Label::None,
+                Label::Lr,
+                Label::None
+            ],
+        );
+        assert_eq!(
+            align(&body.replace("vjɛ̃.t‿", "vjɛ̃.z‿")),
+            Err(Failure::InvalidResponse)
+        );
+        assert_eq!(
+            align(&body.replace("enchainement", "clitique")),
+            Err(Failure::InvalidResponse)
+        );
+    }
+
+    #[test]
     fn liaison_consonants_are_narrowly_decoded_and_unknown_shapes_fail_closed() {
         for body in [
             "not JSON PRIVATE LYRIC",
@@ -1498,7 +1616,11 @@ pub(crate) mod tests {
             .lock()
             .unwrap()
             .record(Duration::from_secs(1), &Ok::<Vec<Label>, Failure>(vec![]));
-        assert_eq!(predictor.predict(&tokens()), Err(Failure::Unavailable));
+        assert_eq!(predictor.predict(&tokens()), Ok(vec![Label::None; 2]));
+        assert_eq!(
+            predictor.predict(&["les".into(), "amis".into()]),
+            Err(Failure::Unavailable)
+        );
         assert_eq!(inner.calls.load(Ordering::Relaxed), 1);
         for failure in [
             Failure::Unavailable,
