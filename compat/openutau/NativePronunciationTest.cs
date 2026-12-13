@@ -308,6 +308,7 @@ namespace OpenUtau.App {
                 typeof(DiffSingerEnglishPhonemizer),
                 typeof(DiffSingerSpanishPhonemizer),
                 typeof(DiffSingerPortuguesePhonemizer),
+                typeof(DiffSingerGermanPhonemizer),
                 typeof(DiffSingerFrenchMillfeuillePhonemizer),
             };
             foreach (var type in expected.Distinct()) {

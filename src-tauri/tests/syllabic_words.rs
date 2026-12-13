@@ -62,13 +62,24 @@ fn french_unknown_connected_word_cannot_use_its_fragment_as_a_determiner() {
         ExportTarget::Ustx,
         target::PronunciationProfile::FrenchMillefeuille,
     );
+    let unsupported: Vec<_> = result.tracks[0]
+        .warnings
+        .iter()
+        .filter(|warning| warning.code == target::french::UNSUPPORTED)
+        .collect();
+    assert_eq!(unsupported.len(), 1);
+    assert!(unsupported[0].message.contains("destinqzx"));
+    assert!(unsupported[0].message.contains("des"));
+    assert!(unsupported[0].message.contains("tinqzx"));
+    let head_source_id = result.svp.as_ref().unwrap().tracks[0].notes[0]
+        .source_evidence
+        .as_ref()
+        .unwrap()
+        .note_id
+        .clone();
     assert_eq!(
-        result.tracks[0]
-            .warnings
-            .iter()
-            .filter(|w| w.code == target::french::UNSUPPORTED)
-            .count(),
-        2
+        unsupported[0].source_id.as_deref(),
+        Some(head_source_id.as_str())
     );
 }
 

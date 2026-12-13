@@ -15,6 +15,7 @@ import type {
   PartInfo,
   SourceRole,
 } from "@/lib/tauri";
+import { lecturaExportIssue } from "@/lib/tauri";
 import {
   exportProgressPercent,
   type FileExportProgress,
@@ -195,8 +196,11 @@ function Row({
   exportError,
   exportProgress,
   exportTarget,
+  approvedLecturaFallbacks,
   onBundle,
   onVocals,
+  onRetryLectura,
+  onConvertAnyway,
   selected,
   onToggleSelect,
   onToggleVocal,
@@ -206,8 +210,11 @@ function Row({
   exportError?: string;
   exportProgress?: FileExportProgress;
   exportTarget: ExportTarget;
+  approvedLecturaFallbacks: Record<string, string>;
   onBundle: (item: FileResult) => void;
   onVocals: (item: FileResult) => void;
+  onRetryLectura: (item: FileResult) => void;
+  onConvertAnyway: (item: FileResult) => void;
   selected: boolean;
   onToggleSelect: (path: string) => void;
   onToggleVocal: (
@@ -243,6 +250,15 @@ function Row({
     (entry) => entry.severity === "warning",
   ).length;
   const noteCount = grouped.length - warningCount;
+  const lecturaIssue = lecturaExportIssue(item);
+  const lecturaServiceFailure = [
+    "FRENCH_LIAISON_LOOKUP_FAILED",
+    "ENGLISH_READING_LOOKUP_FAILED",
+  ].includes(lecturaIssue?.code ?? "");
+  const fallbackApproved = Boolean(
+    item.pronunciationSnapshotId &&
+      approvedLecturaFallbacks[item.path] === item.pronunciationSnapshotId,
+  );
 
   return (
     <div className="rounded-lg border bg-card">
@@ -405,6 +421,30 @@ function Row({
           </div>
         )}
       </div>
+      {item.ok && lecturaIssue && (
+        <div className="flex flex-wrap items-center gap-2 border-t px-3 py-2 text-xs">
+          <span className="min-w-0 flex-1 text-warning" role="status">
+            {lecturaIssue.message}
+          </span>
+          {lecturaServiceFailure && (
+            <Button size="sm" variant="outline" disabled={busy} onClick={() => onRetryLectura(item)}>
+              Retry analysis
+            </Button>
+          )}
+          <Button
+            size="sm"
+            variant={fallbackApproved ? "secondary" : "outline"}
+            disabled={busy || fallbackApproved || !item.pronunciationSnapshotId}
+            onClick={() => onConvertAnyway(item)}
+          >
+            {fallbackApproved ? "Convert anyway selected" : "Convert anyway"}
+          </Button>
+          <span className="w-full text-muted-foreground">
+            Before export, Lectura may receive only short, complete, source-owned French phrases for liaison or English phrases containing ambiguous words. No audio or file metadata are sent; provider retention is unknown. Successful phrase readings stay in this analysis; failed lookups use local pronunciation. Export makes no Lectura calls.
+            {fallbackApproved && " Convert anyway is approved for this analysis snapshot."}
+          </span>
+        </div>
+      )}
       {open && item.ok && (
         <div className="border-t px-4 py-2 pl-11">
           <p className="mb-2 text-xs text-muted-foreground">
@@ -437,8 +477,11 @@ export function FileList({
   exportErrors,
   exportProgress,
   exportTarget,
+  approvedLecturaFallbacks,
   onBundle,
   onVocals,
+  onRetryLectura,
+  onConvertAnyway,
   selected,
   onToggleSelect,
   onToggleVocal,
@@ -448,8 +491,11 @@ export function FileList({
   exportErrors: Record<string, string>;
   exportProgress: Record<string, FileExportProgress>;
   exportTarget: ExportTarget;
+  approvedLecturaFallbacks: Record<string, string>;
   onBundle: (item: FileResult) => void;
   onVocals: (item: FileResult) => void;
+  onRetryLectura: (item: FileResult) => void;
+  onConvertAnyway: (item: FileResult) => void;
   selected: Set<string>;
   onToggleSelect: (path: string) => void;
   onToggleVocal: (
@@ -475,8 +521,11 @@ export function FileList({
           exportError={exportErrors[item.path]}
           exportProgress={exportProgress[item.path]}
           exportTarget={exportTarget}
+          approvedLecturaFallbacks={approvedLecturaFallbacks}
           onBundle={onBundle}
           onVocals={onVocals}
+          onRetryLectura={onRetryLectura}
+          onConvertAnyway={onConvertAnyway}
           selected={selected.has(item.path)}
           onToggleSelect={onToggleSelect}
           onToggleVocal={onToggleVocal}

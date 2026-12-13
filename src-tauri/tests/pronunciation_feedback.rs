@@ -191,12 +191,54 @@ fn migration_backs_up_and_downgrade_does_not_modify_future_schema() {
         .file_name()
         .to_string_lossy()
         .starts_with("pronunciation-before-v2")));
+    let migrated = rusqlite::Connection::open(&db).unwrap();
+    assert_eq!(
+        migrated
+            .pragma_query_value::<i64, _>(None, "user_version", |r| r.get(0))
+            .unwrap(),
+        3
+    );
     let connection = rusqlite::Connection::open(&db).unwrap();
     connection.pragma_update(None, "user_version", 99).unwrap();
     drop(connection);
     let before = std::fs::read(&db).unwrap();
     assert!(Memory::open(&temp.0).is_err());
     assert_eq!(std::fs::read(db).unwrap(), before);
+}
+
+#[test]
+fn version_two_usage_migration_keeps_a_real_pre_migration_backup() {
+    let temp = Temp::new();
+    let db = temp.0.join("pronunciation.sqlite3");
+    let connection = rusqlite::Connection::open(&db).unwrap();
+    connection.execute_batch("CREATE TABLE corrections(id TEXT PRIMARY KEY,fingerprint TEXT NOT NULL UNIQUE,payload TEXT NOT NULL,status TEXT NOT NULL);CREATE TABLE export_references(id TEXT PRIMARY KEY,export_hash TEXT NOT NULL,source_hash TEXT NOT NULL,payload TEXT NOT NULL);CREATE TABLE correction_history(sequence INTEGER PRIMARY KEY AUTOINCREMENT, correction_id TEXT NOT NULL, action TEXT NOT NULL, at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);PRAGMA user_version=2;").unwrap();
+    drop(connection);
+    Memory::open(&temp.0).unwrap();
+    let backup_path = std::fs::read_dir(&temp.0)
+        .unwrap()
+        .filter_map(Result::ok)
+        .map(|entry| entry.path())
+        .find(|path| {
+            path.file_name().is_some_and(|name| {
+                name.to_string_lossy()
+                    .starts_with("pronunciation-before-v3")
+            })
+        })
+        .expect("version 2 must be backed up before adding usage storage");
+    let backup = rusqlite::Connection::open(backup_path).unwrap();
+    assert_eq!(
+        backup
+            .pragma_query_value::<i64, _>(None, "user_version", |r| r.get(0))
+            .unwrap(),
+        2
+    );
+    let migrated = rusqlite::Connection::open(db).unwrap();
+    assert_eq!(
+        migrated
+            .pragma_query_value::<i64, _>(None, "user_version", |r| r.get(0))
+            .unwrap(),
+        3
+    );
 }
 #[test]
 fn exchange_atomic_idempotent_pending_revocation_and_conflicts() {
@@ -973,7 +1015,7 @@ fn concurrent_fresh_and_outdated_database_opens_serialize_migrations() {
         assert_eq!(
             conn.pragma_query_value::<i64, _>(None, "user_version", |r| r.get(0))
                 .unwrap(),
-            2
+            3
         );
     }
 }

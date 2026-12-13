@@ -218,7 +218,18 @@ fn word_run(
         else {
             return (members, sustained, None);
         };
-        if !joins_next && !joins_previous {
+        // A missing marker can be supplied by the other side. An explicit
+        // end or single cannot open a new binding, even before another end.
+        if (!joins_next && (*opens_stated || !joins_previous))
+            || (*closes_stated && !joins_previous)
+        {
+            return (members, sustained, None);
+        }
+        if !matches!(
+            (&notes[last].lyric, &notes[reach.syllable].lyric),
+            (ProjectedLyric::Source(left), ProjectedLyric::Source(right))
+                if left.lane == right.lane && left.verse == right.verse
+        ) {
             return (members, sustained, None);
         }
         // A wordless note is inside the word only where `<syllabic>` brackets
@@ -415,6 +426,19 @@ mod tests {
     fn a_bare_dash_keeps_its_text_and_binds_nothing() {
         assert_eq!(hyphen_markers("-"), (false, false, "-"));
         assert_eq!(hyphen_markers("--"), (false, false, "--"));
+    }
+
+    #[test]
+    fn consecutive_endings_cannot_create_a_word_or_a_hold() {
+        let mut notes = vec![
+            note(0, 240, word("hou", Some(Syllabic::End))),
+            note(240, 240, ProjectedLyric::Absent),
+            note(480, 240, word("hou", Some(Syllabic::End))),
+        ];
+        let words = join_words(&mut notes);
+        assert!(words.joined.is_empty());
+        assert_eq!(words.sustained, 0);
+        assert_eq!(sung(&notes), vec!["hou", "<none>", "hou"]);
     }
 
     #[test]

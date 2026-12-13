@@ -1,7 +1,8 @@
 # Verse Project Overview
 
 **Date:** 2026-07-28  
-**Type:** Offline desktop application  
+**Type:** Local-first desktop application
+
 **Architecture:** Tauri modular monolith with a React webview and Rust
 conversion engine
 
@@ -23,13 +24,18 @@ Verse offers two outputs:
    source Part, a muted full-score reference, a manifest, and a complete
    preservation ledger. Both project variants reference the same stems.
 
-The application is local-first. French liaison analysis for USTX French
-Millefeuille and Automatic French spans sends complete French lyric tokens to
-Lectura and requires internet; failures retain local liaison rules. All other
-conversion paths and language detection remain offline. No audio, score files,
-note metadata or source IDs are sent, and provider lyric retention is unknown.
-Exports reuse the sealed analysis without another lookup. See the
-[French liaison exception](formats-and-fidelity.md#french-liaison-api-exception).
+Verse identifies complete words locally and routes French, English, Spanish,
+Portuguese and German lyrics across verses and repeats.
+German uses local context and OpenUtau's native German DiffSinger phonemizer.
+During USTX analysis, Automatic and the corresponding explicit profiles may
+send short phrases to Lectura v1 for French liaisons or English homographs.
+Requests contain the text and language of one phrase. Provider retention of
+lyrics is unknown. A lyric-free
+status check runs at startup and on refresh. Settings lists advertised service
+limits and seven-day local aggregate usage, without claiming server quota
+remaining. A failed lookup offers Retry analysis or Convert anyway for the
+affected file. Export reuses its sealed analysis without another network call.
+[Current behavior and service licensing](formats-and-fidelity.md#lectura-reading-service)
 
 ## Repository classification
 

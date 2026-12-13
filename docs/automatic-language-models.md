@@ -1,6 +1,10 @@
 # Automatic language models
 
 Verse uses bundled Lingua 1.8 data for French, English, Spanish and Portuguese.
+Automatic also recognizes German through local rules. A German word uses
+OpenUtau's native German DiffSinger dictionary and grapheme-to-phoneme
+conversion. This path requires a compatible singer and adds no language
+model to the distribution.
 Lingua is a statistical language detector, not a generative LLM. Verse first
 reconstructs source-attested words, scores their local and passage context, then
 resolves a language sequence. Pronunciation dictionaries are separate: a language
@@ -91,15 +95,13 @@ qualify bank-specific reuse. Older records omit it and retain their fingerprints
 Structural, dictionary and native-consumer checks do not establish audible
 singing quality. Listening confirmation remains explicit and singer-dependent.
 
-## French liaison online exception
+## Online reading assistance
 
-Automatic language ownership remains deterministic and offline. Only desktop
-USTX French spans use Lectura for liaison labels during analysis; French lyric
-tokens are transferred and internet is required. Other languages and SVP never
-use this service. Verse ignores remote IPA/POS/morphology, keeps its bundled
-Millefeuille readings and source/music guards, and uses local liaison fallback
-with `FRENCH_LIAISON_LOOKUP_FAILED` on failure. Provider content retention and
-model revision are unknown. No request payload is persisted. Sealed analyses
-retain the projection in memory so every export reuses exactly that result
-without a new lookup. See [Formats and fidelity](formats-and-fidelity.md#french-liaison-api-exception)
-for request limits and backend-only bearer configuration.
+Automatic language ownership is deterministic and offline. After routing, USTX
+analysis can send complete words in a single language to Lectura. French spans
+use validated liaison labels. In English, grammatical context can disambiguate
+supported homographs such as *close*. Verse takes phonemes from the bundled
+dictionaries. Unresolved words retain their source text and diagnostics.
+Provider content retention and model revision are unknown. Verse persists
+aggregate usage only. Each export reuses the saved analysis in memory.
+[Request limits, status checks and UTC usage](formats-and-fidelity.md#lectura-reading-service)

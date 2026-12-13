@@ -6,6 +6,37 @@ use verse_lib::engine::target::{self, english, ustx, ExportTarget, Pronunciation
 use verse_lib::engine::{musescore, musicxml};
 
 const EN: PronunciationProfile = PronunciationProfile::EnglishArpabet;
+
+#[test]
+#[ignore = "requires the public Lectura v1 reading service"]
+fn live_lectura_english_selects_a_local_verb_reading() {
+    use verse_lib::engine::convert::convert_midi_with_predictor;
+    use verse_lib::engine::lectura::Client;
+
+    let status = Client::status_probe().status().unwrap();
+    assert_eq!(status.state, "available");
+    let client = Client::production(true, status.max_characters_per_request);
+    let mut midi = sab(
+        &[word("please"), word("close"), word("the"), word("door")],
+        false,
+        false,
+    );
+    midi.tracks.truncate(1);
+    let outcome = convert_midi_with_predictor(
+        &midi,
+        "english",
+        None,
+        ExportTarget::Ustx,
+        PronunciationProfile::Automatic,
+        Some(&client),
+    );
+    assert!(outcome.ok, "{:?}", outcome.msg);
+    let native = ustx::serialize(outcome.svp.as_ref().unwrap()).unwrap();
+    assert_eq!(
+        native.voice_parts[0].notes[1].lyric,
+        "close[en/k en/l en/ow en/z]"
+    );
+}
 const BEAUTIFUL: &str = "beautiful[en/b en/y en/uw en/t en/ah en/f en/ah en/l]";
 
 #[derive(Clone, Copy)]

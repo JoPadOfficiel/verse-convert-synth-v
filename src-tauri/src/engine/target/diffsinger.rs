@@ -20,9 +20,11 @@ pub const FRENCH_NAME: &str = "DiffSinger French Millefeuille Phonemizer";
 pub const ENGLISH_NAME: &str = "DiffSinger English Phonemizer";
 pub const SPANISH_NAME: &str = "DiffSinger Spanish Phonemizer";
 pub const PORTUGUESE_NAME: &str = "DiffSinger Portuguese Phonemizer";
+pub const GERMAN_NAME: &str = "DiffSinger German Phonemizer";
 
 pub const SPANISH_PHONEMIZER: &str = "OpenUtau.Core.DiffSinger.DiffSingerSpanishPhonemizer";
 pub const PORTUGUESE_PHONEMIZER: &str = "OpenUtau.Core.DiffSinger.DiffSingerPortuguesePhonemizer";
+pub const GERMAN_PHONEMIZER: &str = "OpenUtau.Core.DiffSinger.DiffSingerGermanPhonemizer";
 
 pub const APPLIED: &str = "DIFFSINGER_PRONUNCIATION_APPLIED";
 pub const UNKNOWN: &str = "DIFFSINGER_PRONUNCIATION_UNKNOWN";
@@ -35,6 +37,7 @@ fn language_name(language: PronunciationLanguage) -> &'static str {
     match language {
         PronunciationLanguage::Spanish => "Spanish",
         PronunciationLanguage::Portuguese => "Portuguese",
+        PronunciationLanguage::German => "German",
         PronunciationLanguage::French => "French",
         PronunciationLanguage::English => "English",
     }
@@ -44,7 +47,9 @@ fn readings(language: PronunciationLanguage, key: &str) -> &'static [(&'static s
     match language {
         PronunciationLanguage::Spanish => spanish::pronunciation_readings(key),
         PronunciationLanguage::Portuguese => portuguese::pronunciation_readings(key),
-        PronunciationLanguage::French | PronunciationLanguage::English => &[],
+        PronunciationLanguage::French
+        | PronunciationLanguage::English
+        | PronunciationLanguage::German => &[],
     }
 }
 
@@ -52,7 +57,9 @@ fn has_reading(language: PronunciationLanguage, key: &str) -> bool {
     match language {
         PronunciationLanguage::Spanish => spanish::has_pronunciation(key),
         PronunciationLanguage::Portuguese => portuguese::has_pronunciation(key),
-        PronunciationLanguage::French | PronunciationLanguage::English => false,
+        PronunciationLanguage::French
+        | PronunciationLanguage::English
+        | PronunciationLanguage::German => false,
     }
 }
 
@@ -194,9 +201,9 @@ fn map_reading(language: PronunciationLanguage, source: &str) -> Result<String, 
     match language {
         PronunciationLanguage::Spanish => map_spanish_reading(source),
         PronunciationLanguage::Portuguese => map_portuguese_reading(source),
-        PronunciationLanguage::French | PronunciationLanguage::English => {
-            Err("unsupported language route".into())
-        }
+        PronunciationLanguage::French
+        | PronunciationLanguage::English
+        | PronunciationLanguage::German => Err("unsupported language route".into()),
     }
 }
 
@@ -208,7 +215,9 @@ pub(crate) fn target_vowel_count(language: PronunciationLanguage, hint: &str) ->
                 *phone,
                 "E" | "O" | "a" | "a~" | "e" | "e~" | "i" | "i~" | "o" | "o~" | "u" | "u~"
             ),
-            PronunciationLanguage::French | PronunciationLanguage::English => false,
+            PronunciationLanguage::French
+            | PronunciationLanguage::English
+            | PronunciationLanguage::German => false,
         })
         .count()
 }

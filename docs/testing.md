@@ -22,17 +22,17 @@ Some Rust tests are ignored by design:
 Ignored private tests are not optional once explicitly requested. They fail if
 their required fixtures are missing. Copyrighted fixtures remain outside Git.
 
-The four-language pronunciation integration gate is
+The five-language pronunciation integration gate is
 `src-tauri/tests/mixed_languages.rs`. Its committed fixtures cover MIDI, Soft
-Karaoke, MusicXML and native MuseScore with French, English, Spanish and
-Portuguese routing, OpenUtau per-note phonemizer overrides and track fallback,
+Karaoke, MusicXML and native MuseScore with French, English, Spanish, Portuguese
+and German routing, OpenUtau per-note phonemizer overrides and track fallback,
 SynthV split-word/metadata isolation, geometry conservation and a
 French-liaison language boundary. Spanish/Portuguese cases verify pinned MFA
 pronunciation lookup, exact-only lowering into the documented DiffSinger base
 inventories, fail-closed regional/phone ambiguity, per-note phonemizer routing,
 and source-word preservation when no exact hint can be emitted. The router's
 focused unit suite in `engine/language.rs`
-covers monolingual passages in all four languages, mixed passages, ambiguous
+covers monolingual passages in all five languages, mixed passages, ambiguous
 short words, proper names, neutral vocalises, malformed/incomplete fragments,
 continuations and context across source-domain boundaries. The private
 development oracle is ignored because the two supplied MSCZ masters are
@@ -56,6 +56,8 @@ checks independent Parts/verse rows, direct exports and bundle exports for both
 SVP and USTX. These tests compare source geometry and language metadata rather
 than treating a successful command as sufficient proof.
 
+The full native gate resolves Verse's German override between Portuguese
+and French notes, then round-trips the override and its source text.
 The native compatibility gate additionally calls the pinned phonemizer's
 `SetSinger`, `SetUp` and `Process` using exact hints produced by Verse. Synthetic
 bank inventories exercise bare/prefixed Spanish allophones and Portuguese phones,
@@ -208,7 +210,7 @@ The CI
 environment uses Node 22, .NET 10, Rust 1.93.0, an immutable npm install, the
 locked Cargo dependency graph, and Ubuntu 22.04 native Tauri dependencies.
 
-The browser gate retains all 51 rendered application cases and six full page
+The browser gate retains all 67 rendered application cases and six full page
 reloads, with native Tauri IPC/dialogs mocked. It requires a complete passing
 receipt; assertion, navigation, receipt, startup, and cleanup failures remain
 blocking. The lifecycle regression tests also exercise slow startup, process
@@ -572,19 +574,35 @@ When adding support for a previously ineligible construct, add a focused unit
 test, a fidelity assertion, and—where legally possible—a corpus case. Do not
 broaden an allowlist merely to make a corpus total green.
 
-## Lectura liaison verification
+## Lectura reading verification
 
 `engine::lectura::tests` uses a loopback HTTP server, never the public provider,
-to verify token-only JSON, optional bearer authentication, aligned token/label
-arrays, all five phone labels, authoritative `none`, malformed JSON, unknown
-labels, HTTP/network/timeout failures, redirect refusal and response/request
-bounds. `french_phonetics` injects deterministic predictors for source-owned
+to verify the lyric-free `/v1` status GET, all advertised v1 service-limit units,
+the unauthenticated `/v1/lire` body (`texte` and `langue`), strict Unicode-scalar
+form/offset alignment, apostrophe elision spans, `jonction` values, the five
+locally mapped consonant labels, malformed/unknown response data, HTTP status
+and `Retry-After`, network/timeout failures, redirect refusal and response/request
+bounds. Provider phone fields are never serialized to USTX. `french_phonetics`
+injects deterministic predictors for source-owned
 phrase grouping, manual hints, punctuation, line breaks, provenance barriers,
 owned/unproven holds, split words, phone preservation and target/profile isolation.
-Command tests exercise sealed analysis through direct, batch and bundle exports
-with a counting predictor and the existing stale-snapshot checks. Ordinary test
+English fixtures cover local homograph selection from aligned grammar, fallback
+on rejected responses, and isolation of the two languages. French and English
+share the request budget and usage counters.
+Command tests exercise sealed analysis through direct, batch and bundle exports,
+retry snapshot replacement with source/revision checks, and status-free exports.
+The pronunciation memory suite checks local aggregate counters across restart,
+seven UTC days and rollover with no stored lyrics or source IDs. Ordinary test
 and library conversion stays offline; public-service probes use synthetic words
 only and remain separate from the required deterministic gates.
+
+The rendered browser suite checks the startup and refreshed status IPC contains
+no lyric or source arguments, the selector exposes only Automatic and validated
+versions, and Settings displays announced limits and local seven-day counts. It
+also exercises Retry analysis and Convert anyway on separate files, verifies
+that the new snapshot replaces only the retried file, and checks that batch
+export skips unapproved files. It verifies the snapshot IDs used for both
+vocal and bundle exports without further Lectura calls.
 
 Manual acoustic qualification still requires opening generated USTX in the
 pinned OpenUtau version with a compatible French bank and listening to `tes yeux`,
@@ -602,3 +620,12 @@ VERSE_LECTURA_PROBE_OUTPUT_DIR=/path/to/new-output-directory \
 The optional output directory must not exist. It retains three USTX projects,
 never the HTTP request or response payloads. This test is ignored by the normal
 suite because it depends on the public provider's availability and behavior.
+
+The English live test checks status, analyzes a synthetic phrase in Automatic,
+then verifies the verb ending of *close* in the serialized USTX. Run both live
+tests with the following command.
+
+```sh
+cargo test --manifest-path src-tauri/Cargo.toml --locked --no-fail-fast \
+  --test english_phonetics --test french_phonetics live_lectura -- --ignored
+```

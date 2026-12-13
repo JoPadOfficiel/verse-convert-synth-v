@@ -240,6 +240,260 @@ fn automatic_french_compound_and_silent_endings_use_millefeuille_hints() {
 }
 
 #[test]
+fn automatic_french_split_words_keep_attested_phones_and_every_note() {
+    let cases = [
+        ("siffle", "sif", "fle", "siffle[fr/s fr/ih fr/f fr/l]", "+"),
+        (
+            "siffle(2)",
+            "sif",
+            "fle(2)",
+            "siffle[fr/s fr/ih fr/f fr/l fr/ee]",
+            "+",
+        ),
+        (
+            "souffle",
+            "souf",
+            "fle",
+            "souffle[fr/s fr/ou fr/f fr/l]",
+            "+",
+        ),
+        (
+            "cloches",
+            "clo",
+            "ches",
+            "cloches[fr/k fr/l fr/oo fr/sh]",
+            "+",
+        ),
+        (
+            "sifflant",
+            "sif",
+            "flant,",
+            "sif[fr/s fr/ih]",
+            "flant[fr/f fr/l fr/en]",
+        ),
+        (
+            "sifflé",
+            "sif",
+            "flé",
+            "sifflé[fr/s fr/ih fr/f fr/l fr/eh]",
+            "+",
+        ),
+    ];
+    for (word, first, second, first_hint, second_hint) in cases {
+        let xml = musicxml_score(&[first, second])
+            .replacen(
+                "</note><note><pitch><step>C</step>",
+                "</note><note><pitch><step>D</step>",
+                1,
+            )
+            .replacen(
+                &format!("<syllabic>single</syllabic><text>{first}</text>"),
+                &format!("<syllabic>begin</syllabic><text>{first}</text>"),
+                1,
+            )
+            .replacen(
+                &format!("<syllabic>single</syllabic><text>{second}</text>"),
+                &format!("<syllabic>end</syllabic><text>{second}</text>"),
+                1,
+            );
+        let midi = musicxml::parse(xml.as_bytes()).unwrap();
+        let outcome = convert(&midi, ExportTarget::Ustx);
+        let project = outcome.svp.as_ref().unwrap();
+        let native = ustx::serialize(project).unwrap();
+        let notes = &native.voice_parts[0].notes;
+        assert_eq!(notes.len(), 2, "{word}: note topology stays source-owned");
+        assert_eq!(notes[0].lyric, first_hint, "{word}: first attack");
+        assert_eq!(notes[1].lyric, second_hint, "{word}: second attack");
+        assert_eq!(
+            notes
+                .iter()
+                .map(|note| (note.position, note.duration, note.tone))
+                .collect::<Vec<_>>(),
+            [(0, 480, 60), (480, 480, 62)],
+            "{word}: source timing and pitch stay unchanged"
+        );
+        let source = &project.tracks[0].notes;
+        assert_eq!(source_lyric(&source[0]).unwrap().raw, first);
+        assert_eq!(source_lyric(&source[1]).unwrap().raw, second);
+        assert!(
+            !outcome
+                .tracks
+                .iter()
+                .flat_map(|track| &track.warnings)
+                .any(|warning| warning.code == "FRENCH_PRONUNCIATION_UNSUPPORTED"),
+            "{word}: exact local reading should not remain unresolved"
+        );
+    }
+}
+
+#[test]
+fn automatic_dhier_reconstruction_uses_one_word_group_across_source_attacks() {
+    let xml = musicxml_score(&["d'hi", "er"])
+        .replacen(
+            "<syllabic>single</syllabic><text>d'hi</text>",
+            "<syllabic>begin</syllabic><text>d'hi</text>",
+            1,
+        )
+        .replacen(
+            "<syllabic>single</syllabic><text>er</text>",
+            "<syllabic>end</syllabic><text>er</text>",
+            1,
+        );
+    let midi = musicxml::parse(xml.as_bytes()).unwrap();
+    let outcome = convert(&midi, ExportTarget::Ustx);
+    let project = outcome.svp.as_ref().unwrap();
+    assert_eq!(head_languages(project), [PronunciationLanguage::French]);
+    assert_eq!(
+        project.tracks[0]
+            .notes
+            .iter()
+            .map(|note| note.pronunciation_language)
+            .collect::<Vec<_>>(),
+        [Some(PronunciationLanguage::French); 2]
+    );
+    let native = ustx::serialize(project).unwrap();
+    assert_eq!(
+        native.voice_parts[0].notes[0].lyric,
+        "d'hier[fr/d fr/y fr/ae fr/r]"
+    );
+    assert_eq!(native.voice_parts[0].notes[1].lyric, "+");
+    assert_eq!(
+        source_lyric(&project.tracks[0].notes[0]).unwrap().raw,
+        "d'hi"
+    );
+    assert_eq!(source_lyric(&project.tracks[0].notes[1]).unwrap().raw, "er");
+}
+
+#[test]
+fn automatic_noel_fragments_use_full_reading_with_two_sided_french_context() {
+    let xml = musicxml_score(&["bonjour", "No", "el", "aux", "mille", "merci"])
+        .replacen(
+            "<syllabic>single</syllabic><text>No</text>",
+            "<text>No</text>",
+            1,
+        )
+        .replacen(
+            "<syllabic>single</syllabic><text>el</text>",
+            "<text>el</text>",
+            1,
+        );
+    let midi = musicxml::parse(xml.as_bytes()).unwrap();
+    let outcome = convert(&midi, ExportTarget::Ustx);
+    let project = outcome.svp.as_ref().unwrap();
+    assert_eq!(
+        project.tracks[0].notes[1..3]
+            .iter()
+            .map(|note| note.pronunciation_language)
+            .collect::<Vec<_>>(),
+        [Some(PronunciationLanguage::French); 2]
+    );
+    let native = ustx::serialize(project).unwrap();
+    assert_eq!(
+        native.voice_parts[0].notes[1].lyric,
+        "noel[fr/n fr/oo fr/ae fr/l]"
+    );
+    assert_eq!(native.voice_parts[0].notes[2].lyric, "+");
+    assert_eq!(
+        native.voice_parts[0].notes[1].phonemizer.as_deref(),
+        Some(target::diffsinger::FRENCH_NAME)
+    );
+    assert_eq!(source_lyric(&project.tracks[0].notes[1]).unwrap().raw, "No");
+    assert_eq!(source_lyric(&project.tracks[0].notes[2]).unwrap().raw, "el");
+}
+
+#[test]
+fn noel_context_does_not_cross_punctuation_pauses_or_an_english_switch() {
+    let punctuation = musicxml_score(&["bonjour", "No,", "el", "aux", "mille", "merci"])
+        .replacen(
+            "<syllabic>single</syllabic><text>No,</text>",
+            "<text>No,</text>",
+            1,
+        )
+        .replacen(
+            "<syllabic>single</syllabic><text>el</text>",
+            "<text>el</text>",
+            1,
+        );
+    let midi = musicxml::parse(punctuation.as_bytes()).unwrap();
+    let project = convert(&midi, ExportTarget::Ustx).svp.unwrap();
+    assert!(project.tracks[0].notes[1..3]
+        .iter()
+        .any(|note| note.pronunciation_language != Some(PronunciationLanguage::French)));
+
+    let paused = musicxml_score(&["bonjour", "No", "el", "aux", "mille", "merci"])
+        .replacen(
+            "<syllabic>single</syllabic><text>No</text>",
+            "<text>No</text>",
+            1,
+        )
+        .replacen(
+            "<syllabic>single</syllabic><text>el</text>",
+            "<text>el</text>",
+            1,
+        )
+        .replacen(
+            "<text>No</text></lyric></note><note>",
+            "<text>No</text></lyric></note><forward><duration>1</duration></forward><note>",
+            1,
+        );
+    let midi = musicxml::parse(paused.as_bytes()).unwrap();
+    let project = convert(&midi, ExportTarget::Ustx).svp.unwrap();
+    assert!(project.tracks[0].notes[1..3]
+        .iter()
+        .any(|note| note.pronunciation_language != Some(PronunciationLanguage::French)));
+
+    let switch = musicxml_score(&["bonjour", "and", "No", "el", "aux", "mille", "merci"])
+        .replacen(
+            "<syllabic>single</syllabic><text>No</text>",
+            "<text>No</text>",
+            1,
+        )
+        .replacen(
+            "<syllabic>single</syllabic><text>el</text>",
+            "<text>el</text>",
+            1,
+        );
+    let midi = musicxml::parse(switch.as_bytes()).unwrap();
+    let project = convert(&midi, ExportTarget::Ustx).svp.unwrap();
+    assert!(project.tracks[0].notes[2..4]
+        .iter()
+        .any(|note| note.pronunciation_language != Some(PronunciationLanguage::French)));
+}
+
+#[test]
+fn automatic_vive_and_ver_stay_in_french_coda_context() {
+    let midi =
+        musicxml::parse(musicxml_score(&["bonjour", "Vive", "le", "vent", "ver"]).as_bytes())
+            .unwrap();
+    let project = convert(&midi, ExportTarget::Ustx).svp.unwrap();
+    assert_eq!(
+        head_languages(&project),
+        vec![PronunciationLanguage::French; 5],
+        "French coda words must not inherit the legacy English default"
+    );
+}
+
+#[test]
+fn repeated_french_optative_phrase_keeps_the_same_source_word_owner() {
+    let xml = musicxml_score(&["Vive", "le", "vent"])
+        .replace(
+            "<measure number=\"1\">",
+            "<measure number=\"1\"><barline location=\"left\"><repeat direction=\"forward\"/></barline>",
+        )
+        .replace(
+            "</measure></part>",
+            "<barline location=\"right\"><repeat direction=\"backward\"/></barline></measure></part>",
+        );
+    let midi = musicxml::parse(xml.as_bytes()).unwrap();
+    let project = convert(&midi, ExportTarget::Ustx).svp.unwrap();
+    assert_eq!(
+        head_languages(&project),
+        vec![PronunciationLanguage::French; 6],
+        "both playback occurrences use the same source-row context"
+    );
+}
+
+#[test]
 fn automatic_suis_moi_accepts_supported_source_hyphen_variants() {
     for hyphen in [
         '\u{002D}', '\u{2010}', '\u{2011}', '\u{2012}', '\u{2013}', '\u{2014}', '\u{2015}',
@@ -681,12 +935,13 @@ fn automatic_routing_agrees_across_midi_karaoke_musicxml_and_musescore() {
 
 #[test]
 fn four_language_routing_preserves_source_notes_across_all_adapters() {
-    let words = ["bonjour", "beautiful", "hola", "obrigado", "merci"];
+    let words = ["bonjour", "beautiful", "hola", "obrigado", "ich", "merci"];
     let expected = [
         PronunciationLanguage::French,
         PronunciationLanguage::English,
         PronunciationLanguage::Spanish,
         PronunciationLanguage::Portuguese,
+        PronunciationLanguage::German,
         PronunciationLanguage::French,
     ];
     let phonemizers = [
@@ -694,6 +949,7 @@ fn four_language_routing_preserves_source_notes_across_all_adapters() {
         target::diffsinger::ENGLISH_NAME,
         target::diffsinger::SPANISH_NAME,
         target::diffsinger::PORTUGUESE_NAME,
+        target::diffsinger::GERMAN_NAME,
         target::diffsinger::FRENCH_NAME,
     ];
     let sources = [
@@ -1469,13 +1725,60 @@ fn french_liaison_cannot_cross_into_an_english_word() {
 }
 
 #[test]
+fn offline_liaison_rules_respect_grammar_onset_silence_and_spelling() {
+    for (words, expected, present) in [
+        (vec!["on", "entend"], "fr/n", true),
+        (vec!["vieux", "enfants"], "fr/z", true),
+        (vec!["vieux", "hommes"], "fr/z", true),
+        (vec!["les", "hommes"], "fr/z", true),
+        (vec!["vieux", "héros"], "fr/z", false),
+        (vec!["les", "haricots"], "fr/z", false),
+        (vec!["vieux", "aide"], "fr/z", false),
+        (vec!["on", "enfants"], "fr/n", false),
+        (vec!["les", "zamis"], "fr/z", false),
+    ] {
+        let midi = musicxml::parse(musicxml_score(&words).as_bytes()).unwrap();
+        let outcome = convert(&midi, ExportTarget::Ustx);
+        let native = ustx::serialize(outcome.svp.as_ref().unwrap()).unwrap();
+        assert_eq!(
+            native.voice_parts[0].notes[1].lyric.contains(expected),
+            present,
+            "{} {}: {:?}; languages={:?}; warnings={:?}",
+            words[0],
+            words[1],
+            native.voice_parts[0].notes,
+            head_languages(outcome.svp.as_ref().unwrap()),
+            outcome
+                .tracks
+                .iter()
+                .flat_map(|track| &track.warnings)
+                .collect::<Vec<_>>()
+        );
+    }
+
+    let separated = musicxml_score(&["on", "entend"]).replacen(
+        "</note><note>",
+        "</note><note><rest/><duration>1</duration><type>quarter</type></note><note>",
+        1,
+    );
+    let midi = musicxml::parse(separated.as_bytes()).unwrap();
+    let outcome = convert(&midi, ExportTarget::Ustx);
+    let native = ustx::serialize(outcome.svp.as_ref().unwrap()).unwrap();
+    assert!(!native.voice_parts[0].notes[1].lyric.contains("fr/n"));
+}
+
+#[test]
 fn lectura_receives_only_contiguous_automatic_french_spans() {
     use verse_lib::engine::lectura::{Failure, Label, LiaisonPredictor};
     struct Capture(std::sync::Mutex<Vec<Vec<String>>>);
     impl LiaisonPredictor for Capture {
         fn predict(&self, words: &[String]) -> Result<Vec<Label>, Failure> {
             self.0.lock().unwrap().push(words.to_vec());
-            Ok(vec![Label::Lz; words.len()])
+            let mut labels = vec![Label::Lz; words.len()];
+            if let Some(last) = labels.last_mut() {
+                *last = Label::None;
+            }
+            Ok(labels)
         }
     }
     let predictor = Capture(Default::default());

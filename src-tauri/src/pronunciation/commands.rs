@@ -4,7 +4,7 @@ use super::{
     feedback::{compare, Review},
     files::read_bounded,
     hash,
-    memory::{HistoryRecord, Memory, Scope},
+    memory::{DailyUsage, HistoryRecord, Memory, Scope, UsageDelta},
     source_map::Reference,
     with_snapshot, Error, Snapshot, Work,
 };
@@ -14,13 +14,13 @@ use crate::{
 };
 use serde::{Deserialize, Serialize};
 use std::{
-    collections::HashMap,
+    collections::{BTreeMap, BTreeSet, HashMap},
     path::{Path, PathBuf},
     sync::{
         atomic::{AtomicBool, AtomicU64, Ordering},
         Arc, Mutex,
     },
-    time::Duration,
+    time::{Duration, SystemTime, UNIX_EPOCH},
 };
 use tauri::State;
 
@@ -29,12 +29,24 @@ struct Plan {
     signature: String,
     snapshot: Arc<Snapshot>,
 }
+struct LecturaRuntime {
+    validated_versions: BTreeSet<String>,
+    preference: String,
+    available: bool,
+    max_characters: Option<u64>,
+}
 pub struct AppState {
     pub root: PathBuf,
     plans: Mutex<HashMap<String, Plan>>,
+    lectura: Mutex<LecturaRuntime>,
+    usage_persistence_failed: AtomicBool,
     active: Mutex<HashMap<u64, Arc<AtomicBool>>>,
     next_operation: AtomicU64,
     retained_limit: usize,
+    #[cfg(test)]
+    test_lire_origin: Option<String>,
+    #[cfg(test)]
+    test_before_publish: Option<Arc<std::sync::Barrier>>,
     #[cfg(test)]
     test_renderer: Option<Arc<dyn crate::renderer::AudioRenderer>>,
     #[cfg(test)]
@@ -44,6 +56,81 @@ struct Operation {
     state: Arc<AppState>,
     id: u64,
     work: Work,
+}
+#[derive(Default)]
+struct UsageAccumulator(Mutex<BTreeMap<i64, UsageDelta>>);
+const USAGE_PERSISTENCE_WARNING: &str =
+    "Some local usage counts could not be saved; history may be incomplete. Analysis and exports remain available.";
+
+fn current_utc_day() -> i64 {
+    let days = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs()
+        / 86_400;
+    i64::try_from(days).unwrap_or(i64::MAX)
+}
+
+impl UsageAccumulator {
+    fn record(&self, delta: UsageDelta) {
+        self.record_on(current_utc_day(), delta);
+    }
+
+    fn record_on(&self, day: i64, delta: UsageDelta) {
+        if delta == UsageDelta::default() {
+            return;
+        }
+        if let Ok(mut days) = self.0.lock() {
+            let usage = days.entry(day).or_default();
+            usage.status_requests = usage.status_requests.saturating_add(delta.status_requests);
+            usage.lire_requests = usage.lire_requests.saturating_add(delta.lire_requests);
+            usage.lire_characters = usage.lire_characters.saturating_add(delta.lire_characters);
+            usage.sources_analyzed = usage
+                .sources_analyzed
+                .saturating_add(delta.sources_analyzed);
+            usage.retries = usage.retries.saturating_add(delta.retries);
+            usage.exports = usage.exports.saturating_add(delta.exports);
+        }
+    }
+
+    fn snapshot(&self) -> Vec<(i64, UsageDelta)> {
+        self.0
+            .lock()
+            .map(|days| days.iter().map(|(day, delta)| (*day, *delta)).collect())
+            .unwrap_or_default()
+    }
+
+    fn persist(&self, root: &Path) -> bool {
+        let Ok(memory) = Memory::open(root) else {
+            return false;
+        };
+        self.snapshot()
+            .into_iter()
+            .all(|(day, delta)| memory.record_usage_on(day, delta).is_ok())
+    }
+}
+
+impl crate::engine::lectura::UsageObserver for UsageAccumulator {
+    fn status_request_submitted(&self, utc_day: i64) {
+        self.record_on(
+            utc_day,
+            UsageDelta {
+                status_requests: 1,
+                ..UsageDelta::default()
+            },
+        );
+    }
+
+    fn lire_request_submitted(&self, character_count: u64, utc_day: i64) {
+        self.record_on(
+            utc_day,
+            UsageDelta {
+                lire_requests: 1,
+                lire_characters: character_count,
+                ..UsageDelta::default()
+            },
+        );
+    }
 }
 impl Drop for Operation {
     fn drop(&mut self) {
@@ -57,9 +144,20 @@ impl AppState {
         Self {
             root,
             plans: Mutex::new(HashMap::new()),
+            lectura: Mutex::new(LecturaRuntime {
+                validated_versions: BTreeSet::new(),
+                preference: "auto".into(),
+                available: false,
+                max_characters: None,
+            }),
+            usage_persistence_failed: AtomicBool::new(false),
             active: Mutex::new(HashMap::new()),
             next_operation: AtomicU64::new(0),
             retained_limit: super::MAX_RETAINED_BYTES,
+            #[cfg(test)]
+            test_lire_origin: None,
+            #[cfg(test)]
+            test_before_publish: None,
             #[cfg(test)]
             test_renderer: None,
             #[cfg(test)]
@@ -78,6 +176,56 @@ impl AppState {
             id,
             work,
         })
+    }
+    fn set_lectura_status(
+        &self,
+        status: &crate::engine::lectura::LecturaStatus,
+    ) -> Result<(), Error> {
+        let mut lectura = self
+            .lectura
+            .lock()
+            .map_err(|_| Error::new("PRONUNCIATION_STATE", "Lectura state unavailable"))?;
+        lectura.validated_versions = status.validated_versions.iter().cloned().collect();
+        if lectura.preference != "auto" && !lectura.validated_versions.contains(&lectura.preference)
+        {
+            lectura.preference = "auto".into();
+        }
+        lectura.available = status.state == "available";
+        lectura.max_characters = status.max_characters_per_request;
+        Ok(())
+    }
+    #[cfg(not(test))]
+    fn lectura_client_config(&self, version: &str) -> (bool, Option<u64>) {
+        self.lectura
+            .lock()
+            .map(|lectura| {
+                let max_characters = lectura.max_characters;
+                let validated = lectura.available
+                    && lectura.validated_versions.contains(version)
+                    && (lectura.preference == "auto" || lectura.preference == version)
+                    && max_characters.is_some();
+                (validated, max_characters)
+            })
+            .unwrap_or((false, None))
+    }
+    fn set_lectura_preference(&self, preference: &str) -> Result<(), Error> {
+        let mut lectura = self
+            .lectura
+            .lock()
+            .map_err(|_| Error::new("PRONUNCIATION_STATE", "Lectura state unavailable"))?;
+        if preference != "auto" && !lectura.validated_versions.contains(preference) {
+            return Err(Error::new(
+                "LECTURA_VERSION_UNVALIDATED",
+                "Only Automatic and validated Lectura versions are available",
+            ));
+        }
+        lectura.preference = preference.into();
+        Ok(())
+    }
+    fn note_usage_persistence(&self, saved: bool) {
+        if !saved {
+            self.usage_persistence_failed.store(true, Ordering::Relaxed);
+        }
     }
     pub fn cancel_running(&self) -> Result<(), Error> {
         for token in self
@@ -105,8 +253,18 @@ impl AppState {
     fn publish_plan(
         &self,
         signature: String,
+        snapshot: Snapshot,
+        digest: String,
+    ) -> Result<Arc<Snapshot>, Error> {
+        self.publish_plan_replacing(signature, snapshot, digest, None, None)
+    }
+    fn publish_plan_replacing(
+        &self,
+        signature: String,
         mut snapshot: Snapshot,
         digest: String,
+        replace_id: Option<&str>,
+        source_path: Option<&Path>,
     ) -> Result<Arc<Snapshot>, Error> {
         snapshot.expected_projection_sha256 = Some(digest);
         let retained = super::OBSERVED_OUTCOME.with(|s| s.take());
@@ -119,21 +277,67 @@ impl AppState {
             outcome_identity,
         ))?);
         snapshot.analysis_outcome = retained.map(|r| r.value);
+        #[cfg(test)]
+        if let Some(gate) = &self.test_before_publish {
+            gate.wait();
+        }
         let mut plans = self
             .plans
             .lock()
             .map_err(|_| Error::new("PRONUNCIATION_STATE", "Snapshot state unavailable"))?;
-        if let Some(existing) = plans.get(&snapshot.id) {
-            return Ok(existing.snapshot.clone());
+        // Recheck after acquiring the publication lock: cancellation may land
+        // while a replacement waits for another plan operation.
+        snapshot.work.check()?;
+        if let Some(replace_id) = replace_id {
+            let previous = plans.get(replace_id).ok_or_else(|| {
+                Error::new(
+                    "PRONUNCIATION_SNAPSHOT_STALE",
+                    "The prior analysis snapshot is no longer available; analyse again",
+                )
+            })?;
+            if previous.signature != signature
+                || previous.snapshot.source_sha256 != snapshot.source_sha256
+                || previous.snapshot.corrections.identity() != snapshot.corrections.identity()
+            {
+                return Err(Error::new(
+                    "PRONUNCIATION_SNAPSHOT_STALE",
+                    "Source, options or confirmed memory changed; analyse again",
+                ));
+            }
+            let source_path = source_path.ok_or_else(|| {
+                Error::new("PRONUNCIATION_STATE", "Replacement source path unavailable")
+            })?;
+            let source_sha256 = hash(&read_bounded(source_path, crate::MAX_INPUT_BYTES)?);
+            let current_corrections = Memory::open(&self.root)?.trusted_snapshot()?;
+            if source_sha256 != snapshot.source_sha256
+                || current_corrections.identity() != snapshot.corrections.identity()
+            {
+                return Err(Error::new(
+                    "PRONUNCIATION_SNAPSHOT_STALE",
+                    "Source or confirmed memory changed during analysis; retry again",
+                ));
+            }
         }
-        if plans.len() >= 128 {
+        if let Some(existing) = plans.get(&snapshot.id) {
+            let existing = existing.snapshot.clone();
+            if replace_id.is_some_and(|id| id != snapshot.id) {
+                plans.remove(replace_id.unwrap());
+            }
+            return Ok(existing);
+        }
+        let remaining_count = plans
+            .len()
+            .saturating_sub(if replace_id.is_some() { 1 } else { 0 });
+        if remaining_count >= 128 {
             return Err(Error::new(
                 "PRONUNCIATION_SNAPSHOT_LIMIT",
                 "Release unused analyses before publishing another preview",
             ));
         }
         let retained_bytes = plans
-            .values()
+            .iter()
+            .filter(|(id, _)| replace_id != Some(id.as_str()))
+            .map(|(_, plan)| plan)
             .try_fold(snapshot.retained_bytes, |bytes, plan| {
                 bytes.checked_add(plan.snapshot.retained_bytes)
             });
@@ -143,7 +347,11 @@ impl AppState {
                 "Retained analysis byte budget exceeded; release unused analyses",
             ));
         }
+        snapshot.work.check()?;
         let snapshot = Arc::new(snapshot);
+        if let Some(replace_id) = replace_id {
+            plans.remove(replace_id);
+        }
         plans.insert(
             snapshot.id.clone(),
             Plan {
@@ -262,6 +470,40 @@ pub async fn pronunciation_convert_files(
     .map_err(CommandErrorDto::from)
 }
 
+#[tauri::command]
+#[allow(clippy::too_many_arguments)]
+pub async fn pronunciation_retry_analysis(
+    state: State<'_, Arc<AppState>>,
+    path: String,
+    language: Option<String>,
+    overrides: Option<HashMap<String, bool>>,
+    export_target: Option<ExportTarget>,
+    pronunciation_profile: Option<PronunciationProfile>,
+    snapshot_id: String,
+) -> Result<FileResult, CommandErrorDto> {
+    let state = state.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let prior = HashMap::from([(path.clone(), snapshot_id)]);
+        let overrides = overrides.map(|values| HashMap::from([(path.clone(), values)]));
+        convert_batch_mode(
+            state,
+            vec![path],
+            false,
+            None,
+            language,
+            overrides,
+            export_target,
+            pronunciation_profile,
+            Some(prior),
+            true,
+        )
+        .map(|mut results| results.remove(0))
+    })
+    .await
+    .map_err(|e| CommandErrorDto::new("PRONUNCIATION_WORKER", e.to_string()))?
+    .map_err(CommandErrorDto::from)
+}
+
 fn file_error(path: &str, error: Error) -> FileResult {
     FileResult {
         pronunciation_snapshot_id: None,
@@ -288,12 +530,26 @@ fn file_error(path: &str, error: Error) -> FileResult {
     }
 }
 
-fn liaison_enabled(write: bool, target: ExportTarget, profile: PronunciationProfile) -> bool {
+fn lookup_failure_warning(result: &FileResult) -> Option<&crate::engine::convert::Diagnostic> {
+    result
+        .warnings
+        .iter()
+        .chain(result.parts.iter().flat_map(|part| &part.warnings))
+        .chain(result.tracks.iter().flat_map(|track| &track.warnings))
+        .find(|warning| {
+            warning.code == crate::engine::lectura::LOOKUP_FAILED
+                || warning.code == crate::engine::lectura::ENGLISH_LOOKUP_FAILED
+        })
+}
+
+fn lectura_enabled(write: bool, target: ExportTarget, profile: PronunciationProfile) -> bool {
     !write
         && target == ExportTarget::Ustx
         && matches!(
             profile,
-            PronunciationProfile::FrenchMillefeuille | PronunciationProfile::Automatic
+            PronunciationProfile::FrenchMillefeuille
+                | PronunciationProfile::EnglishArpabet
+                | PronunciationProfile::Automatic
         )
 }
 #[allow(clippy::too_many_arguments)]
@@ -308,6 +564,33 @@ fn convert_batch(
     pronunciation_profile: Option<PronunciationProfile>,
     snapshot_ids: Option<HashMap<String, String>>,
 ) -> Result<Vec<FileResult>, Error> {
+    convert_batch_mode(
+        state,
+        paths,
+        write,
+        out_dir,
+        language,
+        overrides,
+        export_target,
+        pronunciation_profile,
+        snapshot_ids,
+        false,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn convert_batch_mode(
+    state: Arc<AppState>,
+    paths: Vec<String>,
+    write: bool,
+    out_dir: Option<String>,
+    language: Option<String>,
+    overrides: Option<HashMap<String, HashMap<String, bool>>>,
+    export_target: Option<ExportTarget>,
+    pronunciation_profile: Option<PronunciationProfile>,
+    snapshot_ids: Option<HashMap<String, String>>,
+    retry: bool,
+) -> Result<Vec<FileResult>, Error> {
     if paths.len() > 128 {
         return Err(Error::new(
             "PRONUNCIATION_FILE_LIMIT",
@@ -317,31 +600,62 @@ fn convert_batch(
     let operation = state.operation()?;
     let corrections = Memory::open(&state.root)?.trusted_snapshot()?;
     let mut results = Vec::new();
-    let use_liaison = liaison_enabled(
+    let usage_observer = Arc::new(UsageAccumulator::default());
+    let use_lectura = lectura_enabled(
         write,
         export_target.unwrap_or_default(),
         pronunciation_profile.unwrap_or_default(),
     );
     #[cfg(not(test))]
-    let lectura = use_liaison.then(crate::engine::lectura::Client::production);
-    #[cfg(not(test))]
+    let mut lectura = use_lectura.then(|| {
+        let (validated, max_characters) = state.lectura_client_config("v1");
+        crate::engine::lectura::Client::production(validated, max_characters)
+    });
+    #[cfg(test)]
+    let mut lectura = state
+        .test_lire_origin
+        .as_deref()
+        .filter(|_| use_lectura)
+        .map(crate::engine::lectura::Client::loopback);
+    if let Some(client) = lectura.as_mut() {
+        client.set_usage_observer(usage_observer.clone());
+    }
     let predictor = lectura
         .as_ref()
         .map(|c| c as &dyn crate::engine::lectura::LiaisonPredictor);
     #[cfg(test)]
-    let predictor = use_liaison
-        .then_some(state.test_liaison.as_deref())
-        .flatten();
+    let predictor = predictor.or(state.test_liaison.as_deref().filter(|_| use_lectura));
     let budgeted = predictor
         .map(|p| crate::engine::lectura::BudgetedPredictor::new(p, Duration::from_secs(8)));
     let predictor = budgeted
         .as_ref()
         .map(|p| p as &dyn crate::engine::lectura::LiaisonPredictor);
     for path in paths {
+        if retry {
+            usage_observer.record(UsageDelta {
+                retries: 1,
+                ..UsageDelta::default()
+            });
+        }
         let ov = overrides.as_ref().and_then(|m| m.get(&path)).cloned();
         let signature =
             AppState::signature(&path, &language, &ov, export_target, pronunciation_profile)?;
         let attempt = (|| -> Result<FileResult, Error> {
+            let replacement = if retry {
+                Some(
+                    state.export_plan(
+                        snapshot_ids
+                            .as_ref()
+                            .and_then(|ids| ids.get(&path))
+                            .map(String::as_str),
+                        &path,
+                        &signature,
+                        operation.work.clone(),
+                    )?,
+                )
+            } else {
+                None
+            };
             let snapshot = if write {
                 state.export_plan(
                     snapshot_ids
@@ -376,25 +690,91 @@ fn convert_batch(
                     pronunciation_profile.unwrap_or_default(),
                     predictor,
                 );
+                if retry && result.ok {
+                    if let Some((code, message)) = lookup_failure_warning(&result)
+                        .map(|warning| (warning.code.clone(), warning.message.clone()))
+                    {
+                        result.ok = false;
+                        result.msg = Some(message.clone());
+                        result.error = Some(CommandErrorDto::new(code, message));
+                        result.pronunciation_snapshot_id = snapshot_ids
+                            .as_ref()
+                            .and_then(|ids| ids.get(&path))
+                            .cloned();
+                        return Ok::<_, Error>(result);
+                    }
+                }
                 if !write && result.ok {
+                    let active = super::current_snapshot().ok_or_else(|| {
+                        Error::new(
+                            "PRONUNCIATION_PROJECTION_INVALID",
+                            "Analysis snapshot was released before publication",
+                        )
+                    })?;
+                    active.work.check()?;
+                    if hash(&read_bounded(Path::new(&path), crate::MAX_INPUT_BYTES)?)
+                        != active.source_sha256
+                        || Memory::open(&state.root)?.trusted_snapshot()?.identity()
+                            != active.corrections.identity()
+                    {
+                        return Err(Error::new(
+                            "PRONUNCIATION_SNAPSHOT_STALE",
+                            "Source or confirmed memory changed during analysis; retry again",
+                        ));
+                    }
                     let (_, _, digest) = super::observed_projection().ok_or_else(|| {
                         Error::new(
                             "PRONUNCIATION_PROJECTION_INVALID",
                             "Analysis did not produce a complete projection",
                         )
                     })?;
-                    let draft = (*super::current_snapshot().unwrap()).clone();
-                    let published = state.publish_plan(signature.clone(), draft, digest)?;
+                    let draft = (*active).clone();
+                    let published = if let Some(previous) = &replacement {
+                        state.publish_plan_replacing(
+                            signature.clone(),
+                            draft,
+                            digest,
+                            Some(previous.id.as_str()),
+                            Some(Path::new(&path)),
+                        )?
+                    } else {
+                        state.publish_plan(signature.clone(), draft, digest)?
+                    };
                     result.pronunciation_snapshot_id = Some(published.id.clone());
                 } else if !result.ok {
-                    result.pronunciation_snapshot_id = None;
+                    result.pronunciation_snapshot_id = if retry {
+                        snapshot_ids
+                            .as_ref()
+                            .and_then(|ids| ids.get(&path))
+                            .cloned()
+                    } else {
+                        None
+                    };
                 }
                 Ok::<_, Error>(result)
             })?;
             Ok(result)
         })();
-        results.push(attempt.unwrap_or_else(|error| file_error(&path, error)));
+        let result = attempt.unwrap_or_else(|error| file_error(&path, error));
+        if write {
+            if result.ok {
+                usage_observer.record(UsageDelta {
+                    exports: 1,
+                    ..UsageDelta::default()
+                });
+            }
+        } else {
+            usage_observer.record(UsageDelta {
+                sources_analyzed: 1,
+                ..UsageDelta::default()
+            });
+        }
+        results.push(result);
     }
+    // Usage persistence is auxiliary. A full/busy local database must not turn
+    // a published output or new sealed snapshot into a reported failure.
+    let usage_saved = usage_observer.persist(&state.root);
+    state.note_usage_persistence(usage_saved);
     Ok::<_, Error>(results)
 }
 #[tauri::command]
@@ -459,7 +839,7 @@ fn export_vocals(
         &signature,
         operation.work.clone(),
     )?;
-    with_snapshot(snapshot, || {
+    let output = with_snapshot(snapshot, || {
         crate::export_svp(
             path,
             target,
@@ -468,7 +848,17 @@ fn export_vocals(
             export_target,
             pronunciation_profile,
         )
-    })
+    })?;
+    let usage_saved = Memory::open(&state.root)
+        .and_then(|memory| {
+            memory.record_usage(UsageDelta {
+                exports: 1,
+                ..UsageDelta::default()
+            })
+        })
+        .is_ok();
+    state.note_usage_persistence(usage_saved);
+    Ok(output)
 }
 
 #[tauri::command]
@@ -543,7 +933,7 @@ fn export_bundle_service(
         &signature,
         operation.work.clone(),
     )?;
-    with_snapshot(snapshot, || {
+    let result = with_snapshot(snapshot, || {
         crate::export_bundle_blocking(
             path,
             target,
@@ -558,7 +948,17 @@ fn export_bundle_service(
             #[cfg(test)]
             test_renderer,
         )
-    })
+    })?;
+    let usage_saved = Memory::open(&state.root)
+        .and_then(|memory| {
+            memory.record_usage(UsageDelta {
+                exports: 1,
+                ..UsageDelta::default()
+            })
+        })
+        .is_ok();
+    state.note_usage_persistence(usage_saved);
+    Ok(result)
 }
 
 #[tauri::command]
@@ -576,6 +976,101 @@ pub async fn pronunciation_memory(
     })
     .await
 }
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LecturaServiceView {
+    pub lectura: crate::engine::lectura::LecturaStatus,
+    pub usage: Vec<DailyUsage>,
+    pub usage_available: bool,
+    pub usage_warning: Option<String>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PronunciationUsageView {
+    pub usage: Vec<DailyUsage>,
+    pub usage_available: bool,
+    pub usage_warning: Option<String>,
+}
+
+#[tauri::command]
+pub async fn pronunciation_usage_history(
+    state: State<'_, Arc<AppState>>,
+) -> Result<PronunciationUsageView, CommandErrorDto> {
+    let state = state.inner().clone();
+    worker(move || {
+        let persistence_failed = state.usage_persistence_failed.load(Ordering::Relaxed);
+        match Memory::open(&state.root).and_then(|memory| memory.usage_history()) {
+            Ok(usage) => Ok(PronunciationUsageView {
+                usage,
+                usage_available: !persistence_failed,
+                usage_warning: persistence_failed.then(|| USAGE_PERSISTENCE_WARNING.into()),
+            }),
+            Err(_) => Ok(PronunciationUsageView {
+                usage: Vec::new(),
+                usage_available: false,
+                usage_warning: Some(
+                    "Local usage history is unavailable; analysis and exports remain available."
+                        .into(),
+                ),
+            }),
+        }
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn pronunciation_lectura_status(
+    state: State<'_, Arc<AppState>>,
+) -> Result<LecturaServiceView, CommandErrorDto> {
+    let state = state.inner().clone();
+    worker(move || {
+        let usage_observer = Arc::new(UsageAccumulator::default());
+        let mut client = crate::engine::lectura::Client::status_probe();
+        client.set_usage_observer(usage_observer.clone());
+        let status = client.status().unwrap_or_else(|failure| {
+            crate::engine::lectura::LecturaStatus::unavailable(failure.message())
+        });
+        let usage_saved = usage_observer.persist(&state.root);
+        state.note_usage_persistence(usage_saved);
+        let mut usage_available =
+            usage_saved && !state.usage_persistence_failed.load(Ordering::Relaxed);
+        state.set_lectura_status(&status)?;
+        let usage = match Memory::open(&state.root).and_then(|memory| memory.usage_history()) {
+            Ok(history) => history,
+            Err(_) => {
+                usage_available = false;
+                Vec::new()
+            }
+        };
+        Ok(LecturaServiceView {
+            lectura: status,
+            usage,
+            usage_available,
+            usage_warning: (!usage_available).then(|| {
+                if state.usage_persistence_failed.load(Ordering::Relaxed) {
+                    USAGE_PERSISTENCE_WARNING.into()
+                } else {
+                    "Local usage history is unavailable; analysis and exports remain available."
+                        .into()
+                }
+            }),
+        })
+    })
+    .await
+}
+
+#[tauri::command]
+pub fn pronunciation_set_lectura_version(
+    state: State<'_, Arc<AppState>>,
+    version: String,
+) -> Result<(), CommandErrorDto> {
+    state
+        .set_lectura_preference(&version)
+        .map_err(CommandErrorDto::from)
+}
+
 async fn worker<T: Send + 'static>(
     action: impl FnOnce() -> Result<T, Error> + Send + 'static,
 ) -> Result<T, CommandErrorDto> {
@@ -702,6 +1197,153 @@ mod tests {
     use super::*;
     use tauri::Manager;
 
+    #[test]
+    fn usage_events_straddling_midnight_keep_their_own_utc_day() {
+        let usage = UsageAccumulator::default();
+        usage.record_on(
+            20_000,
+            UsageDelta {
+                sources_analyzed: 2,
+                ..UsageDelta::default()
+            },
+        );
+        usage.record_on(
+            20_001,
+            UsageDelta {
+                lire_requests: 1,
+                lire_characters: 9,
+                ..UsageDelta::default()
+            },
+        );
+        assert_eq!(
+            usage.snapshot(),
+            vec![
+                (
+                    20_000,
+                    UsageDelta {
+                        sources_analyzed: 2,
+                        ..UsageDelta::default()
+                    }
+                ),
+                (
+                    20_001,
+                    UsageDelta {
+                        lire_requests: 1,
+                        lire_characters: 9,
+                        ..UsageDelta::default()
+                    }
+                ),
+            ]
+        );
+    }
+
+    #[test]
+    fn lectura_batch_gate_includes_english_arpabet_only_for_nonwrite_ustx_analysis() {
+        for profile in [
+            PronunciationProfile::FrenchMillefeuille,
+            PronunciationProfile::EnglishArpabet,
+            PronunciationProfile::Automatic,
+        ] {
+            assert!(lectura_enabled(false, ExportTarget::Ustx, profile));
+            assert!(!lectura_enabled(true, ExportTarget::Ustx, profile));
+            assert!(!lectura_enabled(false, ExportTarget::Svp, profile));
+        }
+        for profile in [
+            PronunciationProfile::Default,
+            PronunciationProfile::SpanishDiffSinger,
+            PronunciationProfile::PortugueseDiffSinger,
+        ] {
+            assert!(!lectura_enabled(false, ExportTarget::Ustx, profile));
+        }
+    }
+
+    #[test]
+    fn english_lookup_failure_is_retryable_ahead_of_mixed_phrase_limits() {
+        use crate::engine::convert::{Diagnostic, DiagnosticSeverity};
+
+        let result = FileResult {
+            pronunciation_snapshot_id: None,
+            path: "song.mscz".into(),
+            name: "song.mscz".into(),
+            ok: true,
+            error: None,
+            msg: None,
+            n_parts: 0,
+            n_voices: 0,
+            n_tracks: 0,
+            placed: 0,
+            parts: Vec::new(),
+            tracks: Vec::new(),
+            audio_status: crate::AudioStatusDto::NotRendered,
+            requires_voice_assignment: false,
+            bundle_ready: false,
+            warnings: vec![
+                Diagnostic {
+                    code: crate::engine::lectura::PHRASE_LIMIT.into(),
+                    severity: DiagnosticSeverity::Warning,
+                    message: "French phrase limit".into(),
+                    source_id: None,
+                },
+                Diagnostic {
+                    code: crate::engine::lectura::ENGLISH_PHRASE_LIMIT.into(),
+                    severity: DiagnosticSeverity::Warning,
+                    message: "English phrase limit".into(),
+                    source_id: None,
+                },
+                Diagnostic {
+                    code: crate::engine::lectura::ENGLISH_LOOKUP_FAILED.into(),
+                    severity: DiagnosticSeverity::Warning,
+                    message: "English lookup failed".into(),
+                    source_id: None,
+                },
+            ],
+            out: None,
+        };
+
+        assert_eq!(
+            lookup_failure_warning(&result).map(|warning| warning.code.as_str()),
+            Some(crate::engine::lectura::ENGLISH_LOOKUP_FAILED),
+            "an English service failure must stay retryable when mixed phrase limits are also present",
+        );
+    }
+
+    #[test]
+    fn submitted_loopback_lire_request_is_persisted_with_its_character_count() {
+        let (root, mut state, path, _) = french_state();
+        let xml = std::fs::read_to_string(&path)
+            .unwrap()
+            .replace("<text>tes</text>", "<text>on</text>")
+            .replace("<text>yeux</text>", "<text>entend</text>");
+        std::fs::write(&path, xml).unwrap();
+        let body = r#"{"resultat":[{"mots":[{"forme":"on","debut":0,"fin":2,"jonction":"espace"},{"forme":"entend","debut":3,"fin":9,"jonction":"espace"}]}]}"#;
+        let (origin, requests, worker) =
+            crate::engine::lectura::tests::response_sequence_server(vec![body.into()]);
+        Arc::get_mut(&mut state).unwrap().test_lire_origin = Some(origin);
+        let result = convert_batch(
+            state.clone(),
+            vec![path],
+            false,
+            None,
+            None,
+            None,
+            Some(ExportTarget::Ustx),
+            Some(PronunciationProfile::FrenchMillefeuille),
+            None,
+        )
+        .unwrap()
+        .remove(0);
+        assert!(result.ok, "{:?}", result.msg);
+        assert!(lookup_failure_warning(&result).is_none());
+        let request = requests.recv_timeout(Duration::from_secs(2)).unwrap();
+        assert!(request.starts_with("POST /v1/lire HTTP/1.1"));
+        assert!(request.contains("on entend"));
+        worker.join().unwrap();
+        let usage = Memory::open(&state.root).unwrap().usage_history().unwrap();
+        assert_eq!(usage.iter().map(|day| day.lire_requests).sum::<u64>(), 1);
+        assert_eq!(usage.iter().map(|day| day.lire_characters).sum::<u64>(), 9);
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
     fn state() -> (PathBuf, Arc<AppState>, String, String) {
         static COUNTER: AtomicU64 = AtomicU64::new(0);
         let root = std::env::temp_dir().join(format!(
@@ -752,6 +1394,148 @@ mod tests {
         result
     }
 
+    fn english_state() -> (PathBuf, Arc<AppState>, String, String) {
+        let (root, state, path, _) = state();
+        let xml = std::fs::read_to_string(&path)
+            .unwrap()
+            .replace("<text>hello</text>", "<text>the</text>")
+            .replace("</measure>", "<note><pitch><step>D</step><octave>4</octave></pitch><duration>480</duration><lyric><text>wind</text></lyric></note></measure>");
+        std::fs::write(&path, xml).unwrap();
+        let signature = AppState::signature(
+            &path,
+            &None,
+            &None,
+            Some(ExportTarget::Ustx),
+            Some(PronunciationProfile::EnglishArpabet),
+        )
+        .unwrap();
+        (root, state, path, signature)
+    }
+
+    #[test]
+    fn english_export_reuses_the_analyzed_dictionary_variant_without_a_second_lookup() {
+        for (tense, vowel) in [("Past", "en/eh"), ("Pres", "en/iy")] {
+            let (root, mut state, path, _) = english_state();
+            let xml = std::fs::read_to_string(&path)
+                .unwrap()
+                .replace(">the<", ">they<")
+                .replace(">wind<", ">read<");
+            std::fs::write(&path, xml).unwrap();
+            let body = serde_json::json!({"resultat": [{
+                "ortho": "they read",
+                "mots": [
+                    {"forme":"they", "debut":0, "fin":4, "jonction":"espace",
+                     "analyse":{"upos":"PRON","confiance":0.99}},
+                    {"forme":"read", "debut":5, "fin":9, "jonction":"espace",
+                     "analyse":{"upos":"VERB","confiance":0.95,"traits":{"Tense":tense}}}
+                ]
+            }]});
+            let (origin, requests, worker) =
+                crate::engine::lectura::tests::response_sequence_server(vec![body.to_string()]);
+            Arc::get_mut(&mut state).unwrap().test_lire_origin = Some(origin);
+            let run = |write, snapshots| {
+                let result = convert_batch(
+                    state.clone(),
+                    vec![path.clone()],
+                    write,
+                    None,
+                    None,
+                    None,
+                    Some(ExportTarget::Ustx),
+                    Some(PronunciationProfile::EnglishArpabet),
+                    snapshots,
+                )
+                .unwrap()
+                .remove(0);
+                assert!(result.ok, "{:?}", result.msg);
+                result
+            };
+            let id = run(false, None).pronunciation_snapshot_id.unwrap();
+            let exported = run(true, Some(HashMap::from([(path.clone(), id)])));
+            let bytes = std::fs::read_to_string(exported.out.unwrap()).unwrap();
+            assert!(
+                bytes.contains(&format!("read[en/r {vowel} en/d]")),
+                "{bytes}"
+            );
+            worker.join().unwrap();
+            assert_eq!(requests.iter().count(), 1);
+            let history = Memory::open(&state.root).unwrap().usage_history().unwrap();
+            assert_eq!(history.iter().map(|day| day.lire_requests).sum::<u64>(), 1);
+            std::fs::remove_dir_all(root).unwrap();
+        }
+    }
+
+    #[test]
+    fn english_retry_returns_english_failure_and_keeps_the_prior_snapshot() {
+        use crate::engine::lectura::{
+            EnglishEvidence, Failure, Label, LiaisonPredictor, ENGLISH_LOOKUP_FAILED,
+        };
+
+        struct Fails;
+        impl LiaisonPredictor for Fails {
+            fn predict(&self, _tokens: &[String]) -> Result<Vec<Label>, Failure> {
+                Err(Failure::Unavailable)
+            }
+
+            fn predict_english(&self, tokens: &[String]) -> Result<Vec<EnglishEvidence>, Failure> {
+                assert_eq!(tokens, ["the", "wind"]);
+                Err(Failure::Timeout)
+            }
+        }
+
+        let (root, mut state, path, _) = english_state();
+        Arc::get_mut(&mut state).unwrap().test_liaison = Some(Arc::new(Fails));
+        let analysis = convert_batch(
+            state.clone(),
+            vec![path.clone()],
+            false,
+            None,
+            None,
+            None,
+            Some(ExportTarget::Ustx),
+            Some(PronunciationProfile::EnglishArpabet),
+            None,
+        )
+        .unwrap()
+        .remove(0);
+        assert!(analysis.ok, "{:?}", analysis.msg);
+        assert_eq!(
+            lookup_failure_warning(&analysis).map(|warning| warning.code.as_str()),
+            Some(ENGLISH_LOOKUP_FAILED)
+        );
+        let old_id = analysis.pronunciation_snapshot_id.clone().unwrap();
+        let old_snapshot = state.plans.lock().unwrap()[&old_id].snapshot.clone();
+
+        let retry = convert_batch_mode(
+            state.clone(),
+            vec![path.clone()],
+            false,
+            None,
+            None,
+            None,
+            Some(ExportTarget::Ustx),
+            Some(PronunciationProfile::EnglishArpabet),
+            Some(HashMap::from([(path.clone(), old_id.clone())])),
+            true,
+        )
+        .unwrap()
+        .remove(0);
+
+        assert!(!retry.ok);
+        assert_eq!(
+            retry.error.as_ref().map(|error| error.code.as_str()),
+            Some(ENGLISH_LOOKUP_FAILED)
+        );
+        assert_eq!(
+            retry.pronunciation_snapshot_id.as_deref(),
+            Some(old_id.as_str())
+        );
+        let plans = state.plans.lock().unwrap();
+        assert!(plans.contains_key(&old_id));
+        assert!(Arc::ptr_eq(&old_snapshot, &plans[&old_id].snapshot));
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
     #[test]
     fn identical_native_bytes_keep_distinct_success_and_fallback_diagnostics_in_either_order() {
         use crate::engine::lectura::{Failure, Label, LiaisonPredictor, LOOKUP_FAILED};
@@ -800,6 +1584,322 @@ mod tests {
             assert!(super::super::OBSERVED_OUTCOME.with(|s| s.borrow().is_none()));
             std::fs::remove_dir_all(root).unwrap();
         }
+    }
+
+    #[test]
+    fn retry_replaces_only_the_affected_export_snapshot_and_keeps_old_outcome_sealed() {
+        use crate::engine::lectura::{Failure, Label, LiaisonPredictor, LOOKUP_FAILED};
+        struct Sequence(AtomicU64);
+        impl LiaisonPredictor for Sequence {
+            fn predict(&self, tokens: &[String]) -> Result<Vec<Label>, Failure> {
+                assert_eq!(tokens, ["tes", "yeux"]);
+                match self.0.fetch_add(1, Ordering::Relaxed) {
+                    0 => Ok(vec![Label::Lz, Label::None]),
+                    1 => Err(Failure::Timeout),
+                    _ => Ok(vec![Label::None; tokens.len()]),
+                }
+            }
+        }
+        let (root, mut state, path, _) = french_state();
+        let unaffected_path = root.join("unaffected.xml").to_string_lossy().to_string();
+        std::fs::copy(&path, &unaffected_path).unwrap();
+        let predictor = Arc::new(Sequence(AtomicU64::new(0)));
+        Arc::get_mut(&mut state).unwrap().test_liaison = Some(predictor.clone());
+        let analysed = convert_batch(
+            state.clone(),
+            vec![unaffected_path.clone(), path.clone()],
+            false,
+            None,
+            None,
+            None,
+            Some(ExportTarget::Ustx),
+            Some(PronunciationProfile::FrenchMillefeuille),
+            None,
+        )
+        .unwrap();
+        assert!(analysed.iter().all(|result| result.ok));
+        let unaffected_id = analysed[0].pronunciation_snapshot_id.clone().unwrap();
+        let old_id = analysed[1].pronunciation_snapshot_id.clone().unwrap();
+        let unaffected = state.plans.lock().unwrap()[&unaffected_id].snapshot.clone();
+        let old = state.plans.lock().unwrap()[&old_id].snapshot.clone();
+        assert!(!unaffected
+            .analysis_outcome
+            .as_ref()
+            .unwrap()
+            .tracks
+            .iter()
+            .flat_map(|track| &track.warnings)
+            .any(|warning| warning.code == LOOKUP_FAILED));
+        assert!(old
+            .analysis_outcome
+            .as_ref()
+            .unwrap()
+            .tracks
+            .iter()
+            .flat_map(|track| &track.warnings)
+            .any(|warning| warning.code == LOOKUP_FAILED));
+
+        let retried = convert_batch_mode(
+            state.clone(),
+            vec![path.clone()],
+            false,
+            None,
+            None,
+            None,
+            Some(ExportTarget::Ustx),
+            Some(PronunciationProfile::FrenchMillefeuille),
+            Some(HashMap::from([(path.clone(), old_id.clone())])),
+            true,
+        )
+        .unwrap()
+        .remove(0);
+        assert!(retried.ok, "{:?}", retried.msg);
+        let new_id = retried.pronunciation_snapshot_id.unwrap();
+        assert_ne!(new_id, old_id);
+        let plans = state.plans.lock().unwrap();
+        assert!(!plans.contains_key(&old_id));
+        assert!(plans.contains_key(&unaffected_id));
+        assert!(Arc::ptr_eq(&unaffected, &plans[&unaffected_id].snapshot));
+        assert!(old
+            .analysis_outcome
+            .as_ref()
+            .unwrap()
+            .tracks
+            .iter()
+            .flat_map(|track| &track.warnings)
+            .any(|warning| warning.code == LOOKUP_FAILED));
+        assert_eq!(predictor.0.load(Ordering::Relaxed), 3);
+        assert!(!plans[&new_id]
+            .snapshot
+            .analysis_outcome
+            .as_ref()
+            .unwrap()
+            .tracks
+            .iter()
+            .flat_map(|track| &track.warnings)
+            .any(|warning| warning.code == LOOKUP_FAILED));
+        drop(plans);
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn retry_that_still_has_lookup_failure_keeps_the_prior_snapshot() {
+        use crate::engine::lectura::{Failure, Label, LiaisonPredictor, LOOKUP_FAILED};
+        struct Fails;
+        impl LiaisonPredictor for Fails {
+            fn predict(&self, _tokens: &[String]) -> Result<Vec<Label>, Failure> {
+                Err(Failure::Timeout)
+            }
+        }
+        let (root, mut state, path, _) = french_state();
+        Arc::get_mut(&mut state).unwrap().test_liaison = Some(Arc::new(Fails));
+        let analysis = convert_batch(
+            state.clone(),
+            vec![path.clone()],
+            false,
+            None,
+            None,
+            None,
+            Some(ExportTarget::Ustx),
+            Some(PronunciationProfile::FrenchMillefeuille),
+            None,
+        )
+        .unwrap()
+        .remove(0);
+        assert!(analysis.ok);
+        let old_id = analysis.pronunciation_snapshot_id.unwrap();
+
+        let retry = convert_batch_mode(
+            state.clone(),
+            vec![path.clone()],
+            false,
+            None,
+            None,
+            None,
+            Some(ExportTarget::Ustx),
+            Some(PronunciationProfile::FrenchMillefeuille),
+            Some(HashMap::from([(path.clone(), old_id.clone())])),
+            true,
+        )
+        .unwrap()
+        .remove(0);
+        assert!(!retry.ok);
+        assert_eq!(
+            retry.error.as_ref().map(|error| error.code.as_str()),
+            Some(LOOKUP_FAILED)
+        );
+        assert!(retry.msg.as_deref().unwrap().contains("timed out"));
+        assert_eq!(
+            retry.pronunciation_snapshot_id.as_deref(),
+            Some(old_id.as_str())
+        );
+        assert!(state.plans.lock().unwrap().contains_key(&old_id));
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn retry_rejects_source_modified_by_a_successful_predictor_and_keeps_old_plan() {
+        use crate::engine::lectura::{Failure, Label, LiaisonPredictor};
+
+        struct ChangesSource(PathBuf);
+        impl LiaisonPredictor for ChangesSource {
+            fn predict(&self, tokens: &[String]) -> Result<Vec<Label>, Failure> {
+                assert_eq!(tokens, ["tes", "yeux"]);
+                std::fs::write(&self.0, b"changed while pronunciation was being analyzed").unwrap();
+                Ok(vec![Label::None; tokens.len()])
+            }
+        }
+
+        let (root, mut state, path, _) = french_state();
+        let analysis = convert_batch(
+            state.clone(),
+            vec![path.clone()],
+            false,
+            None,
+            None,
+            None,
+            Some(ExportTarget::Ustx),
+            Some(PronunciationProfile::FrenchMillefeuille),
+            None,
+        )
+        .unwrap()
+        .remove(0);
+        assert!(analysis.ok, "{:?}", analysis.msg);
+        let old_id = analysis.pronunciation_snapshot_id.unwrap();
+        let old_snapshot = state.plans.lock().unwrap()[&old_id].snapshot.clone();
+        Arc::get_mut(&mut state).unwrap().test_liaison =
+            Some(Arc::new(ChangesSource(PathBuf::from(&path))));
+
+        let retry = convert_batch_mode(
+            state.clone(),
+            vec![path.clone()],
+            false,
+            None,
+            None,
+            None,
+            Some(ExportTarget::Ustx),
+            Some(PronunciationProfile::FrenchMillefeuille),
+            Some(HashMap::from([(path, old_id.clone())])),
+            true,
+        )
+        .unwrap()
+        .remove(0);
+
+        assert!(!retry.ok);
+        assert_eq!(
+            retry.error.as_ref().map(|error| error.code.as_str()),
+            Some("PRONUNCIATION_SNAPSHOT_STALE")
+        );
+        let plans = state.plans.lock().unwrap();
+        assert!(plans.contains_key(&old_id));
+        assert!(Arc::ptr_eq(&old_snapshot, &plans[&old_id].snapshot));
+        drop(plans);
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn cancellation_in_the_publication_critical_section_preserves_the_old_plan() {
+        let (root, mut state, path, _) = state();
+        let analysis = convert_batch(
+            state.clone(),
+            vec![path.clone()],
+            false,
+            None,
+            None,
+            None,
+            Some(ExportTarget::Svp),
+            Some(PronunciationProfile::Automatic),
+            None,
+        )
+        .unwrap()
+        .remove(0);
+        let old_id = analysis.pronunciation_snapshot_id.unwrap();
+        let gate = Arc::new(std::sync::Barrier::new(2));
+        Arc::get_mut(&mut state).unwrap().test_before_publish = Some(gate.clone());
+        let plans = state.plans.lock().unwrap();
+        let plan = plans[&old_id].clone();
+        let replacement = (*plan.snapshot).clone();
+        let cancelled = replacement.work.cancelled.clone();
+        let worker_state = state.clone();
+        let prior = old_id.clone();
+        let worker = std::thread::spawn(move || {
+            worker_state
+                .publish_plan_replacing(
+                    plan.signature,
+                    replacement,
+                    "new-projection".into(),
+                    Some(&prior),
+                    Some(Path::new(&path)),
+                )
+                .err()
+        });
+        gate.wait();
+        cancelled.store(true, Ordering::Relaxed);
+        drop(plans);
+        let error = worker
+            .join()
+            .unwrap()
+            .expect("cancelled publication must fail");
+        assert_eq!(error.code, "PRONUNCIATION_CANCELLED");
+        assert!(Arc::ptr_eq(
+            &plan.snapshot,
+            &state.plans.lock().unwrap()[&old_id].snapshot
+        ));
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn usage_storage_failure_never_reports_a_published_analysis_or_export_as_failed() {
+        let (root, state, path, signature) = state();
+        Memory::open(&state.root).unwrap();
+        let database = state.root.join("pronunciation.sqlite3");
+        rusqlite::Connection::open(&database)
+            .unwrap()
+            .execute_batch(
+                "CREATE TRIGGER reject_usage BEFORE INSERT ON pronunciation_usage BEGIN SELECT RAISE(FAIL, 'usage unavailable'); END;",
+            )
+            .unwrap();
+
+        let analysis = convert_batch(
+            state.clone(),
+            vec![path.clone()],
+            false,
+            None,
+            None,
+            None,
+            Some(ExportTarget::Ustx),
+            Some(PronunciationProfile::Automatic),
+            None,
+        )
+        .unwrap()
+        .remove(0);
+        assert!(analysis.ok, "{:?}", analysis.msg);
+        assert!(state.usage_persistence_failed.load(Ordering::Relaxed));
+        let snapshot_id = analysis.pronunciation_snapshot_id.unwrap();
+        assert!(state.plans.lock().unwrap().contains_key(&snapshot_id));
+
+        let output = root.join("success.ustx").to_string_lossy().to_string();
+        assert!(export_vocals(
+            state.clone(),
+            path.clone(),
+            output.clone(),
+            None,
+            None,
+            Some(ExportTarget::Ustx),
+            Some(PronunciationProfile::Automatic),
+            Some(snapshot_id.clone()),
+        )
+        .is_ok());
+        assert!(Path::new(&output).is_file());
+        assert!(state
+            .export_plan(
+                Some(&snapshot_id),
+                &path,
+                &signature,
+                Work::new(Duration::from_secs(30)),
+            )
+            .is_ok());
+        std::fs::remove_dir_all(root).unwrap();
     }
 
     #[test]
@@ -970,8 +2070,13 @@ mod tests {
                     predictor.0.load(Ordering::Relaxed) - before,
                     u64::from(expected)
                 );
-                assert_eq!(liaison_enabled(false, target, profile), expected);
-                assert!(!liaison_enabled(true, target, profile));
+                assert_eq!(
+                    lectura_enabled(false, target, profile),
+                    expected
+                        || (target == ExportTarget::Ustx
+                            && profile == PronunciationProfile::EnglishArpabet)
+                );
+                assert!(!lectura_enabled(true, target, profile));
                 let directory = root.join(format!("{target:?}-{profile:?}"));
                 std::fs::create_dir(&directory).unwrap();
                 let after = predictor.0.load(Ordering::Relaxed);

@@ -36,16 +36,16 @@ language selector, and nothing about lyric text depends on it.
 
 All three conversion/export commands accept the optional `pronunciationProfile`.
 It defaults to `"automatic"`; the legacy input alias `"automaticFrenchEnglish"` is still accepted. Automatic means
-automatic French + English + Spanish + Portuguese routing. Unknown values fail
+automatic French + English + Spanish + Portuguese + German routing. Unknown values fail
 deserialization. The legacy `language` parameter remains ignored.
 `"frenchMillefeuille"`, `"englishArpabet"`, `"spanishDiffSinger"` and
 `"portugueseDiffSinger"` apply only when `exportTarget` is `"ustx"`.
-`"automatic"` is target-neutral analysis: the same four-language
+`"automatic"` is target-neutral analysis. The same five-language
 ownership is computed for USTX and SVP, while SVP retains its existing
 lyric/phoneme serialization and receives no OpenUtau-only pronunciation
 metadata.
 
-Settings exposes the choice as **Pronunciation**. Automatic FR+EN+ES+PT and
+Settings exposes the choice as **Pronunciation**. Automatic FR+EN+ES+PT+DE and
 Default are available for both targets; the explicit French, English, Spanish
 and Portuguese profiles are OpenUtau-only. Changing the choice reanalyzes all
 loaded files through the same
@@ -55,14 +55,16 @@ including `ok=false` results and unsupported-pronunciation warnings. A rejected
 command preserves the previous selection and diagnostics. Direct, batch and
 bundle exports pass the same selection to `convert_midi_with_profile`.
 
-The profile selects pronunciation policy, never a singer. Automatic FR+EN+ES+PT
-runs fully offline on bundled CPU data: it reconstructs complete source-owned
+The profile selects pronunciation policy. Automatic FR+EN+ES+PT+DE
+routes languages locally. It reconstructs complete source-owned
 words, combines the bundled four-language detector with local lexical evidence
 and phrase context, and smooths ambiguous short words and vocalises without a
 manual language-confirmation step. Classified French words use
 `OpenUtau.Core.DiffSinger.DiffSingerFrenchMillfeuillePhonemizer`; classified
 English words use `OpenUtau.Core.DiffSinger.DiffSingerEnglishPhonemizer` on
-OpenUtau 0.1.569+ word heads. Spanish and Portuguese use pinned MFA lexical
+OpenUtau 0.1.569+ word heads. German words select
+`OpenUtau.Core.DiffSinger.DiffSingerGermanPhonemizer` for native readings.
+Spanish and Portuguese use pinned MFA lexical
 pronunciation dictionaries and select `DiffSingerSpanishPhonemizer` or
 `DiffSingerPortuguesePhonemizer`. Verse writes an ES/PT phonetic hint only when
 the complete MFA reading maps exactly to the verified OpenUtau base DiffSinger
@@ -95,14 +97,27 @@ uses `DIFFSINGER_PRONUNCIATION_APPLIED`, `DIFFSINGER_PRONUNCIATION_UNKNOWN`,
 They retain source note IDs; bundle manifests preserve the same codes,
 messages and source IDs. Unsupported vocabulary is a warning, not an export
 refusal. Manual hints remain unchanged. For a recognized complete English source
-word with exactly one dictionary vowel per source syllable attack, its first
+word on touching notes with one dictionary vowel per source syllable attack, its first
 note carries the whole-word hint and later syllables use native `+`; real holds
-use `+~`. Original lyric evidence remains attached to every projected note.
+use `+~`. Automatic can assign separate hints to the attacks of a complete
+English word spanning a rest. Original lyric evidence remains attached to every projected note.
 Unknown fragments, orphan syllabic metadata, mismatches and ambiguous base
 homographs retain source text instead of inventing a reading or choosing a
 numbered variant by vowel count.
 
 ## Commands
+
+`pronunciation_lectura_status` takes no arguments and returns the checked
+service contract and seven UTC days of local usage. The frontend calls it on
+startup and explicit refresh. `pronunciation_usage_history` reads local totals
+without a network request. `pronunciation_set_lectura_version` accepts
+`auto` or a validated version. Unknown contracts stay unavailable.
+`pronunciation_retry_analysis` checks the affected file's previous snapshot,
+settings and correction revision before replacing its result. **Convert anyway**
+approves the saved analysis for that file. `FRENCH_LIAISON_LOOKUP_FAILED` and
+`ENGLISH_READING_LOOKUP_FAILED` offer retry. `FRENCH_LIAISON_PHRASE_LIMIT` and
+`ENGLISH_READING_PHRASE_LIMIT` mark local size limits and permit approval of
+the fallback. [Transfer and quota contract](formats-and-fidelity.md#lectura-reading-service)
 
 Only `pronunciation_convert_files`, `pronunciation_export_svp` and
 `pronunciation_export_bundle` expose conversion/project export over IPC. The

@@ -155,7 +155,7 @@ pub struct UstxNote {
     pub tone: u8,
     pub lyric: String,
     /// OpenUtau 0.1.569+ persists `UNote.PhonemizerOverride` as the YAML member
-    /// `phonemizer` (`OpenUtau.Core/Ustx/UNote.cs:24-25`). Automatic FR+EN+ES+PT writes
+    /// `phonemizer` (`OpenUtau.Core/Ustx/UNote.cs:24-25`). Automatic FR+EN+ES+PT+DE writes
     /// this only on word heads; continuation notes inherit their owner's choice.
     pub phonemizer: Option<String>,
     pub pitch: UstxPitch,
@@ -901,6 +901,9 @@ fn phonemizer_for_language(
         crate::engine::projection::PronunciationLanguage::Portuguese => {
             super::diffsinger::PORTUGUESE_PHONEMIZER
         }
+        crate::engine::projection::PronunciationLanguage::German => {
+            super::diffsinger::GERMAN_PHONEMIZER
+        }
     }
 }
 
@@ -913,6 +916,7 @@ fn phonemizer_name_for_language(
         PronunciationLanguage::English => super::diffsinger::ENGLISH_NAME,
         PronunciationLanguage::Spanish => super::diffsinger::SPANISH_NAME,
         PronunciationLanguage::Portuguese => super::diffsinger::PORTUGUESE_NAME,
+        PronunciationLanguage::German => super::diffsinger::GERMAN_NAME,
     }
 }
 

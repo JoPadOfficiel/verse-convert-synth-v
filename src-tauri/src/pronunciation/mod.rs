@@ -125,6 +125,7 @@ pub fn observe_projection(
             && matches!(
                 project.pronunciation_profile,
                 crate::engine::target::PronunciationProfile::FrenchMillefeuille
+                    | crate::engine::target::PronunciationProfile::EnglishArpabet
                     | crate::engine::target::PronunciationProfile::Automatic
             );
         // Stream into a bounded digest/counter before cloning. A conservative
@@ -248,6 +249,8 @@ pub enum Language {
     Spanish,
     #[serde(rename = "pt")]
     Portuguese,
+    #[serde(rename = "de")]
+    German,
 }
 impl Language {
     pub fn native_name(self) -> &'static str {
@@ -257,6 +260,7 @@ impl Language {
             Self::English => diffsinger::ENGLISH_NAME,
             Self::Spanish => diffsinger::SPANISH_NAME,
             Self::Portuguese => diffsinger::PORTUGUESE_NAME,
+            Self::German => diffsinger::GERMAN_NAME,
         }
     }
     pub fn projected(self) -> crate::engine::projection::PronunciationLanguage {
@@ -266,6 +270,7 @@ impl Language {
             Self::English => P::English,
             Self::Spanish => P::Spanish,
             Self::Portuguese => P::Portuguese,
+            Self::German => P::German,
         }
     }
     pub fn from_projected(value: crate::engine::projection::PronunciationLanguage) -> Self {
@@ -275,6 +280,7 @@ impl Language {
             P::English => Self::English,
             P::Spanish => Self::Spanish,
             P::Portuguese => Self::Portuguese,
+            P::German => Self::German,
         }
     }
     pub fn phonemizer(self) -> &'static str {
@@ -284,6 +290,7 @@ impl Language {
             Self::English => english::PHONEMIZER,
             Self::Spanish => diffsinger::SPANISH_PHONEMIZER,
             Self::Portuguese => diffsinger::PORTUGUESE_PHONEMIZER,
+            Self::German => diffsinger::GERMAN_PHONEMIZER,
         }
     }
 }
@@ -401,4 +408,41 @@ pub fn retain_reference(bytes: &[u8], export_label: Option<String>) -> Result<()
             .as_secs(),
     );
     memory::Memory::open(root)?.save_reference(&reference, bytes)
+}
+
+#[cfg(test)]
+mod german_language_contract_tests {
+    use super::{source_map, Language};
+    use crate::engine::{projection::PronunciationLanguage, target::diffsinger};
+
+    #[test]
+    fn german_correction_code_routes_to_native_consumer_without_owned_phones() {
+        assert_eq!(serde_json::to_string(&Language::German).unwrap(), "\"de\"");
+        assert_eq!(Language::German.projected(), PronunciationLanguage::German);
+        assert_eq!(
+            Language::from_projected(PronunciationLanguage::German),
+            Language::German
+        );
+        assert_eq!(
+            Language::German.native_name(),
+            "DiffSinger German Phonemizer"
+        );
+        assert_eq!(
+            Language::German.phonemizer(),
+            "OpenUtau.Core.DiffSinger.DiffSingerGermanPhonemizer"
+        );
+        assert!(diffsinger::confirmed_reading(PronunciationLanguage::German, "ich").is_none());
+
+        let native = source_map::NativeNote {
+            alias_overrides: Vec::new(),
+            position: 0,
+            duration: 480,
+            tone: 60,
+            lyric: "Ich".into(),
+            phonemizer: Some(Language::German.native_name().into()),
+        };
+        let reading = source_map::reading(&native, "").unwrap();
+        assert_eq!(reading.language, Some(Language::German));
+        assert_eq!(reading.phones, None);
+    }
 }

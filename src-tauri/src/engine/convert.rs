@@ -562,11 +562,86 @@ fn replayed_note_ids(notes: &[SourceNote]) -> BTreeSet<&str> {
 /// sing elsewhere in the same measure is a real alternative, and its silence on
 /// one note is the verses dividing a word into different syllables.
 fn lane_words_by_measure(notes: &[SourceNote]) -> BTreeSet<(u32, &str)> {
-    notes
+    let mut lanes: BTreeSet<_> = notes
         .iter()
         .filter_map(|note| Some((note.source.measure?, note)))
         .flat_map(|(measure, note)| word_lanes(note).map(move |lane| (measure, lane)))
-        .collect()
+        .collect();
+    // A shared refrain can move to another printed row at a pickup after
+    // a rest. Both sides of the break belong to every pass when the row
+    // change is confirmed by the surrounding bars and a bound word.
+    let shared: BTreeSet<_> = notes
+        .windows(4)
+        .filter_map(|window| {
+            let measure = shared_refrain_transition(window)?;
+            let only_one_lane = |bar| {
+                lanes
+                    .range((bar, "")..)
+                    .take_while(|(m, _)| *m == bar)
+                    .take(2)
+                    .count()
+                    == 1
+            };
+            (only_one_lane(measure - 1) && only_one_lane(measure + 1)).then_some(measure)
+        })
+        .collect();
+    lanes.retain(|(measure, _)| !shared.contains(measure));
+    lanes
+}
+
+fn shared_refrain_transition(window: &[SourceNote]) -> Option<u32> {
+    let [before, ending, pickup, tail] = window else {
+        return None;
+    };
+    let measure = ending.source.measure?;
+    if pickup.source.measure != Some(measure)
+        || before.source.measure?.checked_add(1)? != measure
+        || tail.source.measure? != measure.checked_add(1)?
+        || ending.onset.checked_add(ending.duration)? >= pickup.onset
+        || pickup.onset.checked_add(pickup.duration)? != tail.onset
+        || before.onset.checked_add(before.duration)? != ending.onset
+        || window.iter().any(|note| {
+            !note.projectable()
+                || note.source.occurrence != ending.source.occurrence
+                || note.source.part_id != ending.source.part_id
+                || note.source.staff_id != ending.source.staff_id
+                || note.source.voice != ending.source.voice
+                || note.source.continuity.as_ref().map(|c| c.playback_segment)
+                    != ending
+                        .source
+                        .continuity
+                        .as_ref()
+                        .map(|c| c.playback_segment)
+        })
+    {
+        return None;
+    }
+    fn single_row(note: &SourceNote) -> Option<&Lyric> {
+        let [lyric] = note.lyrics.as_slice() else {
+            return None;
+        };
+        (lyric.verse_from_score
+            && lyric.time_only.is_empty()
+            && lyric.extension.is_none()
+            && lyric.extend_ticks.is_none()
+            && matches!(&lyric.state, midi::LyricState::Text(text) if !text.trim().is_empty()))
+        .then_some(lyric)
+    }
+    let left = single_row(before)?;
+    let last = single_row(ending)?;
+    let head = single_row(pickup)?;
+    let right = single_row(tail)?;
+    (left.lane == last.lane
+        && left.verse == last.verse
+        && last.lane != head.lane
+        && head.lane == right.lane
+        && head.verse == right.verse
+        && !continues_to_next(left)
+        && !is_continuation_fragment(last)
+        && !continues_to_next(last)
+        && head.syllabic == Some(midi::Syllabic::Begin)
+        && right.syllabic == Some(midi::Syllabic::End))
+    .then_some(measure)
 }
 
 /// The lanes writing an actual word on this note. An empty or placeholder entry
@@ -621,6 +696,127 @@ fn pick_attached_lyric<'a>(
         eligible.find(|lyric| !blank_lyric(lyric)).or(Some(first))
     } else {
         Some(first)
+    }
+}
+
+fn is_continuation_fragment(lyric: &Lyric) -> bool {
+    match &lyric.state {
+        midi::LyricState::Continuation => true,
+        midi::LyricState::Text(text) => match lyric.syllabic {
+            Some(midi::Syllabic::Middle | midi::Syllabic::End) => true,
+            None => crate::engine::syllable::hyphen_markers(text).0,
+            _ => false,
+        },
+        _ => false,
+    }
+}
+
+#[derive(PartialEq, Eq)]
+struct LyricOwnerDomain {
+    part: Option<String>,
+    staff: Option<String>,
+    voice: Option<String>,
+    occurrence: u32,
+    playback_segment: Option<u32>,
+}
+
+struct ActiveLyricWord {
+    lane: String,
+    verse: u32,
+    next_onset: u32,
+}
+
+#[derive(Default)]
+struct ActiveLyricWordState {
+    active: Option<ActiveLyricWord>,
+    domain: Option<LyricOwnerDomain>,
+    skipped: BTreeSet<(String, u32)>,
+}
+
+fn continues_to_next(lyric: &Lyric) -> bool {
+    let midi::LyricState::Text(text) = &lyric.state else {
+        return false;
+    };
+    match lyric.syllabic {
+        Some(midi::Syllabic::Begin | midi::Syllabic::Middle) => true,
+        Some(midi::Syllabic::End | midi::Syllabic::Single) => false,
+        None => crate::engine::syllable::hyphen_markers(text).1,
+    }
+}
+
+impl ActiveLyricWordState {
+    fn enter_domain(&mut self, note: &SourceNote) {
+        let domain = LyricOwnerDomain {
+            part: note.source.part_id.clone(),
+            staff: note.source.staff_id.clone(),
+            voice: note.source.voice.clone(),
+            occurrence: note.source.occurrence,
+            playback_segment: note.source.continuity.as_ref().map(|c| c.playback_segment),
+        };
+        if self.domain.as_ref() != Some(&domain) {
+            self.active = None;
+            self.skipped.clear();
+            self.domain = Some(domain);
+        }
+    }
+
+    fn can_continue(&self, note: &SourceNote, lyric: &Lyric) -> bool {
+        self.active.as_ref().is_some_and(|active| {
+            active.lane == lyric.lane
+                && active.verse == lyric.verse
+                && (active.next_onset == note.onset
+                    || (active.next_onset < note.onset
+                        && matches!(
+                            lyric.syllabic,
+                            Some(midi::Syllabic::Middle | midi::Syllabic::End)
+                        )))
+        })
+    }
+
+    fn update(&mut self, note: &SourceNote, selected: Option<&Lyric>) {
+        // A shared passage can contain incomplete notation. Suppress a borrowed
+        // text fragment only when its own row actually lost the preceding head.
+        // Untexted notes neither close a written word nor become inferred holds.
+        for lyric in &note.lyrics {
+            let row = (lyric.lane.clone(), lyric.verse);
+            let selected_row = selected.is_some_and(|selected| {
+                selected.lane == lyric.lane && selected.verse == lyric.verse
+            });
+            let playback_excluded = !lyric.time_only.is_empty()
+                && !lyric.time_only.contains(&(note.source.occurrence + 1));
+            if playback_excluded {
+                // A hidden Begin/Middle still owns its later tail on this pass.
+                if matches!(lyric.state, midi::LyricState::Text(_))
+                    && continues_to_next(lyric)
+                    && !selected_row
+                {
+                    self.skipped.insert(row);
+                }
+                continue;
+            }
+            if matches!(lyric.state, midi::LyricState::Text(_)) {
+                if continues_to_next(lyric) && !selected_row {
+                    self.skipped.insert(row);
+                } else {
+                    self.skipped.remove(&row);
+                }
+            }
+        }
+        if self
+            .active
+            .as_ref()
+            .is_some_and(|active| self.skipped.contains(&(active.lane.clone(), active.verse)))
+        {
+            self.active = None;
+        }
+        let Some(lyric) = selected else { return };
+        let open = continues_to_next(lyric)
+            || (lyric.state == midi::LyricState::Continuation && self.can_continue(note, lyric));
+        self.active = open.then(|| ActiveLyricWord {
+            lane: lyric.lane.clone(),
+            verse: lyric.verse,
+            next_onset: note.onset.saturating_add(note.duration),
+        });
     }
 }
 
@@ -679,6 +875,7 @@ fn duplicate_lyric_diagnostics(
     diagnostics
 }
 
+#[cfg(test)]
 fn selected_attached_lyric<'a>(
     note: &'a SourceNote,
     lanes: &[String],
@@ -686,14 +883,34 @@ fn selected_attached_lyric<'a>(
     lane_words: &BTreeSet<(u32, &str)>,
     profile: PronunciationProfile,
 ) -> Option<&'a Lyric> {
+    selected_attached_lyric_with_state(
+        note,
+        lanes,
+        replayed,
+        lane_words,
+        profile,
+        &mut ActiveLyricWordState::default(),
+    )
+}
+
+fn selected_attached_lyric_with_state<'a>(
+    note: &'a SourceNote,
+    lanes: &[String],
+    replayed: &BTreeSet<&str>,
+    lane_words: &BTreeSet<(u32, &str)>,
+    profile: PronunciationProfile,
+    active_word: &mut ActiveLyricWordState,
+) -> Option<&'a Lyric> {
+    active_word.enter_domain(note);
     let pick = |lane: &String| pick_attached_lyric(note, lane, profile);
     let this_pass = usize::try_from(note.source.occurrence)
         .ok()
         .and_then(|pass| lanes.get(pass))
         .or_else(|| lanes.last())?;
-    if let Some(lyric) = pick(this_pass) {
-        return Some(lyric);
-    }
+    // A row's own selected lyric remains source-authoritative even when its
+    // partner lies beyond a Volta. The owner check below applies only when a
+    // different row is borrowed as common refrain text.
+    let direct = pick(this_pass);
     // This pass's verse says nothing here. Sing what the score does write only
     // when doing so cannot steal another pass's verse:
     //   - the playback order reaches this note once, so every stacked verse
@@ -711,10 +928,44 @@ fn selected_attached_lyric<'a>(
         .source
         .measure
         .is_some_and(|measure| !lane_words.contains(&(measure, this_pass.as_str())));
-    if lanes.len() > 1 && (!replayed.contains(note.source.id.as_str()) || verse_is_silent_here) {
-        return lanes.iter().find_map(pick);
-    }
-    None
+    let carried_word_tail = lanes.iter().find_map(|lane| {
+        pick(lane).filter(|lyric| {
+            is_continuation_fragment(lyric) && active_word.can_continue(note, lyric)
+        })
+    });
+    let selected = direct.or(carried_word_tail).or_else(|| {
+        if lanes.len() > 1 && (!replayed.contains(note.source.id.as_str()) || verse_is_silent_here)
+        {
+            // Unpaired written text in a common measure is still source
+            // material. An actual continuation always requires its owner.
+            return lanes.iter().find_map(|lane| {
+                pick(lane).filter(|lyric| {
+                    !is_continuation_fragment(lyric)
+                        || active_word.can_continue(note, lyric)
+                        || (matches!(&lyric.state, midi::LyricState::Text(text) if !text.trim().is_empty())
+                            && !active_word
+                                .skipped
+                                .contains(&(lyric.lane.clone(), lyric.verse)))
+                })
+            });
+        }
+        None
+    });
+    active_word.update(note, selected);
+    selected
+}
+
+type FrenchSourceKey = (String, u32, String);
+
+fn projected_french_source_key(note: &ProjectedNote) -> Option<FrenchSourceKey> {
+    let evidence = note.source_evidence.as_ref()?;
+    let origin = evidence.origin.as_ref()?;
+    let lyric = crate::engine::target::lexical::source(&note.lyric)?;
+    Some((
+        origin.track_id.clone(),
+        origin.note_on_order,
+        lyric.id.clone(),
+    ))
 }
 
 /// Recover pronunciation context lost when adapters separate chord members.
@@ -723,10 +974,11 @@ fn selected_attached_lyric<'a>(
 fn french_source_context(
     midi: &Midi,
     notes_by_track: &[Vec<SourceNote>],
-    allowed: Option<&BTreeSet<(String, u32, String)>>,
+    allowed: Option<&BTreeSet<FrenchSourceKey>>,
+    routed: Option<&BTreeSet<FrenchSourceKey>>,
     predictor: Option<&dyn crate::engine::lectura::LiaisonPredictor>,
     lookup_warnings: &mut Vec<Diagnostic>,
-) -> HashMap<(String, u32, String), String> {
+) -> HashMap<FrenchSourceKey, String> {
     type Domain = (String, String, String, u32, Option<u32>);
     type Entry<'a> = (usize, &'a SourceNote);
     let mut domains: BTreeMap<Domain, Vec<Entry<'_>>> = BTreeMap::new();
@@ -847,7 +1099,7 @@ fn french_source_context(
                 }
                 latest_end = latest_end.max(end);
             }
-            let readings: Vec<_> = crate::engine::target::french::contextual_readings(&notes)
+            let mut readings: Vec<_> = crate::engine::target::french::contextual_readings(&notes)
                 .into_iter()
                 .filter(|reading| {
                     !(reading.windows(2).any(|pair| {
@@ -866,24 +1118,104 @@ fn french_source_context(
                         < 2)
                 })
                 .collect();
+            let attested: BTreeSet<_> = if routed.is_some() || predictor.is_some() {
+                crate::engine::target::lexical::automatic_words(&notes)
+                    .into_iter()
+                    .collect()
+            } else {
+                BTreeSet::new()
+            };
+            if let Some(routed) = routed {
+                // In the local ownership pass, only reconsider an exact
+                // cross-member word followed by two complete French words.
+                // The chronology above already excludes overlapping attacks.
+                use crate::engine::target::{french, lexical};
+                let french_at = |i: usize| {
+                    let lyric = &notes[i].lyric;
+                    lexical::standalone_word(lyric)
+                        && lexical::candidate(lyric)
+                            .is_some_and(|key| french::contains_lexeme(&key))
+                        && lexical::source(lyric).is_some_and(|l| l.line_break.is_none())
+                        && groups[i].iter().all(|(track, note, selected, conflict)| {
+                            !conflict
+                                && selected.is_none_or(|l| {
+                                    routed.contains(&(
+                                        midi.tracks[*track].id.clone(),
+                                        note.source_order,
+                                        l.id.clone(),
+                                    ))
+                                })
+                        })
+                };
+                readings.retain(|reading| {
+                    let Some(&(last, _)) = reading.last() else {
+                        return false;
+                    };
+                    if reading.len() < 2 || last + 2 >= notes.len() {
+                        return false;
+                    }
+                    let indices: Vec<_> = reading.iter().map(|(i, _)| *i).collect();
+                    // A known layout with an incomplete tail can be recovered
+                    // locally. Two independently valid words (for / ce) cannot.
+                    let incomplete_tail = indices.iter().skip(1).any(|&i| {
+                        lexical::candidate(&notes[i].lyric).is_some_and(|part| {
+                            !french::contains_lexeme(&part)
+                                && !crate::engine::target::english::contains_lexeme(&part)
+                        })
+                    });
+                    (attested.contains(&indices) || incomplete_tail)
+                        && french::contains_lexeme(&lexical::joined_key(&notes, &indices))
+                        && (last + 1..=last + 2).all(|i| {
+                            crate::engine::syllable::touches(&notes[i - 1], &notes[i])
+                                && !lexical::ends_source_phrase(&notes[i - 1].lyric)
+                                && french_at(i)
+                        })
+                });
+            }
             if readings.is_empty() && predictor.is_none() {
                 continue;
             }
-            let readings = if let Some(predictor) = predictor {
+            if let Some(predictor) = predictor {
+                let authorized: Vec<_> = readings
+                    .iter()
+                    .filter(|group| {
+                        attested.contains(&group.iter().map(|(i, _)| *i).collect::<Vec<_>>())
+                    })
+                    .cloned()
+                    .collect();
+                // Only a boundary split across technical lanes needs a
+                // projected correction. Leave ordinary words to their lane's
+                // full local context, even when the network is unavailable.
+                let crosses_lane = |index: usize| {
+                    if index == 0 {
+                        return false;
+                    }
+                    let owners = |i: usize| {
+                        groups[i]
+                            .iter()
+                            .filter(|entry| entry.2.is_some())
+                            .map(|entry| entry.0)
+                            .collect::<BTreeSet<_>>()
+                    };
+                    let left = owners(index - 1);
+                    let right = owners(index);
+                    !left.is_empty() && !right.is_empty() && left.is_disjoint(&right)
+                };
+                let boundaries: BTreeSet<_> =
+                    (1..groups.len()).filter(|&i| crosses_lane(i)).collect();
                 let (hints, warnings) = crate::engine::target::french::contextual_projection(
                     &notes,
                     predictor,
-                    &readings,
+                    &authorized,
+                    &boundaries,
                     allowed.is_some(),
                 );
                 lookup_warnings.extend(warnings.into_iter().map(|mut warning| {
                     warning.source_id = None;
                     warning
                 }));
-                vec![hints]
-            } else {
-                readings
-            };
+                readings.push(hints);
+            }
             for reading in readings {
                 for (index, hint) in reading {
                     for &(track, note, lyric, _) in &groups[index] {
@@ -968,6 +1300,162 @@ mod candidate_preparation_review_tests {
             },
             lyrics,
         }
+    }
+
+    #[test]
+    fn an_active_borrowed_word_keeps_its_tail_when_the_pass_has_later_measure_text() {
+        let lyric = |id: &str, text: &str, lane: &str, syllabic| {
+            let mut lyric = Lyric::text(id, text.into());
+            lyric.lane = lane.into();
+            lyric.verse = lane.parse().unwrap();
+            lyric.syllabic = syllabic;
+            lyric
+        };
+        let mut head = source(
+            "borrowed-head",
+            1,
+            0,
+            vec![lyric("row-2-head", "bon", "2", Some(midi::Syllabic::Begin))],
+        );
+        head.source.measure = Some(36);
+        let mut tail = source(
+            "borrowed-tail",
+            2,
+            0,
+            vec![lyric("row-2-tail", "jour", "2", Some(midi::Syllabic::End))],
+        );
+        tail.source.measure = Some(37);
+        let mut later = source(
+            "selected-pass-later",
+            3,
+            0,
+            vec![lyric(
+                "row-1-later",
+                "ailleurs",
+                "1",
+                Some(midi::Syllabic::Single),
+            )],
+        );
+        later.source.measure = Some(37);
+
+        let lanes = vec!["1".into(), "2".into()];
+        let replayed = BTreeSet::new();
+        let lane_words = BTreeSet::from([(37, "1")]);
+        let mut active = ActiveLyricWordState::default();
+        assert_eq!(
+            selected_attached_lyric_with_state(
+                &head,
+                &lanes,
+                &replayed,
+                &lane_words,
+                PronunciationProfile::Automatic,
+                &mut active,
+            )
+            .unwrap()
+            .id,
+            "row-2-head"
+        );
+        assert_eq!(
+            selected_attached_lyric_with_state(
+                &tail,
+                &lanes,
+                &replayed,
+                &lane_words,
+                PronunciationProfile::Automatic,
+                &mut active,
+            )
+            .unwrap()
+            .id,
+            "row-2-tail"
+        );
+        assert_eq!(
+            selected_attached_lyric_with_state(
+                &later,
+                &lanes,
+                &replayed,
+                &lane_words,
+                PronunciationProfile::Automatic,
+                &mut active,
+            )
+            .unwrap()
+            .id,
+            "row-1-later"
+        );
+    }
+
+    #[test]
+    fn a_repeat_skips_a_tail_when_its_time_only_head_is_hidden_on_this_pass() {
+        let mut hidden_head = Lyric::text("row-1-head", "bon".into());
+        hidden_head.lane = "1".into();
+        hidden_head.verse = 1;
+        hidden_head.syllabic = Some(midi::Syllabic::Begin);
+        hidden_head.time_only = vec![1];
+        let mut head = source("hidden-head", 0, 1, vec![hidden_head]);
+        head.source.measure = Some(0);
+
+        let mut common_tail = Lyric::text("row-1-tail", "jour".into());
+        common_tail.lane = "1".into();
+        common_tail.verse = 1;
+        common_tail.syllabic = Some(midi::Syllabic::End);
+        let mut tail = source("common-tail", 1, 1, vec![common_tail]);
+        tail.source.measure = Some(1);
+
+        let lanes = vec!["1".into(), "2".into()];
+        let replayed = BTreeSet::from(["common-tail"]);
+        let lane_words = BTreeSet::from([(1, "1")]);
+        let mut first_pass_head = head.clone();
+        first_pass_head.source.occurrence = 0;
+        let mut first_pass_active = ActiveLyricWordState::default();
+        assert_eq!(
+            selected_attached_lyric_with_state(
+                &first_pass_head,
+                &lanes,
+                &replayed,
+                &lane_words,
+                PronunciationProfile::Automatic,
+                &mut first_pass_active,
+            )
+            .unwrap()
+            .id,
+            "row-1-head",
+            "the time-only head remains visible on its authored pass"
+        );
+
+        let mut active = ActiveLyricWordState::default();
+        assert!(selected_attached_lyric_with_state(
+            &head,
+            &lanes,
+            &replayed,
+            &lane_words,
+            PronunciationProfile::Automatic,
+            &mut active,
+        )
+        .is_none());
+        assert!(selected_attached_lyric_with_state(
+            &tail,
+            &lanes,
+            &replayed,
+            &lane_words,
+            PronunciationProfile::Automatic,
+            &mut active,
+        )
+        .is_none());
+
+        let mut unpaired_active = ActiveLyricWordState::default();
+        assert_eq!(
+            selected_attached_lyric_with_state(
+                &tail,
+                &lanes,
+                &replayed,
+                &lane_words,
+                PronunciationProfile::Automatic,
+                &mut unpaired_active,
+            )
+            .unwrap()
+            .id,
+            "row-1-tail",
+            "a genuinely shared unpaired ending remains eligible"
+        );
     }
 
     #[test]
@@ -1167,6 +1655,7 @@ impl<'a> CandidateTrackContext<'a> {
     ) -> Result<BTreeSet<usize>, String> {
         budget.charge(orders.len())?;
         let mut selected = BTreeSet::new();
+        let mut active_word = ActiveLyricWordState::default();
         for order in orders {
             if let Some(indices) = self.by_order.get(order) {
                 budget.charge(indices.len())?;
@@ -1207,12 +1696,13 @@ impl<'a> CandidateTrackContext<'a> {
                             .saturating_add(unpitched.instrument_id.as_ref().map_or(0, String::len))
                             .saturating_add(unpitched.display_step.as_ref().map_or(0, String::len));
                     }
-                    if let Some(lyric) = selected_attached_lyric(
+                    if let Some(lyric) = selected_attached_lyric_with_state(
                         note,
                         projection.lanes,
                         &self.lyrics.replayed,
                         &self.lyrics.lane_words,
                         projection.profile,
+                        &mut active_word,
                     ) {
                         bytes = bytes
                             .saturating_add(lyric.id.len().saturating_mul(2))
@@ -1270,6 +1760,7 @@ fn prepare_track_indices(
     let mut projected_notes = Vec::with_capacity(indices.len());
     let mut explicit_extension_end = None;
     let mut musicxml_extension_open = false;
+    let mut active_word = ActiveLyricWordState::default();
     for index in indices {
         let source_note = &notes[index];
         if !source_note.allows_vocal() {
@@ -1277,16 +1768,18 @@ fn prepare_track_indices(
             // or unresolved source note interleaved in the same source lane is
             // excluded from vocals, but it cannot erase a source-authored
             // extension carried by the surrounding vocal notes.
+            active_word.active = None;
             continue;
         }
         let mut lyric_source_id = None;
         let mut lyric_event_id = None;
-        let attached = selected_attached_lyric(
+        let attached = selected_attached_lyric_with_state(
             source_note,
             projection.lanes,
             &context.replayed,
             &context.lane_words,
             projection.profile,
+            &mut active_word,
         );
         let lyric = if let Some(attached) = attached {
             if let Some(ticks) = attached
@@ -1413,6 +1906,109 @@ fn prepare_track_indices(
     }
 }
 
+/// A forward jump can land on a different ending of a word already sung
+/// on a previous pass. Require the exact same written head and ending text.
+/// Evaluate only that pair locally, keeping each original playback identity.
+fn pronounce_repeated_endings(
+    notes: &mut [ProjectedNote],
+    note_ids: &[String],
+    profile: PronunciationProfile,
+    diagnostics: &mut Vec<Diagnostic>,
+) {
+    use crate::engine::projection::PronunciationLanguage;
+    use crate::engine::syllable::touches;
+
+    let mut ordinary = HashMap::new();
+    for index in 0..notes.len().saturating_sub(1) {
+        let pair = &notes[index..=index + 1];
+        let (ProjectedLyric::Source(begin), ProjectedLyric::Source(end)) =
+            (&pair[0].lyric, &pair[1].lyric)
+        else {
+            continue;
+        };
+        if begin.syllabic != Some(midi::Syllabic::Begin)
+            || end.syllabic != Some(midi::Syllabic::End)
+            || !touches(&pair[0], &pair[1])
+            || begin.lane != end.lane
+            || begin.verse != end.verse
+            || [begin, end].iter().any(|lyric| {
+                !lyric.verse_from_score
+                    || lyric.line_break.is_some()
+                    || lyric
+                        .raw
+                        .contains(['[', ']', '?', '+', ',', '.', '!', ';', ':', '…'])
+            })
+            || (profile == PronunciationProfile::Automatic
+                && pair
+                    .iter()
+                    .any(|note| note.pronunciation_language != Some(PronunciationLanguage::French)))
+        {
+            continue;
+        }
+        let [Some(left), Some(right)] =
+            [&pair[0], &pair[1]].map(|note| note.source_evidence.as_ref()?.origin.as_ref())
+        else {
+            continue;
+        };
+        let (a, b) = (&left.source, &right.source);
+        if left.lyric_conflict
+            || right.lyric_conflict
+            || left.track_id != right.track_id
+            || a.part_id.is_none()
+            || a.part_id != b.part_id
+            || a.staff_id.is_none()
+            || a.staff_id != b.staff_id
+            || a.voice.is_none()
+            || a.voice != b.voice
+        {
+            continue;
+        }
+        let (Some(first), Some(last), Some(from), Some(to)) =
+            (&a.continuity, &b.continuity, a.measure, b.measure)
+        else {
+            continue;
+        };
+        let key = (
+            left.track_id.clone(),
+            a.id.clone(),
+            begin.id.clone(),
+            begin.raw.clone(),
+            end.raw.clone(),
+        );
+        if first.playback_segment == last.playback_segment
+            && a.occurrence == b.occurrence
+            && from.checked_add(1) == Some(to)
+        {
+            ordinary.insert(key, a.occurrence);
+            continue;
+        }
+        if first.playback_segment >= last.playback_segment
+            || to <= from.saturating_add(1)
+            || ordinary
+                .get(&key)
+                .is_none_or(|prior| *prior >= a.occurrence)
+        {
+            continue;
+        }
+
+        let mut candidate = pair.to_vec();
+        let applied =
+            crate::engine::target::french::apply(&mut candidate, &note_ids[index..=index + 1]);
+        if matches!(
+            (&candidate[0].lyric, &candidate[1].lyric),
+            (
+                ProjectedLyric::Pronounced { .. },
+                ProjectedLyric::PronouncedSplit { .. }
+            )
+        ) {
+            for (note, pronounced) in notes[index..=index + 1].iter_mut().zip(candidate) {
+                note.lyric = pronounced.lyric;
+            }
+            diagnostics.extend(applied);
+        }
+    }
+}
+
 /// Linguistic transforms run only after the source continuity plan has moved
 /// complete notes to their proven predecessor's lane.
 fn finish_track(
@@ -1435,6 +2031,7 @@ fn finish_track(
             source.staff_id.clone(),
             source.voice.clone(),
             source.occurrence,
+            source.continuity.as_ref().map(|c| c.playback_segment),
         ));
         note_ids.push(evidence.note_id.clone());
     }
@@ -1444,6 +2041,7 @@ fn finish_track(
             PronunciationProfile::FrenchMillefeuille | PronunciationProfile::Automatic
         )
     {
+        pronounce_repeated_endings(projected_notes, &note_ids, profile, diagnostics);
         for (note, note_id) in projected_notes.iter_mut().zip(&note_ids) {
             if profile == PronunciationProfile::Automatic
                 && note.pronunciation_language
@@ -1486,7 +2084,9 @@ fn finish_track(
                     ));
                 }
                 PronunciationProfile::EnglishArpabet => {
-                    diagnostics.extend(crate::engine::target::english::apply(notes, ids));
+                    diagnostics.extend(crate::engine::target::english::apply_with_predictor(
+                        notes, ids, false, predictor,
+                    ));
                 }
                 PronunciationProfile::SpanishDiffSinger => {
                     diagnostics.extend(crate::engine::target::diffsinger::apply(
@@ -1529,10 +2129,25 @@ fn finish_track(
                                 )
                             }
                             crate::engine::projection::PronunciationLanguage::English => {
-                                crate::engine::target::english::apply_automatic(
+                                crate::engine::target::english::apply_with_predictor(
                                     language_notes,
                                     language_ids,
+                                    true,
+                                    predictor,
                                 )
+                            }
+                            crate::engine::projection::PronunciationLanguage::German => {
+                                for members in crate::engine::target::lexical::words(language_notes)
+                                {
+                                    if let (Some(&head), Some(&tail)) =
+                                        (members.first(), members.last())
+                                    {
+                                        crate::engine::syllable::join_words(
+                                            &mut language_notes[head..=tail],
+                                        );
+                                    }
+                                }
+                                Vec::new()
                             }
                             crate::engine::projection::PronunciationLanguage::Spanish
                             | crate::engine::projection::PronunciationLanguage::Portuguese => {
@@ -2580,6 +3195,43 @@ fn convert_midi_with_snapshot_and_predictor(
             .collect();
         let diagnostics =
             crate::engine::language::route_tracks_with_snapshot(&mut tracks, snapshot);
+        // A chord can put the first syllable on technical members and the
+        // next on the original lane. Qualify those words from selected source
+        // attacks only. Confirmed memory still has the last word below.
+        let mut selected = BTreeSet::new();
+        let mut routed = BTreeSet::new();
+        for note in tracks.iter().flat_map(|track| &track.notes) {
+            use crate::engine::projection::PronunciationLanguage::{English, French};
+            if !matches!(note.pronunciation_language, Some(English | French)) {
+                continue;
+            }
+            if let Some(key) = projected_french_source_key(note) {
+                if note.pronunciation_language == Some(French) {
+                    routed.insert(key.clone());
+                }
+                selected.insert(key);
+            }
+        }
+        if selected.len() > routed.len() && !routed.is_empty() {
+            let recovered = french_source_context(
+                midi,
+                &notes_by_track,
+                Some(&selected),
+                Some(&routed),
+                None,
+                &mut Vec::new(),
+            );
+            if !recovered.is_empty() {
+                for note in tracks.iter_mut().flat_map(|track| &mut track.notes) {
+                    if projected_french_source_key(note)
+                        .is_some_and(|key| recovered.contains_key(&key))
+                    {
+                        note.pronunciation_language =
+                            Some(crate::engine::projection::PronunciationLanguage::French);
+                    }
+                }
+            }
+        }
         pronunciation_words = tracks
             .iter()
             .flat_map(|track| crate::engine::language::complete_words(track))
@@ -2607,16 +3259,7 @@ fn convert_midi_with_snapshot_and_predictor(
                     note.pronunciation_language
                         == Some(crate::engine::projection::PronunciationLanguage::French)
                 })
-                .filter_map(|note| {
-                    let evidence = note.source_evidence.as_ref()?;
-                    let origin = evidence.origin.as_ref()?;
-                    let lyric = crate::engine::target::lexical::source(&note.lyric)?;
-                    Some((
-                        origin.track_id.clone(),
-                        origin.note_on_order,
-                        lyric.id.clone(),
-                    ))
-                })
+                .filter_map(projected_french_source_key)
                 .collect()
         } else {
             BTreeSet::new()
@@ -2630,6 +3273,7 @@ fn convert_midi_with_snapshot_and_predictor(
             midi,
             &notes_by_track,
             None,
+            None,
             contextual_predictor,
             &mut lookup_warnings,
         ),
@@ -2637,6 +3281,7 @@ fn convert_midi_with_snapshot_and_predictor(
             midi,
             &notes_by_track,
             Some(&automatic_french),
+            None,
             contextual_predictor,
             &mut lookup_warnings,
         ),
@@ -2644,7 +3289,19 @@ fn convert_midi_with_snapshot_and_predictor(
     };
     let mut left_out_by_track = vec![0usize; midi.tracks.len()];
     let mut voices_by_track = vec![0usize; midi.tracks.len()];
-    for (index, _, track) in pending_tracks {
+    let reading_snapshot = snapshot
+        .filter(|_| target == ExportTarget::Ustx && profile == PronunciationProfile::Automatic);
+    for (index, _, mut track) in pending_tracks {
+        if let Some(snapshot) = reading_snapshot {
+            report[index]
+                .warnings
+                .extend(crate::pronunciation::reading::apply(
+                    &mut track,
+                    snapshot,
+                    &pronunciation_words,
+                    true,
+                ));
+        }
         let mut track = finish_track(
             track,
             target,
@@ -2653,16 +3310,15 @@ fn convert_midi_with_snapshot_and_predictor(
             &mut report[index].warnings,
             predictor,
         );
-        if target == ExportTarget::Ustx && profile == PronunciationProfile::Automatic {
-            if let Some(snapshot) = snapshot {
-                report[index]
-                    .warnings
-                    .extend(crate::pronunciation::reading::apply(
-                        &mut track,
-                        snapshot,
-                        &pronunciation_words,
-                    ));
-            }
+        if let Some(snapshot) = reading_snapshot {
+            report[index]
+                .warnings
+                .extend(crate::pronunciation::reading::apply(
+                    &mut track,
+                    snapshot,
+                    &pronunciation_words,
+                    false,
+                ));
         }
         let (sung_track, left_out) = drop_untexted(track);
         left_out_by_track[index] += left_out;
@@ -3341,23 +3997,34 @@ fn projected_lyric_count(
 ) -> usize {
     let replayed = replayed_note_ids(notes);
     let lane_words = lane_words_by_measure(notes);
+    let mut active_word = ActiveLyricWordState::default();
     notes
         .iter()
         .enumerate()
         .filter(|(index, note)| {
-            if !note.projectable() {
+            if !note.allows_vocal() {
+                active_word.active = None;
                 return false;
             }
-            selected_attached_lyric(note, lanes, &replayed, &lane_words, profile)
-                .or_else(|| assignment.get(index).map(|timed| &timed.lyric))
-                .is_some_and(|lyric| {
-                    matches!(
-                        lyric.state,
-                        midi::LyricState::Text(_)
-                            | midi::LyricState::Continuation
-                            | midi::LyricState::SyllableSplit
-                    )
-                })
+            let selected = selected_attached_lyric_with_state(
+                note,
+                lanes,
+                &replayed,
+                &lane_words,
+                profile,
+                &mut active_word,
+            );
+            note.projectable()
+                && selected
+                    .or_else(|| assignment.get(index).map(|timed| &timed.lyric))
+                    .is_some_and(|lyric| {
+                        matches!(
+                            lyric.state,
+                            midi::LyricState::Text(_)
+                                | midi::LyricState::Continuation
+                                | midi::LyricState::SyllableSplit
+                        )
+                    })
         })
         .count()
 }
@@ -5356,6 +6023,158 @@ mod tests {
     }
 
     #[test]
+    fn a_replayed_word_tail_stays_with_its_head_verse_across_measures() {
+        let lyric = |id: &str, text: &str, verse_number: &str, syllabic| {
+            let mut lyric = verse(id, text, verse_number);
+            lyric.syllabic = syllabic;
+            lyric
+        };
+        let mut track = Track::new("voice", 0);
+        track.name = "Voice".into();
+        track.events = placed_note_events(
+            "voice",
+            vec![
+                PlacedNote::new(
+                    0,
+                    36,
+                    vec![
+                        lyric("m36-v1", "mère", "1", Some(midi::Syllabic::Single)),
+                        lyric("m36-v2", "Joy", "2", Some(midi::Syllabic::Begin)),
+                    ],
+                ),
+                PlacedNote::new(
+                    480,
+                    37,
+                    vec![lyric("m37-v2", "eux,", "2", Some(midi::Syllabic::End))],
+                ),
+                PlacedNote::new(
+                    960,
+                    36,
+                    vec![
+                        lyric("m36-v1", "mère", "1", Some(midi::Syllabic::Single)),
+                        lyric("m36-v2", "Joy", "2", Some(midi::Syllabic::Begin)),
+                    ],
+                )
+                .occurrence(1),
+                PlacedNote::new(
+                    1440,
+                    37,
+                    vec![lyric("m37-v2", "eux,", "2", Some(midi::Syllabic::End))],
+                )
+                .occurrence(1),
+                PlacedNote::new(
+                    1920,
+                    38,
+                    vec![lyric("m38-v1", "joyeux", "1", Some(midi::Syllabic::Single))],
+                )
+                .occurrence(1),
+            ],
+        );
+        track.events.sort_by_key(|event| (event.tick, event.order));
+        let midi = midi_with(vec![track]);
+        let outcome = convert_midi_with_profile(
+            &midi,
+            "english",
+            None,
+            ExportTarget::Svp,
+            PronunciationProfile::Automatic,
+        );
+        let project = svp(&outcome);
+        let notes = &project.tracks[0].main_group.notes;
+        assert_eq!(
+            notes.len(),
+            4,
+            "the first-pass `eux` tail stays source-only"
+        );
+        let lyrics: Vec<_> = notes.iter().map(|note| note.lyrics.as_str()).collect();
+        assert_eq!(lyrics[0], "mère");
+        assert_eq!(lyrics[1], "Joyeux,");
+        assert_eq!(lyrics[2], "+");
+        assert_eq!(lyrics[3], "joyeux");
+        assert_eq!(
+            outcome.svp.as_ref().unwrap().tracks[0].notes[1].pronunciation_language,
+            Some(crate::engine::projection::PronunciationLanguage::French)
+        );
+        assert_eq!(
+            notes.iter().map(|note| note.onset).collect::<Vec<_>>(),
+            [0, 960 * 1_470_000, 1440 * 1_470_000, 1920 * 1_470_000]
+        );
+    }
+
+    #[test]
+    fn a_common_refrain_borrows_a_head_and_keeps_its_row_owned_tail() {
+        let lyric = |id: &str, text: &str, verse_number: &str, syllabic| {
+            let mut lyric = verse(id, text, verse_number);
+            lyric.syllabic = syllabic;
+            lyric
+        };
+        let mut track = Track::new("voice", 0);
+        track.name = "Voice".into();
+        track.events = placed_note_events(
+            "voice",
+            vec![
+                PlacedNote::new(
+                    0,
+                    1,
+                    vec![
+                        verse("lane-1-intro", "one", "1"),
+                        verse("lane-2-intro", "un", "2"),
+                    ],
+                ),
+                PlacedNote::new(
+                    480,
+                    36,
+                    vec![lyric("m36-v2", "bon", "2", Some(midi::Syllabic::Begin))],
+                ),
+                PlacedNote::new(
+                    960,
+                    37,
+                    vec![lyric("m37-v2", "jour", "2", Some(midi::Syllabic::End))],
+                ),
+                PlacedNote::new(
+                    1440,
+                    36,
+                    vec![lyric("m36-v2", "bon", "2", Some(midi::Syllabic::Begin))],
+                )
+                .occurrence(1),
+                PlacedNote::new(
+                    1920,
+                    37,
+                    vec![lyric("m37-v2", "jour", "2", Some(midi::Syllabic::End))],
+                )
+                .occurrence(1),
+                PlacedNote::new(2400, 38, vec![verse("m38-v1", "joyeux", "1")]).occurrence(1),
+            ],
+        );
+        track.events.sort_by_key(|event| (event.tick, event.order));
+        let outcome = convert_midi_with_profile(
+            &midi_with(vec![track]),
+            "english",
+            None,
+            ExportTarget::Svp,
+            PronunciationProfile::Automatic,
+        );
+        let project = svp(&outcome);
+        let lyrics: Vec<_> = project.tracks[0]
+            .main_group
+            .notes
+            .iter()
+            .map(|note| note.lyrics.as_str())
+            .collect();
+        assert_eq!(lyrics, ["one", "bonjour", "+", "bonjour", "+", "joyeux"]);
+        assert_eq!(outcome.placed, 6);
+        let projected = &outcome.svp.as_ref().unwrap().tracks[0].notes;
+        assert_eq!(
+            projected[1].pronunciation_language,
+            Some(crate::engine::projection::PronunciationLanguage::French)
+        );
+        assert_eq!(
+            projected[2].pronunciation_language,
+            Some(crate::engine::projection::PronunciationLanguage::French)
+        );
+    }
+
+    #[test]
     fn rows_on_two_notes_of_one_chord_still_split_without_a_repeat() {
         // No note carries both rows, yet both sound at the same instant: the
         // rows are rivals for that moment, so they stay apart.
@@ -5477,6 +6296,46 @@ mod tests {
                 )
             })
             .collect()
+    }
+
+    #[test]
+    fn a_shared_refrain_can_change_rows_after_a_rest_before_the_barline() {
+        let score = r#"<museScore version="3.02"><Score>
+          <Division>480</Division>
+          <Part><trackName>Voice</trackName><Staff id="1"/></Part>
+          <Staff id="1">
+            <Measure><startRepeat/><voice>
+              <Chord><durationType>whole</durationType>
+                <Lyrics><text>one</text></Lyrics><Lyrics><no>1</no><text>two</text></Lyrics>
+                <Note><pitch>60</pitch></Note></Chord>
+            </voice></Measure>
+            <Measure><voice><Chord><durationType>whole</durationType>
+              <Lyrics><text>grand</text></Lyrics><Note><pitch>62</pitch></Note>
+            </Chord></voice></Measure>
+            <Measure><voice>
+              <Chord><durationType>half</durationType>
+                <Lyrics><text>mère</text></Lyrics><Note><pitch>64</pitch></Note></Chord>
+              <Rest><durationType>quarter</durationType></Rest>
+              <Chord><durationType>quarter</durationType>
+                <Lyrics><no>1</no><syllabic>begin</syllabic><text>Joy</text></Lyrics>
+                <Note><pitch>65</pitch></Note></Chord>
+            </voice></Measure>
+            <Measure><voice><Chord><durationType>whole</durationType>
+              <Lyrics><no>1</no><syllabic>end</syllabic><text>eux</text></Lyrics>
+              <Note><pitch>67</pitch></Note></Chord></voice><endRepeat>2</endRepeat></Measure>
+          </Staff></Score></museScore>"#;
+        assert_eq!(
+            sung_lyrics(score),
+            ["one", "grand", "mère", "Joyeux", "+", "two", "grand", "mère", "Joyeux", "+"]
+        );
+        let competing = score.replace(
+            "<Lyrics><text>grand</text></Lyrics>",
+            "<Lyrics><text>grand</text></Lyrics><Lyrics><no>1</no><text>autre</text></Lyrics>",
+        );
+        assert_eq!(
+            sung_lyrics(&competing),
+            ["one", "grand", "mère", "two", "autre", "Joyeux", "+"]
+        );
     }
 
     #[test]
@@ -6208,5 +7067,151 @@ mod tests {
             reinterpretations(&outcome).is_empty(),
             "Verse's own marker is not a source word"
         );
+    }
+}
+
+#[cfg(test)]
+mod source_word_bridge_tests {
+    use super::*;
+
+    fn projected_note(
+        id: &str,
+        text: &str,
+        syllabic: midi::Syllabic,
+        onset: u32,
+        duration: u32,
+        occurrence: u32,
+        playback_segment: u32,
+    ) -> ProjectedNote {
+        let mut lyric = Lyric::text(id, text.into());
+        lyric.lane = "1".into();
+        lyric.verse = 1;
+        lyric.verse_from_score = true;
+        lyric.syllabic = Some(syllabic);
+        let source = midi::NoteSource {
+            id: id.into(),
+            part_id: Some("part".into()),
+            staff_id: Some("staff".into()),
+            voice: Some("voice".into()),
+            chord_id: Some(id.into()),
+            instrument_role: midi::NoteInstrumentRole::Pitched,
+            occurrence,
+            continuity: Some(std::sync::Arc::new(midi::SourceContinuity {
+                evidence: midi::SourceEvidenceRef {
+                    source_format: midi::SourceFormat::MuseScore,
+                    source_version: Some(std::sync::Arc::from("3.02")),
+                    program_version: Some(std::sync::Arc::from("3.6.2")),
+                    source_id: id.into(),
+                    raw_xml: std::sync::Arc::from("<Note/>"),
+                },
+                chord_id: id.into(),
+                playback_segment,
+                extensions: Vec::new(),
+                incoming_tie: None,
+                issues: Vec::new(),
+            })),
+            ..Default::default()
+        };
+        ProjectedNote {
+            performance: None,
+            pronunciation_language: None,
+            onset_ticks: onset,
+            duration_ticks: duration,
+            pitch: 60,
+            lyric: ProjectedLyric::Source(Box::new(lyric.clone())),
+            source_evidence: Some(NoteEvidence {
+                note_id: id.into(),
+                note_on_event_id: format!("event:{id}:on"),
+                note_off_event_id: format!("event:{id}:off"),
+                lyric_id: Some(lyric.id.clone()),
+                lyric_event_id: None,
+                origin: Some(NoteOrigin {
+                    track_id: "track".into(),
+                    note_on_order: onset,
+                    note_off_order: onset + duration,
+                    source,
+                    lyric_conflict: false,
+                    continuation: None,
+                }),
+            }),
+        }
+    }
+
+    #[test]
+    fn alternate_ending_requires_a_previous_complete_word_in_the_same_voice() {
+        use midi::Syllabic::{Begin, End};
+        let mut original = vec![
+            projected_note("head", "d'hi", Begin, 0, 480, 0, 0),
+            projected_note("first", "er", End, 480, 480, 0, 0),
+            projected_note("head", "d'hi", Begin, 960, 480, 1, 1),
+            projected_note("second", "er", End, 1440, 480, 0, 2),
+        ];
+        for (note, measure) in original.iter_mut().zip([10, 11, 10, 12]) {
+            note.source_evidence
+                .as_mut()
+                .unwrap()
+                .origin
+                .as_mut()
+                .unwrap()
+                .source
+                .measure = Some(measure);
+        }
+        for case in [
+            "matching",
+            "no witness",
+            "gap",
+            "backward",
+            "conflict",
+            "different voice",
+            "different row",
+            "manual",
+        ] {
+            let mut notes = original.clone();
+            let origin = notes[3]
+                .source_evidence
+                .as_mut()
+                .unwrap()
+                .origin
+                .as_mut()
+                .unwrap();
+            match case {
+                "no witness" => notes[0].lyric = ProjectedLyric::Absent,
+                "gap" => notes[3].onset_ticks += 1,
+                "backward" => origin.source.measure = Some(1),
+                "conflict" => origin.lyric_conflict = true,
+                "different voice" => origin.source.voice = Some("other".into()),
+                "different row" | "manual" => {
+                    let ProjectedLyric::Source(lyric) = &mut notes[3].lyric else {
+                        unreachable!()
+                    };
+                    if case == "manual" {
+                        lyric.raw.push_str("[fr/r]");
+                    } else {
+                        lyric.lane = "other".into();
+                    }
+                }
+                _ => {}
+            }
+            let before = notes.clone();
+            let mut diagnostics = Vec::new();
+            pronounce_repeated_endings(
+                &mut notes,
+                &[String::new(), String::new(), "a".into(), "b".into()],
+                PronunciationProfile::FrenchMillefeuille,
+                &mut diagnostics,
+            );
+            if case == "matching" {
+                assert!(
+                    matches!(&notes[2].lyric,ProjectedLyric::Pronounced{phonemes,..} if phonemes=="fr/d fr/y fr/ae fr/r")
+                );
+                assert!(matches!(
+                    &notes[3].lyric,
+                    ProjectedLyric::PronouncedSplit { .. }
+                ));
+                assert_eq!(notes[3].source_evidence, before[3].source_evidence);
+            } else {
+                assert_eq!(notes, before, "{case}");
+            }
+        }
     }
 }

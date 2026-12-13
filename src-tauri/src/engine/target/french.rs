@@ -11,6 +11,7 @@ use crate::engine::lectura::{Failure, Label, LiaisonPredictor, LOOKUP_FAILED, MA
 use crate::engine::midi::{Lyric, LyricExtension, LyricState, Syllabic};
 use crate::engine::projection::{ProjectedLyric, ProjectedNote, PronunciationLanguage};
 use crate::engine::syllable::{preserve_bracketed_melismas, touches, SYLLABLE_HYPHENS};
+use unicode_normalization::UnicodeNormalization;
 
 // The misspelling is the actual installed OpenUtau type name.
 pub const PHONEMIZER: &str = "OpenUtau.Core.DiffSinger.DiffSingerFrenchMillfeuillePhonemizer";
@@ -31,6 +32,13 @@ const LEXICAL_ALIASES: &[(&str, &str)] = &[
     ("mords", "mord"),
     ("soupçonnes", "soupçonne"),
     ("aboie", "abois"),
+    // These inflections share the attested spoken form of the cited base.
+    // The pinned community readings add an unspoken vowel to chantent and
+    // omit chantai, so use the exact spoken-equivalent forms.
+    ("chantent", "chante"),
+    ("chantai", "chanté"),
+    ("cries", "crie"),
+    ("bourdonnent", "bourdonne"),
 ];
 
 fn normalize(text: &str) -> String {
@@ -58,6 +66,11 @@ pub(crate) fn lexical(key: &str) -> Option<String> {
         return Some("fr/k fr/ae fr/s".into());
     }
     let special = match key {
+        "l'an" => Some("fr/l fr/en"),
+        "taff" => Some("fr/t fr/ah fr/f"),
+        "thunes" => Some("fr/t fr/uh fr/n"),
+        "p'tite" => Some("fr/p fr/t fr/ih fr/t"),
+        "zik" => Some("fr/z fr/ih fr/k"),
         "d'un" => Some("fr/d fr/in"),
         "ouh" => Some("fr/ou"),
         "tau" => Some("fr/t fr/oh"),
@@ -130,28 +143,27 @@ fn audited_compound_lexical(key: &str) -> Option<String> {
 }
 
 fn audited_lexical(key: &str) -> Option<String> {
+    // Missing accents are a rendering repair after French ownership is
+    // established. They must not count as extra language evidence.
+    if key == "reves" {
+        return lexical("rêves");
+    }
     lexical(key).or_else(|| audited_compound_lexical(key))
 }
 
 fn automatic_word_key(notes: &[ProjectedNote], members: &[usize]) -> String {
     let parts = members
         .iter()
-        .map(|&index| candidate(&notes[index].lyric))
+        .map(|&i| candidate(&notes[i].lyric))
         .collect::<Option<Vec<_>>>();
-    if parts
-        .as_deref()
-        .is_some_and(|parts| parts.len() == 2 && parts[0] == "suis" && parts[1] == "moi")
-    {
-        return "suis-moi".into();
-    }
-    // candidate strips only a score-proven verse prefix. Prefer that complete
-    // source-qualified spelling before the shared raw-fragment joiner.
-    if let Some(key) = parts
-        .as_ref()
-        .map(|parts| parts.concat())
-        .filter(|key| contains_lexeme(key))
-    {
-        return key;
+    if let Some(parts) = parts {
+        if parts == ["suis", "moi"] {
+            return "suis-moi".into();
+        }
+        let key = parts.concat();
+        if contains_lexeme(&key) {
+            return key;
+        }
     }
     shared::preferred_joined_key(notes, members, contains_lexeme)
 }
@@ -166,7 +178,15 @@ pub(crate) fn contains_lexeme(key: &str) -> bool {
     }
     if matches!(
         key.as_str(),
-        "d'un" | "ouh" | "tau" | "rê" | "laisses" | "qu'est" | "qu'est-ce" | "montrerai"
+        "d'un"
+            | "ouh"
+            | "tau"
+            | "rê"
+            | "laisses"
+            | "qu'est"
+            | "qu'est-ce"
+            | "montrerai"
+            | "sifflant"
     ) || question_compound(&key)
         || LEXICAL_ALIASES.iter().any(|(alias, _)| *alias == key)
     {
@@ -178,6 +198,7 @@ pub(crate) fn contains_lexeme(key: &str) -> bool {
         || COMMUNITY_INDEX
             .get_or_init(|| shared::index(COMMUNITY))
             .contains_key(key.as_str())
+        || lexical(&key).is_some()
 }
 
 /// Automatic routing may use the same narrowly audited compound readings.
@@ -206,6 +227,15 @@ struct Layout {
     hints: &'static [&'static str],
     // Only explicitly audited sung layouts can override a premature End.
     orphan_end_slots: &'static [usize],
+}
+
+impl Layout {
+    fn whole_word(&self) -> bool {
+        matches!(
+            self.word,
+            "siffle" | "siffle(2)" | "souffle" | "cloches" | "d'hier" | "d'hiver"
+        )
+    }
 }
 
 // Each slot is an attack, including repeated vowels;
@@ -684,6 +714,56 @@ const LAYOUTS: &[Layout] = &[
         hints: &["fr/s fr/ou", "fr/f fr/l fr/en"],
         orphan_end_slots: &[],
     },
+    // The local French lexical corpus lacks `sifflant`. The source layout and
+    // standard French reading are explicit here: the doubled f is one phone,
+    // and the written final t is latent at a phrase-ending comma.
+    Layout {
+        word: "sifflant",
+        syllables: &["sif", "flant"],
+        hints: &["fr/s fr/ih", "fr/f fr/l fr/en"],
+        orphan_end_slots: &[],
+    },
+    // These monosyllabic words may be written across two lyric attacks. Their
+    // known phones form one word group, with the original second attack marked
+    // as a split so OpenUtau allocates the single nucleus across both pitches.
+    Layout {
+        word: "siffle",
+        syllables: &["sif", "fle"],
+        hints: &["fr/s fr/ih", "fr/f fr/l"],
+        orphan_end_slots: &[],
+    },
+    Layout {
+        word: "siffle(2)",
+        syllables: &["sif", "fle(2)"],
+        hints: &["fr/s fr/ih fr/f fr/l fr/ee", "fr/ee"],
+        orphan_end_slots: &[],
+    },
+    Layout {
+        word: "souffle",
+        syllables: &["souf", "fle"],
+        hints: &["fr/s fr/ou", "fr/f fr/l"],
+        orphan_end_slots: &[],
+    },
+    Layout {
+        word: "cloches",
+        syllables: &["clo", "ches"],
+        hints: &["fr/k fr/l fr/oo", "fr/sh"],
+        orphan_end_slots: &[],
+    },
+    Layout {
+        word: "d'hiver",
+        syllables: &["dhi", "ver"],
+        hints: &["fr/d fr/ih", "fr/v fr/ae fr/r"],
+        orphan_end_slots: &[],
+    },
+    // The source-proven split `d'hi` / `er` spells the one-syllable elision
+    // `d'hier`. Keep its source attacks in one phonetic word group.
+    Layout {
+        word: "d'hier",
+        syllables: &["d'hi", "er"],
+        hints: &["fr/d fr/y", "fr/ae fr/r"],
+        orphan_end_slots: &[],
+    },
     Layout {
         word: "courber",
         syllables: &["cour", "ber"],
@@ -724,6 +804,59 @@ const LAYOUTS: &[Layout] = &[
         word: "dessus",
         syllables: &["des", "sus"],
         hints: &["fr/d fr/ee", "fr/s fr/uh"],
+        orphan_end_slots: &[],
+    },
+];
+
+// Exact unmarked attacks stay local. Keep them out of LAYOUTS so they cannot
+// become eligible for cross-member Lectura liaison lookup.
+const LOCAL_ATTACK_LAYOUTS: &[Layout] = &[
+    Layout {
+        word: "études",
+        syllables: &["étu", "des"],
+        hints: &["fr/eh", "fr/t fr/uh fr/d"],
+        orphan_end_slots: &[],
+    },
+    Layout {
+        word: "travail",
+        syllables: &["tra", "vail"],
+        hints: &["fr/t fr/r fr/ah", "fr/v fr/ah fr/y"],
+        orphan_end_slots: &[],
+    },
+    Layout {
+        word: "dépenses",
+        syllables: &["dépen", "ses"],
+        hints: &["fr/d fr/ae", "fr/p fr/en fr/s"],
+        orphan_end_slots: &[],
+    },
+    Layout {
+        word: "crédit",
+        syllables: &["cré", "dit"],
+        hints: &["fr/k fr/r fr/ae", "fr/d fr/ih"],
+        orphan_end_slots: &[],
+    },
+    Layout {
+        word: "créance",
+        syllables: &["cré", "ance"],
+        hints: &["fr/k fr/r fr/ae", "fr/en fr/s"],
+        orphan_end_slots: &[],
+    },
+    Layout {
+        word: "toujours",
+        syllables: &["tou", "jours"],
+        hints: &["fr/t fr/ou", "fr/j fr/ou fr/r"],
+        orphan_end_slots: &[],
+    },
+    Layout {
+        word: "problèmes",
+        syllables: &["prob", "lèmes"],
+        hints: &["fr/p fr/r fr/oo", "fr/b fr/l fr/ae fr/m"],
+        orphan_end_slots: &[],
+    },
+    Layout {
+        word: "divorce",
+        syllables: &["di", "vorce"],
+        hints: &["fr/d fr/ih", "fr/v fr/oo fr/r fr/s"],
         orphan_end_slots: &[],
     },
 ];
@@ -780,6 +913,87 @@ fn ends_phrase(text: &str) -> bool {
 fn phrase_break_before(text: &str) -> bool {
     text.trim_start_matches(|c: char| c.is_whitespace() || "'’\"«“(".contains(c))
         .starts_with([',', '.', ';', ':', '!', '?', '…'])
+}
+
+const MUTE_H_WORDS: &[&str] = &["hélicoptère", "hélicoptères", "homme", "hommes"];
+const ON_VERB_FORMS: &[&str] = &[
+    "a",
+    "aime",
+    "allait",
+    "arrive",
+    "attend",
+    "avait",
+    "aura",
+    "écoute",
+    "entend",
+    "entendait",
+    "entendra",
+    "est",
+    "était",
+    "ouvre",
+    "oublie",
+    "observe",
+    "obéit",
+    "ira",
+    "irait",
+    "entre",
+];
+const VIEUX_NOUNS: &[&str] = &[
+    "ami", "amis", "enfant", "enfants", "homme", "hommes", "yeux",
+];
+
+fn liaison_target_is_vowel_initial(word: &str) -> bool {
+    let key = normalize(word);
+    let Some(first) = key.chars().find(|character| character.is_alphabetic()) else {
+        return false;
+    };
+    match first {
+        'a' | 'à' | 'â' | 'e' | 'é' | 'è' | 'ê' | 'ë' | 'i' | 'î' | 'ï' | 'o' | 'ô' | 'u' | 'ù'
+        | 'û' | 'ü' | 'y' | 'ÿ' => true,
+        // Unknown h words are barriers. Only local entries with positive
+        // liaison evidence may authorize an h-muet onset.
+        'h' => MUTE_H_WORDS.contains(&key.as_str()),
+        _ => false,
+    }
+}
+
+pub(crate) fn on_precedes_verb(word: &str) -> bool {
+    let key = normalize(word);
+    contains_lexeme(&key) && ON_VERB_FORMS.contains(&key.as_str())
+}
+
+/// Deterministic local liaison rules retained when Lectura is unavailable.
+fn local_liaison(left: &str, right: &str) -> Option<Label> {
+    if !liaison_target_is_vowel_initial(right) {
+        return None;
+    }
+    let right = normalize(right);
+    match (left, right.as_str()) {
+        ("tout", "au" | "à" | "est") | ("est", "un") => Some(Label::Lt),
+        ("petit", "enfant" | "ami") => Some(Label::Lt),
+        ("petits", "enfants" | "amis") => Some(Label::Lz),
+        (
+            "mes" | "tes" | "ses" | "les" | "des" | "nos" | "vos" | "ces",
+            "ami" | "amis" | "amours" | "enfant" | "enfants" | "hélicoptère" | "hélicoptères"
+            | "homme" | "hommes" | "yeux",
+        ) => Some(Label::Lz),
+        (
+            "un" | "mon" | "ton" | "son",
+            "ami" | "enfant" | "air" | "arbre" | "avion" | "homme" | "oiseau",
+        ) => Some(Label::Ln),
+        ("nous", "avons" | "étions")
+        | ("vous", "êtes" | "allez")
+        | ("ils" | "elles", "ont" | "avaient" | "étaient") => Some(Label::Lz),
+        ("on", _) if on_precedes_verb(right.as_str()) => Some(Label::Ln),
+        ("vieux", _) if VIEUX_NOUNS.contains(&right.as_str()) => Some(Label::Lz),
+        _ => None,
+    }
+}
+
+fn provider_label_is_allowed(left: &str, right: &str, label: Label) -> bool {
+    label == Label::None
+        || (liaison_target_is_vowel_initial(right)
+            && crate::engine::lectura::local_spelling_allows(left, label))
 }
 
 /// Next attack inside this source row, allowing only touching genuine holds.
@@ -1028,6 +1242,128 @@ fn nasal_context(notes: &[ProjectedNote], head: usize, tail: usize) -> (bool, bo
     (french, conflict)
 }
 
+/// These fragment layouts are attested as a unit. Never concatenate
+/// arbitrary neighbors just because the result is in the dictionary.
+fn unlinked_word_groups(notes: &[ProjectedNote], automatic: bool) -> Vec<(Vec<usize>, String)> {
+    let patterns: &[(&[&str], &str)] = &[
+        (&["ro", "man", "ce"], "romance"),
+        (&["chan", "tent"], "chantent"),
+        (&["bou", "gies"], "bougies"),
+        (&["no", "el"], "noel"),
+        (&["can", "ne"], "canne"),
+        (&["chan", "tai"], "chantai"),
+    ];
+    let candidates: Vec<_> = notes.iter().map(|note| candidate(&note.lyric)).collect();
+    let mut groups = Vec::new();
+    let mut next = 0;
+    for head in 0..notes.len() {
+        if head < next || candidates[head].is_none() {
+            continue;
+        }
+        for &(parts, key) in patterns {
+            let end = head + parts.len();
+            if end > notes.len()
+                || !candidates[head..end]
+                    .iter()
+                    .map(Option::as_deref)
+                    .eq(parts.iter().copied().map(Some))
+            {
+                continue;
+            }
+            let group = &notes[head..end];
+            let safe = group.iter().enumerate().all(|(i, note)| {
+                let Some(lyric) = source(&note.lyric) else {
+                    return false;
+                };
+                let Some(raw) = text(&note.lyric) else {
+                    return false;
+                };
+                let marker_ok = lyric.syllabic.is_none()
+                    || (key == "romance"
+                        && matches!(
+                            (i, &lyric.syllabic),
+                            (1, Some(Syllabic::Begin)) | (2, Some(Syllabic::End))
+                        ));
+                marker_ok
+                    && !manual(raw)
+                    && lyric.raw.trim() == lyric.raw
+                    && lyric.line_break.is_none()
+                    && !phrase_break_before(raw)
+                    && (i + 1 == parts.len() || !ends_phrase(raw))
+                    && (i == 0
+                        || (same_reading_domain(&group[i - 1], note)
+                            && touches(&group[i - 1], note)))
+                    && (!automatic
+                        || note.pronunciation_language == Some(PronunciationLanguage::French))
+            });
+            if !safe {
+                continue;
+            }
+            if !automatic {
+                let (french, conflict) = nasal_context(notes, head, end - 1);
+                if !french || conflict {
+                    continue;
+                }
+            }
+            groups.push(((head..end).collect(), key.to_owned()));
+            next = end;
+            break;
+        }
+    }
+    groups
+}
+
+fn matches_french_attack_count(key: &str, vowels: usize, attacks: usize) -> bool {
+    vowels == attacks
+        || (attacks.checked_sub(vowels) == Some(1)
+            && matches!(
+                key,
+                "neige"
+                    | "sage"
+                    | "canne"
+                    | "chaque"
+                    | "romance"
+                    | "chantent"
+                    | "l'an"
+                    | "j'aime"
+                    | "d'autres"
+                    | "s'achève"
+                    | "reves"
+                    | "rêves"
+            ))
+}
+
+/// Keep one refusal for an unlinked `No`/`el` pair when no French context can
+/// choose the complete Christmas word. The warning remains attached to the
+/// original head; individual fragments are left untouched.
+fn unlinked_noel_candidates(notes: &[ProjectedNote]) -> Vec<(usize, usize)> {
+    let fragments = shared::fragments(notes);
+    (0..notes.len().saturating_sub(1))
+        .filter_map(|head| {
+            let tail = head + 1;
+            let (left, right) = (source(&notes[head].lyric)?, source(&notes[tail].lyric)?);
+            let left_text = text(&notes[head].lyric)?;
+            let right_text = text(&notes[tail].lyric)?;
+            (candidate(&notes[head].lyric).as_deref() == Some("no")
+                && candidate(&notes[tail].lyric).as_deref() == Some("el")
+                && left.syllabic.is_none()
+                && right.syllabic.is_none()
+                && !fragments[head]
+                && !fragments[tail]
+                && !manual(left_text)
+                && !manual(right_text)
+                && !left.raw.ends_with(char::is_whitespace)
+                && !right.raw.starts_with(char::is_whitespace)
+                && !ends_phrase(left_text)
+                && right.line_break.is_none()
+                && same_reading_domain(&notes[head], &notes[tail])
+                && same_lane(&notes[head].lyric, &notes[tail].lyric)
+                && touches(&notes[head], &notes[tail]))
+            .then_some((head, tail))
+        })
+        .collect()
+}
+
 fn contextual_blan(notes: &[ProjectedNote], head: usize) -> bool {
     let note = &notes[head];
     if candidate(&note.lyric).as_deref() != Some("blan")
@@ -1157,10 +1493,24 @@ fn layout_members_raw(notes: &[ProjectedNote], head: usize, layout: &Layout) -> 
         }
         members.push(index);
     }
+    if layout.word == "d'hiver" {
+        let tail = *members.last()?;
+        if !liaison_contact(notes, head, tail)
+            || text(&notes[tail].lyric).is_some_and(phrase_break_before)
+            || members.iter().any(|&i| {
+                notes[i]
+                    .pronunciation_language
+                    .is_some_and(|language| language != PronunciationLanguage::French)
+            })
+        {
+            return None;
+        }
+    }
     // A rest needs a complete written word, not only an exact surface echo.
     // Emit independent hints below; native + must never bridge the silence.
     if crossed_gap
-        && (layout.word.is_empty()
+        && (layout.whole_word()
+            || layout.word.is_empty()
             || layout.word.contains(' ')
             || members.iter().enumerate().any(|(slot, &member)| {
                 source(&notes[member].lyric).map(|s| &s.syllabic)
@@ -1196,6 +1546,72 @@ fn layout_members(notes: &[ProjectedNote], head: usize, layout: &Layout) -> Opti
     Some(members)
 }
 
+fn local_attack_layout_members(
+    notes: &[ProjectedNote],
+    head: usize,
+    layout: &Layout,
+    automatic: Option<bool>,
+) -> Option<Vec<usize>> {
+    if !contains_lexeme(layout.word) {
+        return None;
+    }
+    let members = layout_members_raw(notes, head, layout)?;
+    if members.len() != layout.syllables.len()
+        || members
+            .iter()
+            .enumerate()
+            .any(|(slot, &member)| head.checked_add(slot) != Some(member))
+    {
+        return None;
+    }
+    let fragments: Vec<_> = members
+        .iter()
+        .map(|&member| candidate(&notes[member].lyric))
+        .collect::<Option<_>>()?;
+    if fragments.concat() != layout.word
+        || fragments.iter().all(|fragment| contains_lexeme(fragment))
+    {
+        return None;
+    }
+    for (slot, &member) in members.iter().enumerate() {
+        let lyric = source(&notes[member].lyric)?;
+        let raw = text(&notes[member].lyric)?;
+        if lyric.syllabic.is_some()
+            || lyric.line_break.is_some()
+            || !raw.nfc().all(char::is_alphabetic)
+            || !lyric.raw.nfc().all(char::is_alphabetic)
+            || manual(raw)
+            || phrase_break_before(raw)
+            || (slot + 1 < members.len() && ends_phrase(raw))
+            || !same_lane(&notes[head].lyric, &notes[member].lyric)
+            || !same_reading_domain(&notes[head], &notes[member])
+            || (slot > 0 && !touches(&notes[member - 1], &notes[member]))
+            || notes[member]
+                .pronunciation_language
+                .is_some_and(|language| language != PronunciationLanguage::French)
+        {
+            return None;
+        }
+    }
+    match automatic {
+        Some(true)
+            if members.iter().any(|&member| {
+                notes[member].pronunciation_language != Some(PronunciationLanguage::French)
+            }) =>
+        {
+            return None;
+        }
+        Some(false) => {
+            let (french, conflict) = nasal_context(notes, head, *members.last()?);
+            if !french || conflict {
+                return None;
+            }
+        }
+        _ => {}
+    }
+    Some(members)
+}
+
 /// Read-only canonical identities for exact audited layouts. The router can
 /// classify an entire source-owned word rather than independent fragments.
 pub(crate) fn audited_layout_words(notes: &[ProjectedNote]) -> Vec<(Vec<usize>, &'static str)> {
@@ -1227,6 +1643,21 @@ pub(crate) fn audited_layout_words(notes: &[ProjectedNote]) -> Vec<(Vec<usize>, 
             break;
         }
     }
+    for head in 0..notes.len() {
+        for layout in LOCAL_ATTACK_LAYOUTS {
+            let Some(members) = local_attack_layout_members(notes, head, layout, None) else {
+                continue;
+            };
+            if members.iter().any(|&member| claimed[member]) {
+                continue;
+            }
+            for &member in &members {
+                claimed[member] = true;
+            }
+            result.push((members, layout.word));
+            break;
+        }
+    }
     result
 }
 
@@ -1240,7 +1671,7 @@ pub(crate) fn contextual_readings(notes: &[ProjectedNote]) -> Vec<Vec<(usize, St
     let mut claimed = vec![false; notes.len()];
     let mut result = Vec::new();
     for head in 0..notes.len() {
-        for layout in LAYOUTS {
+        for layout in LAYOUTS.iter().filter(|layout| !layout.whole_word()) {
             let Some(members) = layout_members(notes, head, layout) else {
                 continue;
             };
@@ -1273,6 +1704,7 @@ pub(crate) fn contextual_projection(
     notes: &[ProjectedNote],
     predictor: &dyn LiaisonPredictor,
     authorized: &[Vec<(usize, String)>],
+    boundaries: &std::collections::BTreeSet<usize>,
     automatic: bool,
 ) -> (Vec<(usize, String)>, Vec<Diagnostic>) {
     let mut pronounced = notes.to_vec();
@@ -1303,16 +1735,20 @@ pub(crate) fn contextual_projection(
             note.lyric = ProjectedLyric::Absent;
         }
     }
-    let diagnostics = apply_with_predictor(
+    let diagnostics = apply_inner(
         &mut pronounced,
         &vec![String::new(); notes.len()],
         automatic,
         Some(predictor),
+        Some(boundaries),
     );
     let hints = pronounced
         .iter()
         .enumerate()
         .filter_map(|(index, note)| {
+            if !boundaries.contains(&index) && !allowed.contains(&index) {
+                return None;
+            }
             if let ProjectedLyric::Pronounced { phonemes, .. } = &note.lyric {
                 Some((index, phonemes.clone()))
             } else {
@@ -1324,7 +1760,7 @@ pub(crate) fn contextual_projection(
         hints,
         diagnostics
             .into_iter()
-            .filter(|d| d.code == LOOKUP_FAILED)
+            .filter(|d| d.code == LOOKUP_FAILED || d.code == crate::engine::lectura::PHRASE_LIMIT)
             .collect(),
     )
 }
@@ -1372,12 +1808,15 @@ fn apply_inner(
     note_ids: &[String],
     automatic_recovery: bool,
     predictor: Option<&dyn LiaisonPredictor>,
+    cross_lane_boundaries: Option<&std::collections::BTreeSet<usize>>,
 ) -> Vec<Diagnostic> {
     assert_eq!(notes.len(), note_ids.len());
     preserve_bracketed_melismas(notes);
     let source_notes = predictor.map(|_| notes.to_vec());
     let mut diagnostics = Vec::new();
     let mut changed = vec![false; notes.len()];
+    let mut unresolved_word_heads = vec![None; notes.len()];
+    let mut unresolved_words = HashMap::<usize, (String, Vec<usize>)>::new();
     let fragments = shared::fragments(notes);
     let contextual_blans: Vec<_> = (0..notes.len())
         .filter(|&head| contextual_blan(notes, head))
@@ -1419,11 +1858,62 @@ fn apply_inner(
             } else {
                 words.push((head, *members.last().unwrap(), layout.word.into()));
             }
-            for (member, hint) in members.into_iter().zip(layout.hints) {
+            if layout.whole_word() {
+                let hint = audited_lexical(layout.word).unwrap_or_else(|| layout.hints.join(" "));
+                shared::pronounce_word(notes, &members, layout.word, &hint);
+                if layout.word == "siffle(2)" {
+                    if let ProjectedLyric::Pronounced { text, .. } = &mut notes[head].lyric {
+                        *text = "siffle".into();
+                    }
+                }
+                for member in members {
+                    changed[member] = true;
+                }
+            } else {
+                for (member, hint) in members.into_iter().zip(layout.hints) {
+                    pronounce(&mut notes[member], hint);
+                    changed[member] = true;
+                }
+            }
+            break;
+        }
+    }
+    for head in 0..notes.len() {
+        for layout in LOCAL_ATTACK_LAYOUTS {
+            let Some(members) =
+                local_attack_layout_members(notes, head, layout, Some(automatic_recovery))
+            else {
+                continue;
+            };
+            if members.iter().any(|&member| changed[member]) {
+                continue;
+            }
+            words.push((head, *members.last().unwrap(), layout.word.into()));
+            for (&member, hint) in members.iter().zip(layout.hints) {
                 pronounce(&mut notes[member], hint);
                 changed[member] = true;
             }
             break;
+        }
+    }
+    let noel_candidates = unlinked_noel_candidates(notes);
+    let unlinked = unlinked_word_groups(notes, automatic_recovery);
+    let unresolved_noel: Vec<_> = noel_candidates
+        .into_iter()
+        .filter(|(head, tail)| {
+            !unlinked.iter().any(|(members, key)| {
+                normalize(key) == "noel" && members.as_slice() == [*head, *tail]
+            })
+        })
+        .collect();
+    for (members, key) in unlinked {
+        let Some(hint) = audited_lexical(&key) else {
+            continue;
+        };
+        shared::pronounce_word(notes, &members, &key, &hint);
+        words.push((members[0], *members.last().unwrap(), key));
+        for member in members {
+            changed[member] = true;
         }
     }
     // Curated sung layouts take priority. Other complete source words use the
@@ -1456,27 +1946,66 @@ fn apply_inner(
                 parts.concat()
             }
         };
-        let hint = audited_lexical(&key);
-        // Complete words without a renderable dictionary reading still provide
-        // source-owned phrase context. The provider never supplies their phones.
-        if predictor.is_some()
-            && hint
-                .as_ref()
-                .is_none_or(|h| shared::vowel_count(h) != members.len())
-        {
+        let hint = audited_lexical(&key).filter(|hint| {
+            matches_french_attack_count(&key, shared::vowel_count(hint), members.len())
+        });
+        // Unresolved bound words may supply context. Register each word only once.
+        if predictor.is_some() || hint.is_some() {
             words.push((members[0], *members.last().unwrap(), key.clone()));
         }
         if let Some(hint) = hint {
-            if shared::vowel_count(&hint) == members.len() {
-                shared::pronounce_word(notes, &members, &key, &hint);
-                words.push((members[0], *members.last().unwrap(), key));
-                for member in members {
-                    changed[member] = true;
-                }
+            shared::pronounce_word(notes, &members, &key, &hint);
+            for member in members {
+                changed[member] = true;
             }
+        } else {
+            let head = members[0];
+            for &member in &members {
+                unresolved_word_heads[member] = Some(head);
+            }
+            unresolved_words.insert(head, (key, members));
         }
     }
     for index in 0..notes.len() {
+        if let Some((head, tail)) = unresolved_noel
+            .iter()
+            .copied()
+            .find(|(head, tail)| *head == index || *tail == index)
+        {
+            if index == head {
+                diagnostics.push(diagnose(
+                    UNSUPPORTED,
+                    format!(
+                        "French Millefeuille cannot decide whether source fragments {:?} and {:?} form one word or two; both rows and attacks remain separate for passage verification.",
+                        text(&notes[head].lyric).unwrap_or_default(),
+                        text(&notes[tail].lyric).unwrap_or_default(),
+                    ),
+                    &note_ids[head],
+                ));
+            }
+            continue;
+        }
+        if let Some(head) = unresolved_word_heads[index] {
+            if head == index {
+                let (key, members) = &unresolved_words[&head];
+                let raw_fragments: Vec<_> = members
+                    .iter()
+                    .map(|&member| text(&notes[member].lyric).unwrap_or_default())
+                    .collect();
+                let ids: Vec<_> = members
+                    .iter()
+                    .map(|&member| note_ids[member].as_str())
+                    .collect();
+                diagnostics.push(diagnose(
+                    UNSUPPORTED,
+                    format!(
+                        "French Millefeuille could not resolve complete source word {key:?} from fragments {raw_fragments:?} on notes {ids:?}; original lyric fragments and attacks were retained."
+                    ),
+                    &note_ids[index],
+                ));
+            }
+            continue;
+        }
         if let Some(key) = candidate(&notes[index].lyric) {
             if contextual_blans.contains(&index) {
                 let display = text(&notes[index].lyric).unwrap().to_owned();
@@ -1525,12 +2054,20 @@ fn apply_inner(
         note_ids,
         &mut diagnostics,
         automatic_recovery,
+        cross_lane_boundaries,
     );
     for (pair_index, pair) in words.windows(2).enumerate() {
-        let (_, tail, left) = &pair[0];
+        let (head, tail, left) = &pair[0];
         let (index, _, right) = &pair[1];
         let (tail, index) = (*tail, *index);
-        if !liaison_contact(notes, tail, index) {
+        if !liaison_contact(notes, tail, index)
+            || text(&notes[index].lyric).is_some_and(phrase_break_before)
+        {
+            continue;
+        }
+        // A provider label can select among local French liaison phones, but
+        // it cannot turn a consonant or aspirated-h onset into a liaison site.
+        if !liaison_target_is_vowel_initial(right) {
             continue;
         }
         let Some(left_text) = text(&notes[tail].lyric) else {
@@ -1544,16 +2081,20 @@ fn apply_inner(
                 Some(phone) => phone,
                 None => continue,
             },
-            None => match (left.as_str(), right.as_str()) {
-                ("tout", "au" | "à") | ("est", "un") => "fr/t",
-                (
-                    "mes" | "tes" | "ses" | "les" | "des" | "nos" | "vos" | "ces",
-                    "ami" | "amis" | "amours" | "enfant" | "enfants" | "homme" | "hommes" | "yeux",
-                ) => "fr/z",
-                ("un" | "mon" | "ton" | "son", "ami" | "enfant") => "fr/n",
-                _ => continue,
+            None => match local_liaison(left, right).and_then(Label::phone) {
+                Some(phone) => phone,
+                None => continue,
             },
         };
+        let left_reading = match &notes[tail].lyric {
+            ProjectedLyric::PronouncedSplit { .. } => &notes[*head].lyric,
+            lyric => lyric,
+        };
+        if matches!(left_reading, ProjectedLyric::Pronounced { phonemes, .. }
+            if phonemes.split_whitespace().last() == Some(consonant))
+        {
+            continue;
+        }
         let ProjectedLyric::Pronounced { phonemes, .. } = &mut notes[index].lyric else {
             continue;
         };
@@ -1591,7 +2132,7 @@ fn apply_inner(
 /// Apply once to one source voice / repeat occurrence before default joining.
 /// Original source objects remain immutable. Running again adds nothing.
 pub fn apply(notes: &mut [ProjectedNote], note_ids: &[String]) -> Vec<Diagnostic> {
-    apply_inner(notes, note_ids, false, None)
+    apply_inner(notes, note_ids, false, None, None)
 }
 
 /// Only callers preparing French USTX spans may supply a predictor.
@@ -1601,7 +2142,7 @@ pub fn apply_with_predictor(
     automatic_recovery: bool,
     predictor: Option<&dyn LiaisonPredictor>,
 ) -> Vec<Diagnostic> {
-    apply_inner(notes, note_ids, automatic_recovery, predictor)
+    apply_inner(notes, note_ids, automatic_recovery, predictor, None)
 }
 
 fn predict_phrases(
@@ -1611,6 +2152,7 @@ fn predict_phrases(
     note_ids: &[String],
     diagnostics: &mut Vec<Diagnostic>,
     automatic: bool,
+    cross_lane_boundaries: Option<&std::collections::BTreeSet<usize>>,
 ) -> HashMap<usize, Label> {
     let mut result = HashMap::new();
     let Some(predictor) = predictor else {
@@ -1719,9 +2261,9 @@ fn predict_phrases(
         }
         if end - start > MAX_TOKENS {
             diagnostics.push(Diagnostic {
-                code: LOOKUP_FAILED.into(),
+                code: crate::engine::lectura::PHRASE_LIMIT.into(),
                 severity: DiagnosticSeverity::Warning,
-                message: Failure::Limit.message().into(),
+                message: Failure::Limit.message(),
                 source_id: Some(note_ids[words[start].0].clone()),
             });
             start = end;
@@ -1757,7 +2299,13 @@ fn predict_phrases(
             while lookup_end < end && french[lookup_end - start] {
                 lookup_end += 1;
             }
-            if lookup_end - lookup_start >= 2 {
+            if lookup_end - lookup_start >= 2
+                && cross_lane_boundaries.is_none_or(|boundaries| {
+                    words[lookup_start..lookup_end]
+                        .iter()
+                        .any(|(head, tail, _)| boundaries.range(*head..=*tail).next().is_some())
+                })
+            {
                 let labels = if crate::pronunciation::check_work().is_err() {
                     Err(Failure::Unavailable)
                 } else {
@@ -1767,7 +2315,23 @@ fn predict_phrases(
                         .collect();
                     predictor.predict(&phrase).and_then(|labels| {
                         if labels.len() == lookup_end - lookup_start {
-                            Ok(labels)
+                            let invalid_final =
+                                labels.last().is_some_and(|label| *label != Label::None);
+                            let invalid_boundary = labels
+                                .iter()
+                                .take(labels.len().saturating_sub(1))
+                                .enumerate()
+                                .any(|(offset, label)| {
+                                    let left = tokens[lookup_start + offset].as_deref().unwrap();
+                                    let right =
+                                        tokens[lookup_start + offset + 1].as_deref().unwrap();
+                                    !provider_label_is_allowed(left, right, *label)
+                                });
+                            if invalid_final || invalid_boundary {
+                                Err(Failure::InvalidResponse)
+                            } else {
+                                Ok(labels)
+                            }
                         } else {
                             Err(Failure::InvalidResponse)
                         }
@@ -1784,9 +2348,14 @@ fn predict_phrases(
                         }
                     }
                     Err(error) => diagnostics.push(Diagnostic {
-                        code: LOOKUP_FAILED.into(),
+                        code: if error == Failure::Limit {
+                            crate::engine::lectura::PHRASE_LIMIT
+                        } else {
+                            LOOKUP_FAILED
+                        }
+                        .into(),
                         severity: DiagnosticSeverity::Warning,
-                        message: error.message().into(),
+                        message: error.message(),
                         source_id: Some(note_ids[words[lookup_start].0].clone()),
                     }),
                 }
@@ -1796,4 +2365,341 @@ fn predict_phrases(
         start = end;
     }
     result
+}
+
+#[cfg(test)]
+mod local_attack_layout_tests {
+    use super::*;
+    use crate::engine::midi::NoteSource;
+    use crate::engine::projection::{NoteEvidence, NoteOrigin};
+    use std::sync::Mutex;
+
+    fn attack(index: usize, raw: &str, language: Option<PronunciationLanguage>) -> ProjectedNote {
+        ProjectedNote {
+            performance: None,
+            pronunciation_language: language,
+            source_evidence: None,
+            onset_ticks: index as u32 * 480,
+            duration_ticks: 480,
+            pitch: 60 + index as u8,
+            lyric: ProjectedLyric::Source(Box::new(Lyric::text(
+                format!("lyric-{index}"),
+                raw.into(),
+            ))),
+        }
+    }
+
+    fn source_mut(note: &mut ProjectedNote) -> &mut Lyric {
+        match &mut note.lyric {
+            ProjectedLyric::Source(source) => source.as_mut(),
+            _ => panic!("expected a source lyric"),
+        }
+    }
+
+    fn assert_not_recovered(mut notes: Vec<ProjectedNote>, word: &str) {
+        assert!(!audited_layout_words(&notes)
+            .iter()
+            .any(|(_, candidate)| *candidate == word));
+        let note_ids: Vec<_> = (0..notes.len())
+            .map(|index| format!("note-{index}"))
+            .collect();
+        apply_with_predictor(&mut notes, &note_ids, true, None);
+        assert!(!notes.iter().any(|note| matches!(
+            &note.lyric,
+            ProjectedLyric::Pronounced { text, .. } if text == word
+        )));
+        assert!(!notes
+            .iter()
+            .any(|note| matches!(&note.lyric, ProjectedLyric::PronouncedSplit { .. })));
+    }
+
+    #[test]
+    fn local_layout_phones_equal_the_pinned_dictionary_readings() {
+        for layout in LOCAL_ATTACK_LAYOUTS {
+            let dictionary = audited_lexical(layout.word).expect("pinned dictionary key");
+            assert_eq!(layout.hints.join(" "), dictionary, "{}", layout.word);
+        }
+    }
+
+    #[test]
+    fn exact_unmarked_attacks_keep_phones_and_source_geometry() {
+        const CASES: &[(&str, &[&str], &[&str])] = &[
+            ("études", &["étu", "des"], &["fr/eh", "fr/t fr/uh fr/d"]),
+            (
+                "travail",
+                &["tra", "vail"],
+                &["fr/t fr/r fr/ah", "fr/v fr/ah fr/y"],
+            ),
+            (
+                "dépenses",
+                &["dépen", "ses"],
+                &["fr/d fr/ae", "fr/p fr/en fr/s"],
+            ),
+            (
+                "crédit",
+                &["cré", "dit"],
+                &["fr/k fr/r fr/ae", "fr/d fr/ih"],
+            ),
+            (
+                "créance",
+                &["cré", "ance"],
+                &["fr/k fr/r fr/ae", "fr/en fr/s"],
+            ),
+            (
+                "toujours",
+                &["tou", "jours"],
+                &["fr/t fr/ou", "fr/j fr/ou fr/r"],
+            ),
+            (
+                "problèmes",
+                &["prob", "lèmes"],
+                &["fr/p fr/r fr/oo", "fr/b fr/l fr/ae fr/m"],
+            ),
+            (
+                "divorce",
+                &["di", "vorce"],
+                &["fr/d fr/ih", "fr/v fr/oo fr/r fr/s"],
+            ),
+        ];
+
+        for &(word, fragments, expected_phones) in CASES {
+            let mut notes: Vec<_> = fragments
+                .iter()
+                .enumerate()
+                .map(|(index, fragment)| {
+                    attack(index, fragment, Some(PronunciationLanguage::French))
+                })
+                .collect();
+            let layout: Vec<usize> = (0..fragments.len()).collect();
+            assert_eq!(audited_layout_words(&notes), vec![(layout, word)]);
+            let original_lyrics: Vec<_> = notes
+                .iter()
+                .map(|note| source(&note.lyric).unwrap().clone())
+                .collect();
+            let geometry: Vec<_> = notes
+                .iter()
+                .map(|note| (note.onset_ticks, note.duration_ticks, note.pitch))
+                .collect();
+            let note_ids: Vec<_> = (0..notes.len())
+                .map(|index| format!("note-{index}"))
+                .collect();
+
+            let diagnostics = apply_with_predictor(&mut notes, &note_ids, true, None);
+
+            for (index, note) in notes.iter().enumerate() {
+                let ProjectedLyric::Pronounced {
+                    source, phonemes, ..
+                } = &note.lyric
+                else {
+                    panic!("attack {} was not pronounced for {word}", index);
+                };
+                assert_eq!(source.as_ref(), &original_lyrics[index]);
+                assert_eq!(source.raw, fragments[index]);
+                assert_eq!(source.id, format!("lyric-{index}"));
+                assert_eq!(phonemes, expected_phones[index]);
+            }
+            assert_eq!(
+                notes
+                    .iter()
+                    .map(|note| (note.onset_ticks, note.duration_ticks, note.pitch))
+                    .collect::<Vec<_>>(),
+                geometry
+            );
+            assert_eq!(
+                diagnostics
+                    .iter()
+                    .filter(|diagnostic| diagnostic.code == APPLIED)
+                    .count(),
+                fragments.len()
+            );
+        }
+    }
+
+    #[test]
+    fn local_layouts_reject_source_and_text_boundaries() {
+        let french = Some(PronunciationLanguage::French);
+
+        let mut gap = vec![attack(0, "tra", french), attack(1, "vail", french)];
+        gap[1].onset_ticks = 960;
+        assert_not_recovered(gap, "travail");
+
+        let mut row = vec![attack(0, "tra", french), attack(1, "vail", french)];
+        source_mut(&mut row[1]).lane = "2".into();
+        assert_not_recovered(row, "travail");
+
+        let mut verse = vec![attack(0, "tra", french), attack(1, "vail", french)];
+        source_mut(&mut verse[1]).verse = 2;
+        assert_not_recovered(verse, "travail");
+
+        let mut voice = vec![attack(0, "tra", french), attack(1, "vail", french)];
+        for (index, note) in voice.iter_mut().enumerate() {
+            note.source_evidence = Some(NoteEvidence {
+                note_id: format!("source-{index}"),
+                note_on_event_id: format!("on-{index}"),
+                note_off_event_id: format!("off-{index}"),
+                lyric_id: Some(format!("lyric-{index}")),
+                lyric_event_id: Some(format!("event-{index}")),
+                origin: Some(NoteOrigin {
+                    track_id: "track-1".into(),
+                    note_on_order: index as u32,
+                    note_off_order: index as u32 + 1,
+                    source: NoteSource {
+                        part_id: Some("part-1".into()),
+                        staff_id: Some("staff-1".into()),
+                        voice: Some(format!("voice-{}", index + 1)),
+                        ..NoteSource::default()
+                    },
+                    lyric_conflict: false,
+                    continuation: None,
+                }),
+            });
+        }
+        assert_not_recovered(voice, "travail");
+
+        let mut single = vec![attack(0, "tra", french), attack(1, "vail", french)];
+        source_mut(&mut single[1]).syllabic = Some(Syllabic::Single);
+        assert_not_recovered(single, "travail");
+
+        let whitespace = vec![attack(0, "tra ", french), attack(1, "vail", french)];
+        assert_not_recovered(whitespace, "travail");
+
+        let punctuation = vec![attack(0, "tra,", french), attack(1, "vail", french)];
+        assert_not_recovered(punctuation, "travail");
+
+        let manual_hint = vec![
+            attack(0, "tra[fr/t fr/r fr/ah]", french),
+            attack(1, "vail", french),
+        ];
+        assert_not_recovered(manual_hint, "travail");
+
+        let language_change = vec![
+            attack(0, "tra", french),
+            attack(1, "vail", Some(PronunciationLanguage::English)),
+        ];
+        assert_not_recovered(language_change, "travail");
+
+        let unrelated_words = vec![attack(0, "ses", french), attack(1, "des", french)];
+        assert_not_recovered(unrelated_words, "sesdes");
+    }
+
+    #[derive(Default)]
+    struct RecordingPredictor(Mutex<Vec<Vec<String>>>);
+
+    impl LiaisonPredictor for RecordingPredictor {
+        fn predict(&self, tokens: &[String]) -> Result<Vec<Label>, Failure> {
+            self.0.lock().unwrap().push(tokens.to_vec());
+            Ok(vec![Label::None; tokens.len()])
+        }
+    }
+
+    #[test]
+    fn local_attack_layouts_do_not_enter_remote_liaison_lookup() {
+        let notes = vec![
+            attack(0, "tra", Some(PronunciationLanguage::French)),
+            attack(1, "vail", Some(PronunciationLanguage::French)),
+            attack(2, "encore", Some(PronunciationLanguage::French)),
+            attack(3, "ici", Some(PronunciationLanguage::French)),
+        ];
+        let predictor = RecordingPredictor::default();
+        let words = vec![
+            (0, 1, "travail".into()),
+            (2, 2, "encore".into()),
+            (3, 3, "ici".into()),
+        ];
+        let note_ids = vec![String::new(); notes.len()];
+        let mut diagnostics = Vec::new();
+
+        predict_phrases(
+            &notes,
+            &words,
+            Some(&predictor),
+            &note_ids,
+            &mut diagnostics,
+            true,
+            None,
+        );
+
+        assert_eq!(*predictor.0.lock().unwrap(), vec![vec!["encore", "ici"]]);
+        assert!(contextual_readings(&notes).is_empty());
+    }
+
+    #[test]
+    fn doubtful_contractions_stay_source_owned_but_attested_tokens_work() {
+        assert_eq!(lexical("oh").as_deref(), Some("fr/oh"));
+        assert!(lexical("t'imagine").is_some());
+
+        assert_eq!(lexical("c'que").as_deref(), Some("fr/s fr/k fr/ee"));
+        for raw in ["s’rait", "r’gardes", "comm’"] {
+            let mut note = vec![attack(0, raw, Some(PronunciationLanguage::French))];
+            let diagnostics = apply_with_predictor(&mut note, &["note-0".into()], true, None);
+            assert!(matches!(&note[0].lyric, ProjectedLyric::Source(_)), "{raw}");
+            assert!(
+                diagnostics
+                    .iter()
+                    .any(|diagnostic| diagnostic.code == UNSUPPORTED),
+                "{raw}"
+            );
+        }
+
+        let mut accepted = vec![
+            attack(0, "t’imagine", Some(PronunciationLanguage::French)),
+            attack(1, "oh", Some(PronunciationLanguage::French)),
+        ];
+        apply_with_predictor(
+            &mut accepted,
+            &["note-0".into(), "note-1".into()],
+            true,
+            None,
+        );
+        assert!(matches!(
+            &accepted[0].lyric,
+            ProjectedLyric::Pronounced { phonemes, .. }
+                if phonemes == "fr/t fr/ih fr/m fr/ah fr/j fr/ih fr/n"
+        ));
+        assert!(matches!(
+            &accepted[1].lyric,
+            ProjectedLyric::Pronounced { phonemes, .. } if phonemes == "fr/oh"
+        ));
+    }
+
+    #[test]
+    fn fatigue_fragments_remain_ambiguous() {
+        let mut notes = vec![
+            attack(0, "fati", Some(PronunciationLanguage::French)),
+            attack(1, "gue", Some(PronunciationLanguage::French)),
+        ];
+        assert!(audited_layout_words(&notes).is_empty());
+        let diagnostics =
+            apply_with_predictor(&mut notes, &["note-0".into(), "note-1".into()], true, None);
+        assert!(notes
+            .iter()
+            .all(|note| matches!(&note.lyric, ProjectedLyric::Source(_))));
+        assert!(diagnostics
+            .iter()
+            .any(|diagnostic| diagnostic.code == UNSUPPORTED));
+    }
+}
+
+#[cfg(test)]
+mod local_liaison_tests {
+    use super::*;
+
+    #[test]
+    fn local_fallback_requires_attested_grammatical_context_and_safe_onsets() {
+        assert_eq!(local_liaison("on", "entend"), Some(Label::Ln));
+        assert_eq!(local_liaison("petit", "enfant"), Some(Label::Lt));
+        assert_eq!(local_liaison("petits", "enfants"), Some(Label::Lz));
+        assert_eq!(local_liaison("petit", "ami"), Some(Label::Lt));
+        assert_eq!(local_liaison("petits", "amis"), Some(Label::Lz));
+        assert_eq!(local_liaison("petit", "amis"), None);
+        assert_eq!(local_liaison("petits", "ami"), None);
+        assert_eq!(local_liaison("vieux", "enfants"), Some(Label::Lz));
+        assert_eq!(local_liaison("vieux", "hommes"), Some(Label::Lz));
+        assert_eq!(local_liaison("les", "hommes"), Some(Label::Lz));
+        assert_eq!(local_liaison("les", "hélicoptères"), Some(Label::Lz));
+        assert_eq!(local_liaison("vieux", "héros"), None);
+        assert_eq!(local_liaison("vieux", "aide"), None);
+        assert_eq!(local_liaison("on", "enfants"), None);
+        assert_eq!(local_liaison("les", "chats"), None);
+    }
 }

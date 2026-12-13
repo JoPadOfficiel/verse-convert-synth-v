@@ -7,6 +7,11 @@ use crate::engine::{
 
 pub fn authority(language: Language) -> String {
     use std::sync::OnceLock;
+    // German ownership uses OpenUtau's native phonemizer only. It has no
+    // Verse pronunciation authority or phone table.
+    if language == Language::German {
+        return format!("{}:native-only", super::POLICY);
+    }
     static IDENTITIES: OnceLock<[String; 4]> = OnceLock::new();
     let values = IDENTITIES.get_or_init(|| {
         [
@@ -76,14 +81,16 @@ pub fn known_reading(word: &str, key: &str, language: Language) -> Result<String
         Language::Spanish | Language::Portuguese => {
             diffsinger::confirmed_reading(language.projected(), &normalized)
         }
+        Language::German => None,
     };
     hint.ok_or_else(||Error::new("PRONUNCIATION_READING_UNSUPPORTED","Selected reading is absent, ambiguous or unrepresentable in the pinned pronunciation authority"))
 }
 
-pub fn apply(
+pub(crate) fn apply(
     track: &mut ProjectedTrack,
     snapshot: &super::Snapshot,
     words: &[super::source_map::Word],
+    before_lookup: bool,
 ) -> Vec<crate::engine::convert::Diagnostic> {
     let mut diagnostics = Vec::new();
     if snapshot.corrections.is_empty() {
@@ -97,6 +104,11 @@ pub fn apply(
             Ok(Some(c)) => c,
             Err(_) | Ok(None) => continue,
         };
+        // Confirmed English homographs are final before Lectura builds a
+        // context window. Other languages retain their post-layout priority.
+        if (correction.after.language == Some(Language::English)) != before_lookup {
+            continue;
+        }
         if !track.notes.iter().any(|n| word.matches_head(n)) {
             continue;
         }
@@ -116,7 +128,18 @@ pub fn apply(
         };
         let language = correction.after.language.unwrap();
         let result=if !attested(&word.key,&correction.after){Err(Error::new("PRONUNCIATION_READING_AUTHORITY_UNQUALIFIED","A native variant label is not a Verse reading; exact explicit phone evidence and a matching pinned authority are required"))}else{known_reading(&word.key,key,language)}.and_then(|hint|{
-            let vowels=match language {Language::French|Language::English=>lexical::vowel_count(&hint),_=>diffsinger::target_vowel_count(language.projected(),&hint)};
+            let vowels = match language {
+                Language::French | Language::English => lexical::vowel_count(&hint),
+                Language::Spanish | Language::Portuguese => {
+                    diffsinger::target_vowel_count(language.projected(), &hint)
+                }
+                Language::German => {
+                    return Err(Error::new(
+                        "PRONUNCIATION_READING_UNSUPPORTED",
+                        "German pronunciation is delegated to OpenUtau's native phonemizer",
+                    ));
+                }
+            };
             if vowels!=word.attacks{return Err(Error::new("PRONUNCIATION_READING_ALLOCATION","Known reading vowel count differs from source-owned attacks; holds do not consume vowels"));}
             if correction.after.phones.as_ref().is_some_and(|phones|phones.iter().map(String::as_str).ne(hint.split_whitespace())) {
                 return Err(Error::new("PRONUNCIATION_PHONE_REUSE_UNQUALIFIED","Custom phone sequence differs from the known authority and cannot be promoted to an automatic hint"));

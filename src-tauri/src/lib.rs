@@ -999,8 +999,12 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             renderer_status,
             pronunciation_convert_files,
+            pronunciation_retry_analysis,
             pronunciation_export_svp,
             pronunciation_export_bundle,
+            pronunciation_lectura_status,
+            pronunciation_usage_history,
+            pronunciation_set_lectura_version,
             pronunciation_memory,
             pronunciation_compare,
             pronunciation_confirm,
@@ -2028,6 +2032,7 @@ mod output_tests {
                     diffsinger::PORTUGUESE_PHONEMIZER,
                     diffsinger::PORTUGUESE_NAME,
                 ),
+                German => (diffsinger::GERMAN_PHONEMIZER, diffsinger::GERMAN_NAME),
             }
         }
 

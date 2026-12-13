@@ -4,7 +4,7 @@ import { UploadIcon } from "@radix-ui/react-icons";
 import { Button } from "@/components/ui/button";
 import { commandErrorMessage, comparePronunciation, confirmPronunciation, exchangePronunciation, getPronunciationMemory, pickCorrectedProject, pickCorrectionExchange, setCorrectionStatus, type CorrectionsReview, type PronunciationMemory } from "@/lib/tauri";
 
-const LANGUAGE_NAMES: Record<string, string> = { fr: "French", en: "English", es: "Spanish", pt: "Portuguese" };
+const LANGUAGE_NAMES: Record<string, string> = { fr: "French", en: "English", es: "Spanish", pt: "Portuguese", de: "German" };
 const languageName = (language: string | null) => language ? LANGUAGE_NAMES[language] ?? language : "Unknown language";
 
 export function ImportedCorrectionsReview({ onClose, onReanalyse, onBusyChange, hasLoadedSongs }: { onClose: () => void; onReanalyse: () => Promise<void>; onBusyChange: (busy: boolean) => void; hasLoadedSongs: boolean }) {

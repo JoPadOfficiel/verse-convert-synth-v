@@ -138,12 +138,23 @@ Refusing is the point. OpenUtau's own MusicXML importer truncates the same
 timing at `Format/MusicXML.cs:128`, so a refusal is strictly more faithful than
 the software's native behaviour.
 
-Lyrics are source text. They survive byte for byte in any language and there is
-nothing to configure: `src-tauri/tests/language_fidelity.rs` proves it for
-French, Spanish, English, Portuguese, German, Polish and Turkish. Verse has
-never seen the voice database or singer a track will be sung with, so it does
-not fill `database.language` in a `.svp` and the `.ustx` target never writes a
-language at all.
+Verse preserves the original lyric text as source evidence. For an OpenUtau
+export, **Automatic FR + EN + ES + PT + DE** chooses a phonemizer for each supported
+word using local dictionaries and passage context. During analysis, Verse can
+send short, single-language phrases to Lectura's public v1 `lire` service for
+French liaisons and ambiguous English readings. For example, the verb *close*
+ends in /z/ and the adjective ends in /s/. Verse selects the matching local
+ARPAbet reading. Lectura's retention of lyrics is unknown.
+
+A lyric-free status check runs at startup and on refresh. If a lookup fails, Verse reports
+the cause and applies local rules to the affected phrases. Choose **Retry
+analysis** for a service error or **Convert anyway** to approve the saved
+result for that file. Oversized phrases use local rules. Batch export skips
+files awaiting approval. Exports reuse the saved analysis without another lookup.
+Settings shows validated versions, published per-IP limits and seven UTC days
+of local usage. The current adapter supports v1. A new contract requires a
+compatible Verse update. Other clients on the same IP can also consume quota.
+See the [Lectura API contract](docs/formats-and-fidelity.md#lectura-reading-service).
 
 ## Complete preservation bundle
 
@@ -278,13 +289,15 @@ instrumental WAV in a bundle does not need one.
    re-analyses every loaded file, because the two targets accept different
    timings.
 4. **Pronunciation** defaults to **Automatic French + English + Spanish +
-   Portuguese**. Detection is fully offline: Verse reconstructs complete
+   Portuguese + German**. Detection runs offline. Verse reconstructs complete
    source-owned words, combines its bundled four-language detector with local
    lexical evidence and passage context, and handles both monolingual songs and
    language changes inside one vocal lane. French uses Millefeuille, English
    uses ARPAbet, and Spanish/Portuguese use bundled, pinned Montreal Forced
    Aligner pronunciation dictionaries for Spain/Latin America and
-   Brazil/Portugal. Verse emits a DiffSinger hint only when every applicable MFA
+   Brazil/Portugal. German routing uses local language cues and delegates the
+   reading to OpenUtau's German DiffSinger phonemizer. Short shared words can
+   remain ambiguous. Verse emits a Spanish or Portuguese hint only when every applicable MFA
    reading maps exactly to the verified OpenUtau base phone inventory and
    converges on one result; otherwise it preserves the source spelling and
    reports the unresolved pronunciation. No per-song language confirmation or
@@ -301,9 +314,9 @@ instrumental WAV in a bundle does not need one.
 9. Open the project — from inside a bundle it is under `project/` — and assign a
    Synthesizer V voice database or an OpenUtau singer to the vocal tracks.
 
-Automatic FR+EN+ES+PT is pronunciation routing, not translation: source words,
-identities, repeats and verse selection remain the source's. With OpenUtau
-0.1.569 or newer, Verse keeps each mixed-language vocal lane intact and writes
+Automatic FR+EN+ES+PT+DE preserves source words, identities, repeats and verse
+selection. With OpenUtau 0.1.569 or newer, Verse keeps each mixed-language
+vocal lane intact and writes
 the selected phonemizer on complete word heads; continuations inherit their
 word's choice. The bundled Spanish and Portuguese community TSVs are routing
 evidence only; separate MFA-derived TSVs retain external pronunciation readings
@@ -466,4 +479,8 @@ mistake those future application/domain seams for already shipped modules.
 
 ## License
 
-[MIT](LICENSE)
+Verse source code is distributed under the [MIT license](LICENSE). Bundled
+pronunciation dictionaries carry their own [attribution and license
+notices](public/licenses). Access to the Lectura service and rights to
+redistribute its code, datasets and model weights are separate. See
+[Lectura resources and licenses](docs/formats-and-fidelity.md#lectura-resources-and-licenses).
