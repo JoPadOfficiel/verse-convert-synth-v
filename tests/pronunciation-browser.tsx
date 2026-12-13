@@ -210,8 +210,18 @@ Object.assign(window, {
           audioChannels: 2,
           warnings: [],
         };
-        case "pronunciation_retry_analysis":
-          return fixture(payload.pronunciationProfile, payload.path as string, !retryReturnsClean, `browser-retry:${payload.path}`);
+        case "pronunciation_retry_analysis": {
+          const retried = fixture(payload.pronunciationProfile, payload.path as string, false, `browser-retry:${payload.path}`);
+          if (retryReturnsClean) return retried;
+          const error = {
+            code: "FRENCH_LIAISON_LOOKUP_FAILED",
+            message: "Lectura liaison response failed v1 alignment checks; local liaison rules retained.",
+          };
+          return {
+            ...retried, ok: false, error, msg: error.message,
+            pronunciationSnapshotId: payload.snapshotId,
+          };
+        }
         case "pronunciation_convert_files":
           if (mode === "reject") throw new Error("Injected reanalysis rejection");
           if (mode === "pending") await new Promise<void>((resolve) => { finishPending = resolve; });
@@ -444,6 +454,14 @@ async function run() {
         "Convert anyway must show the English and French transfer disclosure before export");
       const statusBeforeFallback = calls.filter((call) => call.command === "pronunciation_lectura_status").length;
       const retriesBeforeFallback = calls.filter((call) => call.command === "pronunciation_retry_analysis").length;
+      retryReturnsClean = false;
+      await clickInFile("retry.mscz", "Complete project");
+      await clickInFile("retry.mscz", "Retry analysis");
+      const failedCard = fileCard("retry.mscz");
+      check(failedCard.querySelector('[role="status"]')?.textContent?.includes("Retry failed. Lectura liaison response failed v1 alignment checks") &&
+        !failedCard.querySelector('[role="alert"]') &&
+        !calls.some((call) => call.command === "pronunciation_export_bundle"),
+        "A rejected retry shows its latest cause once without attempting complete export");
       retryReturnsClean = true;
       await clickInFile("retry.mscz", "Retry analysis");
       check(last("pronunciation_retry_analysis").snapshotId === "browser-frozen:/test/retry.mscz" &&
@@ -472,7 +490,7 @@ async function run() {
       check(last("pronunciation_export_svp").snapshotId === "browser-frozen:/test/fallback.mscz",
         "Convert anyway must export the approved sealed local snapshot");
       check(calls.filter((call) => call.command === "pronunciation_lectura_status").length === statusBeforeFallback &&
-        calls.filter((call) => call.command === "pronunciation_retry_analysis").length === retriesBeforeFallback + 1,
+        calls.filter((call) => call.command === "pronunciation_retry_analysis").length === retriesBeforeFallback + 2,
         "Convert anyway and bundle export must make no additional Lectura calls");
       await clickInFile("retry.mscz", "Vocals only");
       check(last("pronunciation_export_svp").snapshotId === "browser-retry:/test/retry.mscz",

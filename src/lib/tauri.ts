@@ -138,12 +138,16 @@ const LECTURA_PHRASE_LIMITS = new Set([
   "ENGLISH_READING_PHRASE_LIMIT",
 ]);
 
+export function isLecturaLookupFailure(code: string | undefined): boolean {
+  return code !== undefined && LECTURA_LOOKUP_FAILURES.has(code);
+}
+
 export function lecturaExportIssue(file: FileResult) {
   const diagnostics = file.warnings
     .concat(file.parts.flatMap((part) => part.warnings))
     .concat(file.tracks.flatMap((track) => track.warnings));
   return (
-    diagnostics.find((warning) => LECTURA_LOOKUP_FAILURES.has(warning.code)) ??
+    diagnostics.find((warning) => isLecturaLookupFailure(warning.code)) ??
     diagnostics.find((warning) => LECTURA_PHRASE_LIMITS.has(warning.code))
   );
 }

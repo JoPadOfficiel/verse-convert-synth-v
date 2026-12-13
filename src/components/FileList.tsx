@@ -15,7 +15,7 @@ import type {
   PartInfo,
   SourceRole,
 } from "@/lib/tauri";
-import { lecturaExportIssue } from "@/lib/tauri";
+import { isLecturaLookupFailure, lecturaExportIssue } from "@/lib/tauri";
 import {
   exportProgressPercent,
   type FileExportProgress,
@@ -31,6 +31,8 @@ const ROLE_LABEL: Record<SourceRole, string> = {
   metadata: "Metadata",
   ambiguous: "Unspecified musical role",
 };
+
+export type FileOperationError = string | { lecturaRetryMessage: string };
 
 /**
  * The words this copy borrows from the selected export target. Each target names
@@ -207,7 +209,7 @@ function Row({
 }: {
   item: FileResult;
   busy: boolean;
-  exportError?: string;
+  exportError?: FileOperationError;
   exportProgress?: FileExportProgress;
   exportTarget: ExportTarget;
   approvedLecturaFallbacks: Record<string, string>;
@@ -251,10 +253,8 @@ function Row({
   ).length;
   const noteCount = grouped.length - warningCount;
   const lecturaIssue = lecturaExportIssue(item);
-  const lecturaServiceFailure = [
-    "FRENCH_LIAISON_LOOKUP_FAILED",
-    "ENGLISH_READING_LOOKUP_FAILED",
-  ].includes(lecturaIssue?.code ?? "");
+  const lecturaServiceFailure = isLecturaLookupFailure(lecturaIssue?.code);
+  const retryMessage = typeof exportError === "object" ? exportError.lecturaRetryMessage : undefined;
   const fallbackApproved = Boolean(
     item.pronunciationSnapshotId &&
       approvedLecturaFallbacks[item.path] === item.pronunciationSnapshotId,
@@ -375,7 +375,7 @@ function Row({
                 </div>
               </div>
             )}
-            {exportError && (
+            {typeof exportError === "string" && exportError && (
               <div className="text-xs text-destructive" role="alert">
                 {exportError}
               </div>
@@ -424,7 +424,7 @@ function Row({
       {item.ok && lecturaIssue && (
         <div className="flex flex-wrap items-center gap-2 border-t px-3 py-2 text-xs">
           <span className="min-w-0 flex-1 text-warning" role="status">
-            {lecturaIssue.message}
+            {retryMessage ? `Retry failed. ${retryMessage}` : lecturaIssue.message}
           </span>
           {lecturaServiceFailure && (
             <Button size="sm" variant="outline" disabled={busy} onClick={() => onRetryLectura(item)}>
@@ -488,7 +488,7 @@ export function FileList({
 }: {
   items: FileResult[];
   busy: boolean;
-  exportErrors: Record<string, string>;
+  exportErrors: Record<string, FileOperationError>;
   exportProgress: Record<string, FileExportProgress>;
   exportTarget: ExportTarget;
   approvedLecturaFallbacks: Record<string, string>;

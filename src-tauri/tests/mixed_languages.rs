@@ -1795,10 +1795,7 @@ fn lectura_receives_only_contiguous_automatic_french_spans() {
         Some(&predictor),
     );
     assert!(result.ok, "{:?}", result.msg);
-    assert_eq!(
-        *predictor.0.lock().unwrap(),
-        vec![vec!["tes", "yeux"], vec!["bonjour", "merci"]]
-    );
+    assert_eq!(*predictor.0.lock().unwrap(), vec![vec!["tes", "yeux"]]);
     let notes = &result.svp.unwrap().tracks[0].notes;
     for index in [2, 3] {
         assert_eq!(

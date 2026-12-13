@@ -10,7 +10,7 @@ import {
 } from "@radix-ui/react-icons";
 import { Button } from "@/components/ui/button";
 import { Dropzone } from "@/components/Dropzone";
-import { FileList } from "@/components/FileList";
+import { FileList, type FileOperationError } from "@/components/FileList";
 import { Settings } from "@/components/Settings";
 import { ImportedCorrectionsReview } from "@/components/ImportedCorrectionsReview";
 import {
@@ -28,6 +28,7 @@ import {
   getPronunciationUsage,
   getRendererStatus,
   isAudioUnavailableErrorCode,
+  isLecturaLookupFailure,
   pickFiles,
   retryPronunciationAnalysis,
   setLecturaVersion,
@@ -97,7 +98,7 @@ export default function App() {
   const [exportTarget, setExportTarget] = useState<ExportTarget>("ustx");
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [overrides, setOverrides] = useState<Overrides>({});
-  const [exportErrors, setExportErrors] = useState<Record<string, string>>({});
+  const [exportErrors, setExportErrors] = useState<Record<string, FileOperationError>>({});
   const [lecturaFallbackApprovals, setLecturaFallbackApprovals] = useState<Record<string, string>>({});
   const [exportProgress, setExportProgress] = useState<
     Record<string, FileExportProgress>
@@ -474,9 +475,12 @@ export default function App() {
           return next;
         });
       } else {
+        const message = result.error?.message ?? result.msg ?? "Retry analysis failed; the prior snapshot is still available.";
         setExportErrors((previous) => ({
           ...previous,
-          [item.path]: result.msg ?? "Retry analysis failed; the prior snapshot is still available.",
+          [item.path]: isLecturaLookupFailure(result.error?.code)
+            ? { lecturaRetryMessage: message }
+            : message,
         }));
       }
     } catch (error) {

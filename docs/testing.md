@@ -579,7 +579,8 @@ broaden an allowlist merely to make a corpus total green.
 `engine::lectura::tests` uses a loopback HTTP server, never the public provider,
 to verify the lyric-free `/v1` status GET, all advertised v1 service-limit units,
 the unauthenticated `/v1/lire` body (`texte` and `langue`), strict Unicode-scalar
-form/offset alignment, apostrophe elision spans, `jonction` values, the five
+form/offset alignment, apostrophe elision and clitic spans, French fixed
+expressions, `enchainement`, and the five
 locally mapped consonant labels, malformed/unknown response data, HTTP status
 and `Retry-After`, network/timeout failures, redirect refusal and response/request
 bounds. Provider phone fields are never serialized to USTX. `french_phonetics`
@@ -609,7 +610,7 @@ pinned OpenUtau version with a compatible French bank and listening to `tes yeux
 `et un` and `des héros`. HTTP labels, YAML and native compatibility do not prove
 audible liaison quality.
 
-An explicit synthetic live check is available (three phrase requests):
+An explicit synthetic live check is available:
 
 ```sh
 VERSE_LECTURA_PROBE_OUTPUT_DIR=/path/to/new-output-directory \

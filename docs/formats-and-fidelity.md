@@ -342,9 +342,12 @@ by Automatic. An invalid individual reading response rejects that phrase and
 keeps local readings. Contract selection survives a single malformed response.
 
 Verse aligns every response word's `forme`, `debut` and `fin` against the
-submitted phrase using Unicode scalar offsets. In French, apostrophe elision may split a
-source token only when its forms concatenate back to that exact token. At a
-source-word boundary, only recognized `jonction` values are accepted. For
+submitted phrase using Unicode scalar offsets. The French reader accepts
+documented elisions and clitics inside a source word when their spans match
+the submitted spelling. Lectura may group a fixed expression such as
+*bonne année*. Verse preserves each original word and keeps its local rules
+at boundaries inside the group. An aligned `enchainement` adds no liaison
+phone because the consonant already belongs to the preceding word. For
 `liaison`, Verse decodes one final aligned consonant suffix, converts it to a
 local label (`Lz`, `Lt`, `Ln`, `Lr` or `Lp`), checks it against the source
 spelling, then discards the provider value. Only Verse's existing Millefeuille
@@ -357,8 +360,11 @@ request timeout four seconds, with no retries or redirects. Phrases are bounded
 by an eight-second aggregate network budget per batch, 128 tokens, the current
 published v1 request character limit and 16 KiB serialized bodies; responses
 are capped at 256 KiB. Service unavailability stops later calls in the batch.
-HTTP failures retain only the supplied status code and numeric `Retry-After`
-when present. `FRENCH_LIAISON_LOOKUP_FAILED` and `ENGLISH_READING_LOOKUP_FAILED`
+Verse queries only French phrases that contain a possible liaison boundary.
+Identical French phrases within one score reuse a bounded in-memory cache of
+successful responses during analysis. Each use respects the source voice and
+local pronunciation checks. HTTP failures retain only the supplied status code
+and numeric `Retry-After` when present. `FRENCH_LIAISON_LOOKUP_FAILED` and `ENGLISH_READING_LOOKUP_FAILED`
 messages exclude request and response text. Both languages share the same
 budget and `lire` counters.
 

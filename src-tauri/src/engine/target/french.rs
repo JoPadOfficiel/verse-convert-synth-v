@@ -7,7 +7,9 @@ use std::{collections::HashMap, sync::OnceLock};
 
 use super::lexical as shared;
 use crate::engine::convert::{Diagnostic, DiagnosticSeverity};
-use crate::engine::lectura::{Failure, Label, LiaisonPredictor, LOOKUP_FAILED, MAX_TOKENS};
+use crate::engine::lectura::{
+    spelling_liaison, Failure, Label, LiaisonPredictor, LOOKUP_FAILED, MAX_TOKENS,
+};
 use crate::engine::midi::{Lyric, LyricExtension, LyricState, Syllabic};
 use crate::engine::projection::{ProjectedLyric, ProjectedNote, PronunciationLanguage};
 use crate::engine::syllable::{preserve_bracketed_melismas, touches, SYLLABLE_HYPHENS};
@@ -991,9 +993,8 @@ fn local_liaison(left: &str, right: &str) -> Option<Label> {
 }
 
 fn provider_label_is_allowed(left: &str, right: &str, label: Label) -> bool {
-    label == Label::None
-        || (liaison_target_is_vowel_initial(right)
-            && crate::engine::lectura::local_spelling_allows(left, label))
+    matches!(label, Label::None | Label::Unspecified)
+        || (liaison_target_is_vowel_initial(right) && spelling_liaison(left) == Some(label))
 }
 
 /// Next attack inside this source row, allowing only touching genuine holds.
@@ -2259,16 +2260,6 @@ fn predict_phrases(
         while end < words.len() && safe_word(end) && connected(&words[end - 1], &words[end]) {
             end += 1;
         }
-        if end - start > MAX_TOKENS {
-            diagnostics.push(Diagnostic {
-                code: crate::engine::lectura::PHRASE_LIMIT.into(),
-                severity: DiagnosticSeverity::Warning,
-                message: Failure::Limit.message(),
-                source_id: Some(note_ids[words[start].0].clone()),
-            });
-            start = end;
-            continue;
-        }
         // Explicit French is a rendering choice, not permission to transfer
         // foreign text. Read-only local routing uses this guarded source phrase
         // so shared French words retain their context. Automatic ownership is
@@ -2299,14 +2290,20 @@ fn predict_phrases(
             while lookup_end < end && french[lookup_end - start] {
                 lookup_end += 1;
             }
-            if lookup_end - lookup_start >= 2
-                && cross_lane_boundaries.is_none_or(|boundaries| {
-                    words[lookup_start..lookup_end]
-                        .iter()
-                        .any(|(head, tail, _)| boundaries.range(*head..=*tail).next().is_some())
-                })
-            {
-                let labels = if crate::pronunciation::check_work().is_err() {
+            // A phrase without any usable boundary cannot change the local
+            // reading. Keep whole context in requests for the remaining phrases.
+            if tokens[lookup_start..lookup_end].windows(2).any(|pair| {
+                let left = pair[0].as_deref().unwrap();
+                let right = pair[1].as_deref().unwrap();
+                spelling_liaison(left).is_some() && liaison_target_is_vowel_initial(right)
+            }) && cross_lane_boundaries.is_none_or(|boundaries| {
+                words[lookup_start..lookup_end]
+                    .iter()
+                    .any(|(head, tail, _)| boundaries.range(*head..=*tail).next().is_some())
+            }) {
+                let labels = if lookup_end - lookup_start > MAX_TOKENS {
+                    Err(Failure::Limit)
+                } else if crate::pronunciation::check_work().is_err() {
                     Err(Failure::Unavailable)
                 } else {
                     let phrase: Vec<_> = tokens[lookup_start..lookup_end]
@@ -2344,7 +2341,9 @@ fn predict_phrases(
                             .take(lookup_end - lookup_start - 1)
                             .enumerate()
                         {
-                            result.insert(lookup_start + offset, label);
+                            if label != Label::Unspecified {
+                                result.insert(lookup_start + offset, label);
+                            }
                         }
                     }
                     Err(error) => diagnostics.push(Diagnostic {
@@ -2597,14 +2596,14 @@ mod local_attack_layout_tests {
         let notes = vec![
             attack(0, "tra", Some(PronunciationLanguage::French)),
             attack(1, "vail", Some(PronunciationLanguage::French)),
-            attack(2, "encore", Some(PronunciationLanguage::French)),
-            attack(3, "ici", Some(PronunciationLanguage::French)),
+            attack(2, "on", Some(PronunciationLanguage::French)),
+            attack(3, "entend", Some(PronunciationLanguage::French)),
         ];
         let predictor = RecordingPredictor::default();
         let words = vec![
             (0, 1, "travail".into()),
-            (2, 2, "encore".into()),
-            (3, 3, "ici".into()),
+            (2, 2, "on".into()),
+            (3, 3, "entend".into()),
         ];
         let note_ids = vec![String::new(); notes.len()];
         let mut diagnostics = Vec::new();
@@ -2619,7 +2618,7 @@ mod local_attack_layout_tests {
             None,
         );
 
-        assert_eq!(*predictor.0.lock().unwrap(), vec![vec!["encore", "ici"]]);
+        assert_eq!(*predictor.0.lock().unwrap(), vec![vec!["on", "entend"]]);
         assert!(contextual_readings(&notes).is_empty());
     }
 

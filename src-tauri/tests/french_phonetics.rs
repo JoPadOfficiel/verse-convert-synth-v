@@ -86,7 +86,10 @@ fn lectura_labels_keep_base_phones_and_none_overrides_local_pairs() {
         let predictor = MockLiaison::new(Ok(Label::None));
         let diagnostics = predict(&mut notes, &predictor);
         assert!(!diagnostics.iter().any(|d| d.code == french::LIAISON));
-        assert_eq!(predictor.calls.lock().unwrap().len(), 1);
+        assert_eq!(
+            predictor.calls.lock().unwrap().len(),
+            usize::from(pair[0] == "tes")
+        );
         if pair[1] == "yeux" {
             assert_eq!(phones(&notes[1]), Some("fr/y fr/ee"));
         }
@@ -411,12 +414,15 @@ fn lectura_explicit_french_shared_words_keep_guarded_phrase_evidence() {
 #[test]
 fn lectura_preserves_qualified_echo_spelling_and_refuses_repairs_or_leading_punctuation() {
     use verse_lib::engine::midi::Syllabic;
-    let mut notes = direct_notes(&["les", "blanc", "an"]);
+    let mut notes = direct_notes(&["les", "blanc", "an", "deux", "amis"]);
     edit_source(&mut notes[1]).syllabic = Some(Syllabic::Begin);
     edit_source(&mut notes[2]).syllabic = Some(Syllabic::End);
     let predictor = MockLiaison::new(Ok(Label::None));
     predict(&mut notes, &predictor);
-    assert_eq!(*predictor.calls.lock().unwrap(), vec![vec!["les", "blanc"]]);
+    assert_eq!(
+        *predictor.calls.lock().unwrap(),
+        vec![vec!["les", "blanc", "deux", "amis"]]
+    );
     let mut notes = direct_notes(&["tes", "suis", "moi", "yeux"]);
     edit_source(&mut notes[1]).syllabic = Some(Syllabic::Begin);
     edit_source(&mut notes[2]).syllabic = Some(Syllabic::End);
