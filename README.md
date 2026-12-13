@@ -140,11 +140,21 @@ the software's native behaviour.
 
 Verse preserves the original lyric text as source evidence. For an OpenUtau
 export, **Automatic FR + EN + ES + PT + DE** chooses a phonemizer for each supported
-word using local dictionaries and passage context. French liaison analysis can
-send complete French words to Lectura's public v1 `lire` service. A lyric-free
-status check runs at startup and on refresh. If a lookup fails, Verse reports
-the safe service cause and uses local liaison rules. Exports reuse the sealed
-analysis without another lookup. See the [French liaison API exception](docs/formats-and-fidelity.md#french-liaison-api-exception).
+word using local dictionaries and passage context. During analysis, Verse can
+send short, single-language phrases to Lectura's public v1 `lire` service for
+French liaisons and ambiguous English readings. For example, the verb *close*
+ends in /z/ and the adjective ends in /s/. Verse selects the matching local
+ARPAbet reading. Lectura's retention of lyrics is unknown.
+
+A lyric-free status check runs at startup and on refresh. If a lookup fails, Verse reports
+the cause and applies local rules to the affected phrases. Choose **Retry
+analysis** for a service error or **Convert anyway** to approve the saved
+result for that file. Oversized phrases use local rules. Batch export skips
+files awaiting approval. Exports reuse the saved analysis without another lookup.
+Settings shows validated versions, published per-IP limits and seven UTC days
+of local usage. The current adapter supports v1. A new contract requires a
+compatible Verse update. Other clients on the same IP can also consume quota.
+See the [Lectura API contract](docs/formats-and-fidelity.md#lectura-reading-service).
 
 ## Complete preservation bundle
 
@@ -305,8 +315,8 @@ instrumental WAV in a bundle does not need one.
    Synthesizer V voice database or an OpenUtau singer to the vocal tracks.
 
 Automatic FR+EN+ES+PT+DE preserves source words, identities, repeats and verse
-selection. With OpenUtau
-0.1.569 or newer, Verse keeps each mixed-language vocal lane intact and writes
+selection. With OpenUtau 0.1.569 or newer, Verse keeps each mixed-language
+vocal lane intact and writes
 the selected phonemizer on complete word heads; continuations inherit their
 word's choice. The bundled Spanish and Portuguese community TSVs are routing
 evidence only; separate MFA-derived TSVs retain external pronunciation readings

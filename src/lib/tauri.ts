@@ -129,6 +129,25 @@ export type FileResult = {
   out: string | null;
 };
 
+const LECTURA_LOOKUP_FAILURES = new Set([
+  "FRENCH_LIAISON_LOOKUP_FAILED",
+  "ENGLISH_READING_LOOKUP_FAILED",
+]);
+const LECTURA_PHRASE_LIMITS = new Set([
+  "FRENCH_LIAISON_PHRASE_LIMIT",
+  "ENGLISH_READING_PHRASE_LIMIT",
+]);
+
+export function lecturaExportIssue(file: FileResult) {
+  const diagnostics = file.warnings
+    .concat(file.parts.flatMap((part) => part.warnings))
+    .concat(file.tracks.flatMap((track) => track.warnings));
+  return (
+    diagnostics.find((warning) => LECTURA_LOOKUP_FAILURES.has(warning.code)) ??
+    diagnostics.find((warning) => LECTURA_PHRASE_LIMITS.has(warning.code))
+  );
+}
+
 export type Overrides = Record<string, Record<number, boolean>>;
 export type PronunciationProfile =
   | "default"

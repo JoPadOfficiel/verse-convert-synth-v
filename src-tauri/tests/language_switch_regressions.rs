@@ -1,5 +1,5 @@
 use verse_lib::engine::language;
-use verse_lib::engine::midi::{Lyric, NoteSource, Syllabic};
+use verse_lib::engine::midi::{LineBreak, Lyric, NoteSource, Syllabic};
 use verse_lib::engine::projection::{
     NoteEvidence, NoteOrigin, ProjectedLyric, ProjectedNote, ProjectedTrack, PronunciationLanguage,
 };
@@ -16,6 +16,24 @@ fn note(text: &str, onset: u32, syllabic: Option<Syllabic>) -> ProjectedNote {
         lyric: ProjectedLyric::Source(Box::new(lyric)),
         source_evidence: None,
     }
+}
+
+fn karaoke_note(
+    text: &str,
+    raw: &str,
+    onset: u32,
+    duration: u32,
+    line_break: Option<LineBreak>,
+) -> ProjectedNote {
+    let mut result = note(text, onset, None);
+    result.duration_ticks = duration;
+    let ProjectedLyric::Source(source) = &mut result.lyric else {
+        panic!("KAR lyric remains source text")
+    };
+    source.raw = raw.to_owned();
+    source.raw_bytes = raw.as_bytes().to_vec();
+    source.line_break = line_break;
+    result
 }
 
 fn route(notes: &[ProjectedNote]) -> Vec<Option<PronunciationLanguage>> {
@@ -91,6 +109,95 @@ fn short_french_anchor_yields_to_complete_english_phrase_evidence() {
         route(&fragment),
         [Some(PronunciationLanguage::English); 3],
         "an incomplete source fragment inherits its source-row owner"
+    );
+}
+
+#[test]
+fn isolated_karaoke_homographs_use_bounded_same_row_english_evidence() {
+    let ta = [
+        karaoke_note("she's", "/She's", 0, 45, Some(LineBreak::Line)),
+        karaoke_note("ta", " ta", 120, 160, None),
+        karaoke_note("my", " my", 360, 160, None),
+        karaoke_note("heart", " heart", 600, 160, None),
+    ];
+    let ta_languages = route(&ta);
+    assert_eq!(ta_languages[1], Some(PronunciationLanguage::English));
+    let ProjectedLyric::Source(ta_source) = &ta[1].lyric else {
+        panic!("KAR token remains source text")
+    };
+    assert_eq!(ta_source.raw, " ta");
+    assert_eq!(ta_source.raw_bytes, b" ta");
+
+    let place = [
+        karaoke_note("new", "new ", 0, 21, None),
+        karaoke_note("pla", "pla", 40, 24, None),
+        karaoke_note("ce", "ce ", 77, 34, None),
+        karaoke_note("to", "to ", 118, 31, None),
+        karaoke_note("dwell", "dwell ", 161, 31, None),
+    ];
+    let place_languages = route(&place);
+    assert_eq!(
+        place_languages[1..3],
+        [Some(PronunciationLanguage::English); 2],
+        "dictionary-recovered place follows English evidence across short KAR gaps"
+    );
+    for (index, raw) in [(1, "pla"), (2, "ce ")] {
+        let ProjectedLyric::Source(source) = &place[index].lyric else {
+            panic!("KAR fragment remains source text")
+        };
+        assert_eq!(source.raw, raw);
+        assert_eq!(source.raw_bytes, raw.as_bytes());
+    }
+
+    let tale = [
+        karaoke_note("got", "got ", 0, 28, None),
+        karaoke_note("a", "a ", 42, 22, None),
+        karaoke_note("tale", "tale ", 79, 21, None),
+        karaoke_note("to", "to ", 156, 34, None),
+        karaoke_note("tell", "tell", 197, 34, None),
+    ];
+    assert_eq!(
+        route(&tale)[2],
+        Some(PronunciationLanguage::English),
+        "tale follows independent English anchors across unresolved a"
+    );
+    let ProjectedLyric::Source(tale_source) = &tale[2].lyric else {
+        panic!("KAR token remains source text")
+    };
+    assert_eq!(tale_source.raw, "tale ");
+}
+
+#[test]
+fn gapped_karaoke_word_with_dash_and_space_keeps_english_ownership() {
+    let notes = [
+        karaoke_note("hel-", "hel-", 0, 120, Some(LineBreak::Line)),
+        karaoke_note("lo", "lo ", 360, 120, None),
+    ];
+    assert_eq!(
+        route(&notes),
+        [Some(PronunciationLanguage::English); 2],
+        "the marked KAR stream ties hel- and lo together across the rest"
+    );
+    for (note, expected_raw) in notes.iter().zip(["hel-", "lo "]) {
+        let ProjectedLyric::Source(source) = &note.lyric else {
+            panic!("KAR fragment remains source text")
+        };
+        assert_eq!(source.raw, expected_raw);
+    }
+}
+
+#[test]
+fn karaoke_line_start_keeps_a_genuine_french_switch() {
+    let notes = [
+        karaoke_note("she", "she", 0, 45, None),
+        karaoke_note("ta", "/ta", 120, 80, Some(LineBreak::Line)),
+        karaoke_note("maison", " maison", 240, 80, None),
+        karaoke_note("bleue", " bleue", 360, 80, None),
+    ];
+    assert_eq!(
+        route(&notes)[1],
+        Some(PronunciationLanguage::French),
+        "English context before a KAR line start cannot override French text after it"
     );
 }
 

@@ -1,4 +1,5 @@
-//! Backend-only French liaison lookup. Provider pronunciation data is ignored.
+//! Backend-only French liaison and English reading context lookup.
+//! Provider pronunciation data is ignored.
 use serde::{Deserialize, Serialize};
 use std::{
     collections::HashMap,
@@ -8,10 +9,15 @@ use std::{
 };
 
 pub const LOOKUP_FAILED: &str = "FRENCH_LIAISON_LOOKUP_FAILED";
+pub const PHRASE_LIMIT: &str = "FRENCH_LIAISON_PHRASE_LIMIT";
+pub const ENGLISH_LOOKUP_FAILED: &str = "ENGLISH_READING_LOOKUP_FAILED";
+pub const ENGLISH_PHRASE_LIMIT: &str = "ENGLISH_READING_PHRASE_LIMIT";
 pub const STATUS_ENDPOINT: &str = "https://api.lectura.world/v1";
 pub const READ_ENDPOINT: &str = "https://api.lectura.world/v1/lire";
 pub const MAX_TOKENS: usize = 128;
 pub const MAX_CHARACTERS: usize = 2_000;
+pub const MAX_ENGLISH_CONTEXT_TOKENS: usize = 8;
+pub const MAX_ENGLISH_CONTEXT_CHARACTERS: usize = 256;
 const MAX_REQUEST_BYTES: usize = 16 * 1024;
 const MAX_RESPONSE_BYTES: u64 = 256 * 1024;
 
@@ -113,6 +119,61 @@ impl Failure {
             format!("{base} Retry after {seconds} seconds.")
         })
     }
+
+    pub fn english_message(self) -> String {
+        let base = match self.kind {
+            FailureKind::Unavailable => {
+                "Lectura English reading service unavailable; local dictionary readings retained."
+                    .to_owned()
+            }
+            FailureKind::Timeout => {
+                "Lectura English reading lookup timed out; local dictionary readings retained."
+                    .to_owned()
+            }
+            FailureKind::Network => {
+                "Lectura English reading network lookup failed; local dictionary readings retained."
+                    .to_owned()
+            }
+            FailureKind::Http => format!(
+                "Lectura English reading lookup returned HTTP {}; local dictionary readings retained.",
+                self.http_status
+                    .map_or_else(|| "error".to_owned(), |status| status.to_string())
+            ),
+            FailureKind::InvalidResponse => {
+                "Lectura English reading response failed v1 alignment checks; local dictionary readings retained."
+                    .to_owned()
+            }
+            FailureKind::Limit => {
+                "Lectura English reading phrase exceeds v1 request limits; local dictionary readings retained."
+                    .to_owned()
+            }
+        };
+        self.retry_after_seconds.map_or(base.clone(), |seconds| {
+            format!("{base} Retry after {seconds} seconds.")
+        })
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum EnglishPartOfSpeech {
+    Adjective,
+    Adverb,
+    Noun,
+    Verb,
+    Other,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum EnglishTense {
+    Past,
+    Present,
+}
+
+/// Narrow provider evidence only. Raw Lectura fields and pronunciation data are discarded.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EnglishEvidence {
+    pub part_of_speech: EnglishPartOfSpeech,
+    pub tense: Option<EnglishTense>,
 }
 
 pub trait LiaisonPredictor: Send + Sync {
@@ -123,6 +184,16 @@ pub trait LiaisonPredictor: Send + Sync {
         _timeout: Duration,
     ) -> Result<Vec<Label>, Failure> {
         self.predict(tokens)
+    }
+    fn predict_english(&self, _tokens: &[String]) -> Result<Vec<EnglishEvidence>, Failure> {
+        Err(Failure::Unavailable)
+    }
+    fn predict_english_with_timeout(
+        &self,
+        tokens: &[String],
+        _timeout: Duration,
+    ) -> Result<Vec<EnglishEvidence>, Failure> {
+        self.predict_english(tokens)
     }
 }
 
@@ -145,7 +216,7 @@ struct Budget {
     available: bool,
 }
 impl Budget {
-    fn record(&mut self, elapsed: Duration, result: &Result<Vec<Label>, Failure>) {
+    fn record<T>(&mut self, elapsed: Duration, result: &Result<T, Failure>) {
         self.remaining = self.remaining.saturating_sub(elapsed);
         if result.as_ref().is_err_and(|failure| {
             matches!(
@@ -176,19 +247,53 @@ impl<'a> BudgetedPredictor<'a> {
             }),
         }
     }
+
+    fn with_budget<T>(
+        &self,
+        timeout: Duration,
+        call: impl FnOnce(&dyn LiaisonPredictor, Duration) -> Result<T, Failure>,
+    ) -> Result<T, Failure> {
+        let mut budget = self.budget.lock().map_err(|_| Failure::Unavailable)?;
+        if !budget.available
+            || budget.remaining.is_zero()
+            || crate::pronunciation::check_work().is_err()
+        {
+            return Err(Failure::Unavailable);
+        }
+        let timeout = budget.remaining.min(timeout);
+        let started = Instant::now();
+        let result = call(self.inner, timeout);
+        budget.record(started.elapsed(), &result);
+        result
+    }
 }
 impl LiaisonPredictor for BudgetedPredictor<'_> {
     fn predict(&self, tokens: &[String]) -> Result<Vec<Label>, Failure> {
-        let mut budget = self.budget.lock().map_err(|_| Failure::Unavailable)?;
-        if !budget.available || budget.remaining.is_zero() {
-            return Err(Failure::Unavailable);
-        }
-        let started = Instant::now();
-        let result = self
-            .inner
-            .predict_with_timeout(tokens, budget.remaining.min(Duration::from_secs(4)));
-        budget.record(started.elapsed(), &result);
-        result
+        self.predict_with_timeout(tokens, Duration::from_secs(4))
+    }
+
+    fn predict_with_timeout(
+        &self,
+        tokens: &[String],
+        timeout: Duration,
+    ) -> Result<Vec<Label>, Failure> {
+        self.with_budget(timeout.min(Duration::from_secs(4)), |inner, timeout| {
+            inner.predict_with_timeout(tokens, timeout)
+        })
+    }
+
+    fn predict_english(&self, tokens: &[String]) -> Result<Vec<EnglishEvidence>, Failure> {
+        self.predict_english_with_timeout(tokens, Duration::from_secs(4))
+    }
+
+    fn predict_english_with_timeout(
+        &self,
+        tokens: &[String],
+        timeout: Duration,
+    ) -> Result<Vec<EnglishEvidence>, Failure> {
+        self.with_budget(timeout.min(Duration::from_secs(4)), |inner, timeout| {
+            inner.predict_english_with_timeout(tokens, timeout)
+        })
     }
 }
 
@@ -254,6 +359,12 @@ impl Client {
                 .min(MAX_CHARACTERS);
         }
         client
+    }
+
+    #[cfg(test)]
+    pub(crate) fn loopback(origin: &str) -> Self {
+        assert!(origin.starts_with("http://127.0.0.1:"));
+        Self::new(origin, Duration::from_secs(4))
     }
 
     fn new(origin: &str, timeout: Duration) -> Self {
@@ -339,7 +450,7 @@ impl Client {
                 daily_characters_per_ip: None,
                 reset: envelope.resultat.remise_a_zero,
                 message: Some(
-                    "Lectura returned an unrecognized service contract; Automatic will use local liaison rules.".into(),
+                    "Unrecognized Lectura contract. Update Verse to support this service version. Local readings remain available.".into(),
                 ),
                 services: Vec::new(),
             });
@@ -353,9 +464,8 @@ impl Client {
             max_characters_per_request: Some(read.max_par_requete),
             daily_characters_per_ip: Some(read.quota_par_jour_et_par_ip),
             reset: envelope.resultat.remise_a_zero,
-            message: (!open).then(|| {
-                "Lectura lire service is closed; local liaison rules remain available.".into()
-            }),
+            message: (!open)
+                .then(|| "Lectura Read is closed. Local readings remain available.".into()),
             services,
         })
     }
@@ -366,6 +476,59 @@ impl Client {
         } else {
             Failure::Network
         }
+    }
+
+    fn post_read(
+        &self,
+        phrase: &str,
+        language: &'static str,
+        timeout: Option<Duration>,
+    ) -> Result<Vec<u8>, Failure> {
+        if phrase.chars().count() > self.max_characters {
+            return Err(Failure::Limit);
+        }
+        let body = serde_json::to_vec(&Request {
+            texte: phrase.to_owned(),
+            langue: language,
+            options: None,
+        })
+        .map_err(|_| Failure::Limit)?;
+        if body.len() > MAX_REQUEST_BYTES {
+            return Err(Failure::Limit);
+        }
+        let http = self.http.as_ref().map_err(|failure| *failure)?;
+        let mut request = http
+            .post(&self.read_endpoint)
+            .header(reqwest::header::CONTENT_TYPE, "application/json")
+            .body(body);
+        if let Some(timeout) = timeout {
+            request = request.timeout(timeout);
+        }
+        let character_count = phrase.chars().count() as u64;
+        let request_day = current_utc_day();
+        let response = match request.send() {
+            Ok(response) => {
+                if let Some(usage) = &self.usage {
+                    usage.lire_request_submitted(character_count, request_day);
+                }
+                response
+            }
+            Err(error) => {
+                if !error.is_connect() {
+                    if let Some(usage) = &self.usage {
+                        usage.lire_request_submitted(character_count, request_day);
+                    }
+                }
+                return Err(Self::transport_failure(error));
+            }
+        };
+        if !response.status().is_success() {
+            return Err(Failure::http(
+                response.status().as_u16(),
+                retry_after(&response),
+            ));
+        }
+        read_bounded(response)
     }
 }
 
@@ -394,6 +557,31 @@ struct ReadWord {
     phone: Option<String>,
     // Only a supported final liaison suffix is decoded into a local enum. The
     // full field, IPA, POS, morphology and every other provider field are discarded.
+}
+
+#[derive(Deserialize)]
+struct EnglishResponse {
+    resultat: Vec<EnglishReadResult>,
+}
+#[derive(Deserialize)]
+struct EnglishReadResult {
+    ortho: String,
+    mots: Vec<EnglishReadWord>,
+}
+#[derive(Deserialize)]
+struct EnglishReadWord {
+    forme: String,
+    debut: usize,
+    fin: usize,
+    jonction: String,
+    analyse: EnglishReadAnalysis,
+}
+#[derive(Deserialize)]
+struct EnglishReadAnalysis {
+    upos: String,
+    confiance: f64,
+    #[serde(default)]
+    traits: HashMap<String, String>,
 }
 
 #[derive(Deserialize)]
@@ -609,6 +797,90 @@ fn validate_alignment(
     Ok(result)
 }
 
+fn validate_english_analysis(analysis: EnglishReadAnalysis) -> Result<EnglishEvidence, Failure> {
+    if !analysis.confiance.is_finite()
+        || !(0.0..=1.0).contains(&analysis.confiance)
+        || analysis
+            .traits
+            .iter()
+            .any(|(name, value)| name.trim().is_empty() || value.trim().is_empty())
+    {
+        return Err(Failure::InvalidResponse);
+    }
+    let part_of_speech = match analysis.upos.as_str() {
+        "ADJ" => EnglishPartOfSpeech::Adjective,
+        "ADV" => EnglishPartOfSpeech::Adverb,
+        "NOUN" => EnglishPartOfSpeech::Noun,
+        "VERB" => EnglishPartOfSpeech::Verb,
+        "ADP" | "AUX" | "CCONJ" | "DET" | "INTJ" | "NUM" | "PART" | "PRON" | "PROPN" | "PUNCT"
+        | "SCONJ" | "SYM" | "X" => EnglishPartOfSpeech::Other,
+        _ => return Err(Failure::InvalidResponse),
+    };
+    // A minority-confidence tag cannot decide a dictionary variant.
+    if analysis.confiance <= 0.5 {
+        return Ok(EnglishEvidence {
+            part_of_speech: EnglishPartOfSpeech::Other,
+            tense: None,
+        });
+    }
+    let tense = match analysis.traits.get("Tense").map(String::as_str) {
+        Some("Past") => Some(EnglishTense::Past),
+        Some("Pres" | "Present") => Some(EnglishTense::Present),
+        _ => None,
+    };
+    Ok(EnglishEvidence {
+        part_of_speech,
+        tense,
+    })
+}
+
+fn validate_english_alignment(
+    phrase: &str,
+    tokens: &[String],
+    response: EnglishResponse,
+) -> Result<Vec<EnglishEvidence>, Failure> {
+    if response.resultat.len() != 1 {
+        return Err(Failure::InvalidResponse);
+    }
+    let result = response.resultat.into_iter().next().unwrap();
+    if result.mots.len() != tokens.len()
+        || alignment_chars(&result.ortho) != alignment_chars(phrase)
+    {
+        return Err(Failure::InvalidResponse);
+    }
+
+    let source: Vec<char> = phrase.chars().collect();
+    let mut cursor = 0usize;
+    let mut evidence = Vec::with_capacity(tokens.len());
+    for (index, (token, word)) in tokens.iter().zip(result.mots).enumerate() {
+        if index > 0 {
+            if source.get(cursor) != Some(&' ') {
+                return Err(Failure::InvalidResponse);
+            }
+            cursor = cursor.checked_add(1).ok_or(Failure::InvalidResponse)?;
+        }
+        let start = cursor;
+        let end = start
+            .checked_add(token.chars().count())
+            .ok_or(Failure::InvalidResponse)?;
+        if word.debut != start || word.fin != end || word.jonction != "espace" {
+            return Err(Failure::InvalidResponse);
+        }
+        let source_form = source.get(start..end).ok_or(Failure::InvalidResponse)?;
+        if alignment_chars(&source_form.iter().collect::<String>()) != alignment_chars(token)
+            || alignment_chars(&word.forme) != alignment_chars(token)
+        {
+            return Err(Failure::InvalidResponse);
+        }
+        evidence.push(validate_english_analysis(word.analyse)?);
+        cursor = end;
+    }
+    if cursor != source.len() {
+        return Err(Failure::InvalidResponse);
+    }
+    Ok(evidence)
+}
+
 impl LiaisonPredictor for Client {
     fn predict(&self, tokens: &[String]) -> Result<Vec<Label>, Failure> {
         self.lookup(tokens, None)
@@ -619,6 +891,16 @@ impl LiaisonPredictor for Client {
         timeout: Duration,
     ) -> Result<Vec<Label>, Failure> {
         self.lookup(tokens, Some(timeout))
+    }
+    fn predict_english(&self, tokens: &[String]) -> Result<Vec<EnglishEvidence>, Failure> {
+        self.lookup_english(tokens, None)
+    }
+    fn predict_english_with_timeout(
+        &self,
+        tokens: &[String],
+        timeout: Duration,
+    ) -> Result<Vec<EnglishEvidence>, Failure> {
+        self.lookup_english(tokens, Some(timeout))
     }
 }
 impl Client {
@@ -637,59 +919,43 @@ impl Client {
             return Err(Failure::Limit);
         }
         let phrase = tokens.join(" ");
-        if phrase.chars().count() > self.max_characters {
-            return Err(Failure::Limit);
-        }
-        let body = serde_json::to_vec(&Request {
-            texte: phrase.clone(),
-            langue: "fr",
-            options: None,
-        })
-        .map_err(|_| Failure::Limit)?;
-        if body.len() > MAX_REQUEST_BYTES {
-            return Err(Failure::Limit);
-        }
-        let http = self.http.as_ref().map_err(|failure| *failure)?;
-        let mut request = http
-            .post(&self.read_endpoint)
-            .header(reqwest::header::CONTENT_TYPE, "application/json")
-            .body(body);
-        if let Some(timeout) = timeout {
-            request = request.timeout(timeout);
-        }
-        let character_count = phrase.chars().count() as u64;
-        let request_day = current_utc_day();
-        let response = match request.send() {
-            Ok(response) => {
-                if let Some(usage) = &self.usage {
-                    usage.lire_request_submitted(character_count, request_day);
-                }
-                response
-            }
-            Err(error) => {
-                if !error.is_connect() {
-                    if let Some(usage) = &self.usage {
-                        usage.lire_request_submitted(character_count, request_day);
-                    }
-                }
-                return Err(Self::transport_failure(error));
-            }
-        };
-        if !response.status().is_success() {
-            return Err(Failure::http(
-                response.status().as_u16(),
-                retry_after(&response),
-            ));
-        }
-        let bytes = read_bounded(response)?;
+        let bytes = self.post_read(&phrase, "fr", timeout)?;
         let response: Response =
             serde_json::from_slice(&bytes).map_err(|_| Failure::InvalidResponse)?;
         validate_alignment(&phrase, tokens, response)
     }
+
+    fn lookup_english(
+        &self,
+        tokens: &[String],
+        timeout: Option<Duration>,
+    ) -> Result<Vec<EnglishEvidence>, Failure> {
+        if tokens.len() < 2
+            || tokens.len() > MAX_ENGLISH_CONTEXT_TOKENS
+            || tokens.iter().any(|token| {
+                token.trim() != token
+                    || token.is_empty()
+                    || !token.chars().any(char::is_alphabetic)
+                    || !token
+                        .chars()
+                        .all(|ch| ch.is_alphabetic() || "'’".contains(ch))
+            })
+        {
+            return Err(Failure::Limit);
+        }
+        let phrase = tokens.join(" ");
+        if phrase.chars().count() > MAX_ENGLISH_CONTEXT_CHARACTERS {
+            return Err(Failure::Limit);
+        }
+        let bytes = self.post_read(&phrase, "en", timeout)?;
+        let response: EnglishResponse =
+            serde_json::from_slice(&bytes).map_err(|_| Failure::InvalidResponse)?;
+        validate_english_alignment(&phrase, tokens, response)
+    }
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use std::{
         io::Write,
@@ -768,39 +1034,14 @@ mod tests {
         let (tx, rx) = mpsc::channel();
         let worker = thread::spawn(move || {
             let (mut socket, _) = listener.accept().unwrap();
-            socket
-                .set_read_timeout(Some(Duration::from_secs(2)))
-                .unwrap();
-            let mut bytes = Vec::new();
-            let mut buffer = [0; 1024];
-            loop {
-                let n = socket.read(&mut buffer).unwrap();
-                assert!(n > 0);
-                bytes.extend_from_slice(&buffer[..n]);
-                let text = String::from_utf8_lossy(&bytes);
-                if let Some((headers, body)) = text.split_once("\r\n\r\n") {
-                    let length: usize = headers
-                        .lines()
-                        .find_map(|line| {
-                            line.to_ascii_lowercase()
-                                .strip_prefix("content-length: ")
-                                .map(str::to_owned)
-                        })
-                        .and_then(|length| length.parse().ok())
-                        .unwrap_or_default();
-                    if body.len() >= length {
-                        break;
-                    }
-                }
-            }
-            tx.send(String::from_utf8(bytes).unwrap()).unwrap();
+            tx.send(read_request(&mut socket)).unwrap();
             thread::sleep(delay);
             let _ = socket.write_all(reply.as_bytes());
         });
         (format!("{origin}{path}"), rx, worker)
     }
 
-    fn response_sequence_server(
+    pub(crate) fn response_sequence_server(
         bodies: Vec<String>,
     ) -> (String, mpsc::Receiver<String>, thread::JoinHandle<()>) {
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
@@ -852,6 +1093,70 @@ mod tests {
             serde_json::json!({"texte":"on entend", "langue":"fr"})
         );
         worker.join().unwrap();
+    }
+
+    #[test]
+    fn english_request_uses_only_en_text_and_returns_narrow_pos_evidence() {
+        let body = r#"{"resultat":[{"ortho":"Please close","mots":[{"forme":"Please","debut":0,"fin":6,"jonction":"espace","analyse":{"upos":"INTJ","confiance":0.92}},{"forme":"close","debut":7,"fin":12,"jonction":"espace","phone":"NEVER IMPORT","analyse":{"upos":"VERB","confiance":0.6856,"traits":{"Mood":"Imp"}}}]}]}"#;
+        let (endpoint, request, worker) = server("/v1/lire", "200 OK", "", body, Duration::ZERO);
+        let origin = endpoint.strip_suffix("/v1/lire").unwrap();
+        let mut client = Client::new(origin, Duration::from_secs(1));
+        let usage = Arc::new(UsageCounts::default());
+        client.set_usage_observer(usage.clone());
+        let evidence = client
+            .predict_english(&["Please".into(), "close".into()])
+            .unwrap();
+        assert_eq!(
+            evidence,
+            [
+                EnglishEvidence {
+                    part_of_speech: EnglishPartOfSpeech::Other,
+                    tense: None,
+                },
+                EnglishEvidence {
+                    part_of_speech: EnglishPartOfSpeech::Verb,
+                    tense: None,
+                },
+            ]
+        );
+        assert_eq!(usage.lire.load(Ordering::Relaxed), 1);
+        assert_eq!(usage.characters.load(Ordering::Relaxed), 12);
+        let request = request.recv().unwrap();
+        assert!(request.starts_with("POST /v1/lire HTTP/1.1"));
+        let payload: serde_json::Value =
+            serde_json::from_str(request.split_once("\r\n\r\n").unwrap().1).unwrap();
+        assert_eq!(
+            payload,
+            serde_json::json!({"texte":"Please close", "langue":"en"})
+        );
+        worker.join().unwrap();
+    }
+
+    #[test]
+    fn english_alignment_checks_scalar_offsets_count_and_every_analysis() {
+        let tokens = vec!["Please".into(), "close".into()];
+        for body in [
+            r#"{"resultat":[{"ortho":"Please closes","mots":[{"forme":"Please","debut":0,"fin":6,"jonction":"espace","analyse":{"upos":"INTJ","confiance":0.9}},{"forme":"close","debut":7,"fin":12,"jonction":"espace","analyse":{"upos":"VERB","confiance":0.9}}]}]}"#,
+            r#"{"resultat":[{"ortho":"Please close","mots":[{"forme":"Wrong","debut":0,"fin":6,"jonction":"espace","analyse":{"upos":"INTJ","confiance":0.9}},{"forme":"close","debut":7,"fin":12,"jonction":"espace","analyse":{"upos":"VERB","confiance":0.9}}]}]}"#,
+            r#"{"resultat":[{"ortho":"Please close","mots":[{"forme":"Please","debut":0,"fin":6,"jonction":"espace","analyse":{"upos":"INTJ","confiance":0.9}}]}]}"#,
+            r#"{"resultat":[{"ortho":"Please close","mots":[{"forme":"Please","debut":0,"fin":6,"jonction":"espace","analyse":{"upos":"NOT_A_UPOS","confiance":0.9}},{"forme":"close","debut":7,"fin":12,"jonction":"espace","analyse":{"upos":"VERB","confiance":0.9}}]}]}"#,
+            r#"{"resultat":[{"ortho":"Please close","mots":[{"forme":"Please","debut":0,"fin":6,"jonction":"espace","analyse":{"upos":"INTJ","confiance":0.9}},{"forme":"close","debut":7,"fin":12,"jonction":"espace","analyse":{"upos":"VERB","confiance":1.1}}]}]}"#,
+            r#"{"resultat":[{"ortho":"Please close","mots":[{"forme":"Please","debut":0,"fin":6,"jonction":"espace","analyse":{"upos":"INTJ","confiance":0.9}},{"forme":"close","debut":7,"fin":12,"jonction":"liaison","analyse":{"upos":"VERB","confiance":0.9}}]}]}"#,
+        ] {
+            let parsed: Result<EnglishResponse, _> = serde_json::from_str(body);
+            let result = parsed
+                .map_err(|_| Failure::InvalidResponse)
+                .and_then(|response| validate_english_alignment("Please close", &tokens, response));
+            assert_eq!(result, Err(Failure::InvalidResponse));
+        }
+
+        let unicode_tokens = vec!["é".into(), "close".into()];
+        let byte_offsets = r#"{"resultat":[{"ortho":"é close","mots":[{"forme":"é","debut":0,"fin":2,"jonction":"espace","analyse":{"upos":"INTJ","confiance":0.9}},{"forme":"close","debut":3,"fin":8,"jonction":"espace","analyse":{"upos":"VERB","confiance":0.9}}]}]}"#;
+        let response: EnglishResponse = serde_json::from_str(byte_offsets).unwrap();
+        assert_eq!(
+            validate_english_alignment("é close", &unicode_tokens, response),
+            Err(Failure::InvalidResponse)
+        );
     }
 
     #[test]
@@ -1031,6 +1336,9 @@ mod tests {
         assert_eq!(error.retry_after_seconds, Some(12));
         assert!(!error.message().contains("PRIVATE"));
         assert!(error.message().contains("Retry after 12 seconds"));
+        assert!(error.english_message().contains("HTTP 429"));
+        assert!(error.english_message().contains("Retry after 12 seconds"));
+        assert!(!error.english_message().contains("PRIVATE"));
         request.recv().unwrap();
         worker.join().unwrap();
     }
@@ -1039,6 +1347,14 @@ mod tests {
     fn phrase_and_response_bounds_fail_safely() {
         let client = Client::new("http://127.0.0.1:1", Duration::from_secs(1));
         assert_eq!(client.predict(&["a".into()]), Err(Failure::Limit));
+        assert_eq!(
+            client.predict_english(&["close".into()]),
+            Err(Failure::Limit)
+        );
+        assert_eq!(
+            client.predict_english(&vec!["word".into(); MAX_ENGLISH_CONTEXT_TOKENS + 1]),
+            Err(Failure::Limit)
+        );
         assert_eq!(
             client.predict(&["a".repeat(MAX_CHARACTERS + 1), "amis".into()]),
             Err(Failure::Limit)
@@ -1171,7 +1487,7 @@ mod tests {
             .budget
             .lock()
             .unwrap()
-            .record(Duration::from_secs(7), &Ok(vec![]));
+            .record(Duration::from_secs(7), &Ok::<Vec<Label>, Failure>(vec![]));
         assert!(predictor.predict(&tokens()).is_ok());
         assert_eq!(
             *inner.timeouts.lock().unwrap(),
@@ -1181,7 +1497,7 @@ mod tests {
             .budget
             .lock()
             .unwrap()
-            .record(Duration::from_secs(1), &Ok(vec![]));
+            .record(Duration::from_secs(1), &Ok::<Vec<Label>, Failure>(vec![]));
         assert_eq!(predictor.predict(&tokens()), Err(Failure::Unavailable));
         assert_eq!(inner.calls.load(Ordering::Relaxed), 1);
         for failure in [
@@ -1202,5 +1518,47 @@ mod tests {
             }
             assert_eq!(inner.calls.load(Ordering::Relaxed), 1);
         }
+    }
+
+    #[test]
+    fn english_and_french_share_budget_timeout_and_failure_circuit() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        struct EnglishFailure {
+            calls: AtomicUsize,
+            timeout: Mutex<Vec<Duration>>,
+        }
+        impl LiaisonPredictor for EnglishFailure {
+            fn predict(&self, _: &[String]) -> Result<Vec<Label>, Failure> {
+                self.calls.fetch_add(1, Ordering::Relaxed);
+                Ok(vec![])
+            }
+            fn predict_english_with_timeout(
+                &self,
+                _: &[String],
+                timeout: Duration,
+            ) -> Result<Vec<EnglishEvidence>, Failure> {
+                self.calls.fetch_add(1, Ordering::Relaxed);
+                self.timeout.lock().unwrap().push(timeout);
+                Err(Failure::Timeout)
+            }
+        }
+
+        let inner = EnglishFailure {
+            calls: AtomicUsize::new(0),
+            timeout: Mutex::new(vec![]),
+        };
+        let predictor = BudgetedPredictor::new(&inner, Duration::from_secs(8));
+        predictor
+            .budget
+            .lock()
+            .unwrap()
+            .record(Duration::from_secs(7), &Ok::<Vec<Label>, Failure>(vec![]));
+        assert_eq!(
+            predictor.predict_english(&["we".into(), "close".into()]),
+            Err(Failure::Timeout)
+        );
+        assert_eq!(*inner.timeout.lock().unwrap(), vec![Duration::from_secs(1)]);
+        assert_eq!(predictor.predict(&tokens()), Err(Failure::Unavailable));
+        assert_eq!(inner.calls.load(Ordering::Relaxed), 1);
     }
 }

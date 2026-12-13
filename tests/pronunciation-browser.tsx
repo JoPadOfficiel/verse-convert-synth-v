@@ -30,6 +30,8 @@ const correctionStatuses: Record<string, string> = {};
 let cancelSaveDialog = false;
 let failNextMemoryRead = false;
 let receivedCorrection: ImportedCorrection | undefined;
+let statusMode: "accept" | "pending" = "accept";
+let finishLecturaStatus: (() => void) | undefined;
 const nativeVersion = "7.8.9-native-test";
 let lookupFailure = false;
 let retryReturnsClean = true;
@@ -78,6 +80,25 @@ function fixture(
   liaisonFailed = lookupFailure,
   snapshot = `browser-frozen:${path}`,
 ): FileResult {
+  const lookupWarnings = path.endsWith("limit.mscz")
+    ? [{ code: "ENGLISH_READING_PHRASE_LIMIT", severity: "warning" as const, message: "Reading phrase exceeds the request limit.", sourceId: "note" }]
+    : liaisonFailed
+    ? path.endsWith("retry.mscz")
+      ? [
+          { code: "ENGLISH_READING_LOOKUP_FAILED", severity: "warning" as const, message: "Lectura returned HTTP 429; local English reading retained. Retry after 12 seconds.", sourceId: "note" },
+          { code: "FRENCH_LIAISON_PHRASE_LIMIT", severity: "warning" as const, message: "Lectura French phrase exceeds v1 request limits; local pronunciation retained.", sourceId: "note" },
+        ]
+      : path.endsWith("fallback.mscz")
+        ? [
+            { code: "FRENCH_LIAISON_LOOKUP_FAILED", severity: "warning" as const, message: "Lectura returned HTTP 429; local French reading retained. Retry after 12 seconds.", sourceId: "note" },
+            { code: "ENGLISH_READING_LOOKUP_FAILED", severity: "warning" as const, message: "Lectura returned HTTP 429; local English reading retained. Retry after 12 seconds.", sourceId: "note" },
+            { code: "FRENCH_LIAISON_PHRASE_LIMIT", severity: "warning" as const, message: "Lectura French phrase exceeds v1 request limits; local pronunciation retained.", sourceId: "note" },
+            { code: "ENGLISH_READING_PHRASE_LIMIT", severity: "warning" as const, message: "Lectura English phrase exceeds v1 request limits; local pronunciation retained.", sourceId: "note" },
+          ]
+        : profile === "englishArpabet"
+          ? [{ code: "ENGLISH_READING_LOOKUP_FAILED", severity: "warning" as const, message: "Lectura returned HTTP 429; local English reading retained. Retry after 12 seconds.", sourceId: "note" }]
+          : [{ code: "FRENCH_LIAISON_LOOKUP_FAILED", severity: "warning" as const, message: "Lectura returned HTTP 429; local French reading retained. Retry after 12 seconds.", sourceId: "note" }]
+    : [];
   return {
     path,
     name: path === "/test/song.mscz" ? `Accepted ${profile}` : path.split("/").pop()!,
@@ -90,7 +111,7 @@ function fixture(
         projectedTextCount: 1, explicitEmptyCount: 0, continuationCount: 0, unsupportedCount: 0 },
       warnings: [
         { code: "TEST_VERDICT", severity: "info", message: `Verdict ${profile}`, sourceId: "note" },
-        ...(liaisonFailed ? [{ code: "FRENCH_LIAISON_LOOKUP_FAILED", severity: "warning" as const, message: "Lectura returned HTTP 429; local liaison rules retained. Retry after 12 seconds.", sourceId: "note" }] : []),
+        ...lookupWarnings,
       ] }],
     audioStatus: { state: "notRendered" }, requiresVoiceAssignment: true,
     bundleReady: true, warnings: [], out: null, pronunciationSnapshotId: snapshot,
@@ -155,7 +176,13 @@ Object.assign(window, {
         case "plugin:window|scale_factor": return 1;
         case "renderer_status": return { state: "missing", configured: false, provider: null,
           version: null, fullScoreMix: false, message: "Browser test: native renderer is mocked." };
-        case "pronunciation_lectura_status": return lecturaStatus;
+        case "pronunciation_lectura_status":
+          if (statusMode === "pending") {
+            return new Promise<PronunciationServiceView>((resolve) => {
+              finishLecturaStatus = () => resolve(lecturaStatus);
+            });
+          }
+          return lecturaStatus;
         case "pronunciation_usage_history": return {
           usage: lecturaStatus.usage,
           usageAvailable: lecturaStatus.usageAvailable,
@@ -169,6 +196,20 @@ Object.assign(window, {
         case "plugin:dialog|open": return (payload.options as { multiple: boolean }).multiple ? ["/test/song.mscz"] : correctedDialogPath;
         case "plugin:dialog|save": return cancelSaveDialog ? null : (payload.options as { defaultPath?: string }).defaultPath === "pronunciation-corrections.json" ? "/test/developer-corrections.json" : "/test/export.ustx";
         case "pronunciation_export_svp": return "/test/export.ustx";
+        case "pronunciation_export_bundle": return {
+          bundlePath: payload.target as string,
+          projectPath: "/test/export.ustx",
+          audioPath: "/test/audio.wav",
+          audioPaths: ["/test/audio.wav"],
+          stemCount: 1,
+          sourcePath: payload.path as string,
+          manifestPath: "/test/manifest.json",
+          renderer: { provider: "MuseScore", version: "4", major: 4, executableSha256: "test", fullScoreMix: true, capabilities: [] },
+          audioDurationSeconds: 1,
+          audioSampleRate: 48000,
+          audioChannels: 2,
+          warnings: [],
+        };
         case "pronunciation_retry_analysis":
           return fixture(payload.pronunciationProfile, payload.path as string, !retryReturnsClean, `browser-retry:${payload.path}`);
         case "pronunciation_convert_files":
@@ -315,6 +356,8 @@ function cleanupRun(original: string | null | undefined) {
   }
   progress = null;
   mode = "accept";
+  statusMode = "accept";
+  finishLecturaStatus = undefined;
   finishPending = undefined;
   versionMode = "accept";
   pendingVersions.length = 0;
@@ -332,14 +375,33 @@ async function run() {
       progress = { index: 0, restart: false, tests: [], original: localStorage.getItem(key) };
       localStorage.removeItem(key);
       localStorage.removeItem("verse.lecturaVersion");
+      statusMode = "pending";
       await act(async () => { root.render(null); });
       await mount();
       check(header().value === "automatic", "Fresh startup must select Automatic FR+EN+ES+PT+DE");
-      check(header().selectedOptions[0].textContent?.includes("ES + PT"), "Automatic must advertise all four languages");
+      check(header().selectedOptions[0].textContent?.includes("ES + PT + DE"), "Automatic must advertise all five languages");
       const startupStatus = calls.filter((call) => call.command === "pronunciation_lectura_status");
       check(startupStatus.length === 1, "Fresh startup must request Lectura status once");
       check(Object.keys(startupStatus[0].payload ?? {}).length === 0, "Lectura status must carry no lyrics, paths or source IDs");
-      record("Startup performs one lyric-free Lectura status request");
+      await choose("englishArpabet");
+      check(document.querySelector('[aria-label="Lectura transfer disclosure"]')?.textContent?.includes("English phrases containing ambiguous words"),
+        "The main export screen must disclose English phrase transfer before export");
+      const importsBeforeStatus = calls.filter((call) => call.command === "pronunciation_convert_files").length;
+      await drop(["/test/english-status-wait.mscz"]);
+      check(calls.filter((call) => call.command === "pronunciation_convert_files").length === importsBeforeStatus,
+        "English analysis must wait while the startup Lectura status check is pending");
+      check(finishLecturaStatus, "English analysis must have a pending startup status request to await");
+      statusMode = "accept";
+      await act(async () => {
+        finishLecturaStatus!();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      check(last("pronunciation_convert_files").pronunciationProfile === "englishArpabet",
+        "English analysis must continue after Lectura status resolves");
+      await click("Clear");
+      await choose("automatic");
+      record("Startup status is lyric-free and English analysis waits for it");
+      const readsBeforeSettings = calls.filter((call) => call.command === "pronunciation_usage_history").length;
       await click("Settings");
       const lecturaSelect = document.querySelector<HTMLSelectElement>("#lectura-version");
       check(lecturaSelect, "Settings must expose the Lectura version selector");
@@ -348,8 +410,10 @@ async function run() {
         document.getElementById("root")!.textContent!.includes("300 characters / request") &&
         document.getElementById("root")!.textContent!.includes("Recognition · open") &&
         document.getElementById("root")!.textContent!.includes("status 1 · lire 2 / 14 chars") &&
+        document.getElementById("root")!.textContent!.includes("English phrases containing ambiguous words") &&
+        document.getElementById("root")!.textContent!.includes("grammatical evidence to choose a local ARPAbet variant") &&
         document.getElementById("root")!.textContent!.includes("Remaining server quota is unknown") &&
-        calls.filter((call) => call.command === "pronunciation_usage_history").length === 1 &&
+        calls.filter((call) => call.command === "pronunciation_usage_history").length === readsBeforeSettings + 1 &&
         Object.keys(last("pronunciation_usage_history") ?? {}).length === 0,
         "Settings must show published limits and local counters via a lyric-free local read");
       lecturaStatus = { ...lecturaStatus, lectura: { ...lecturaStatus.lectura, state: "unvalidated", version: "v2", validatedVersions: [], services: [], message: "Contract not recognized" } };
@@ -374,15 +438,12 @@ async function run() {
         fileCard("fallback.mscz").textContent?.includes("FRENCH_LIAISON_LOOKUP_FAILED" ) === false,
         "Affected rows must show only safe lookup cause and retry timing");
       check(fileCard("fallback.mscz").textContent?.includes("HTTP 429"), "Fallback row must display the safe service cause");
+      check(fileCard("fallback.mscz").textContent?.includes("English phrases containing ambiguous words") &&
+        fileCard("fallback.mscz").textContent?.includes("No audio or file metadata are sent") &&
+        fileCard("fallback.mscz").textContent?.includes("provider retention is unknown"),
+        "Convert anyway must show the English and French transfer disclosure before export");
       const statusBeforeFallback = calls.filter((call) => call.command === "pronunciation_lectura_status").length;
       const retriesBeforeFallback = calls.filter((call) => call.command === "pronunciation_retry_analysis").length;
-      await clickInFile("fallback.mscz", "Convert anyway");
-      await clickInFile("fallback.mscz", "Vocals only");
-      check(last("pronunciation_export_svp").snapshotId === "browser-frozen:/test/fallback.mscz",
-        "Convert anyway must export the approved sealed local snapshot");
-      check(calls.filter((call) => call.command === "pronunciation_lectura_status").length === statusBeforeFallback &&
-        calls.filter((call) => call.command === "pronunciation_retry_analysis").length === retriesBeforeFallback,
-        "Convert anyway and export must make no Lectura calls");
       retryReturnsClean = true;
       await clickInFile("retry.mscz", "Retry analysis");
       check(last("pronunciation_retry_analysis").snapshotId === "browser-frozen:/test/retry.mscz" &&
@@ -391,16 +452,44 @@ async function run() {
       check(!fileCard("retry.mscz").textContent?.includes("HTTP 429") &&
         fileCard("fallback.mscz").textContent?.includes("HTTP 429"),
         "Retry must replace only its own analysis and leave the other failed file unchanged");
+      await clickAndFlush("Export all complete projects");
+      const bundlesBeforeFallback = calls.filter((call) => call.command === "pronunciation_export_bundle");
+      check(bundlesBeforeFallback.length === 1 &&
+        bundlesBeforeFallback[0].payload.path === "/test/retry.mscz" &&
+        bundlesBeforeFallback[0].payload.snapshotId === "browser-retry:/test/retry.mscz",
+        "Export all must skip the pending lookup-failure and export only the ready retried snapshot");
+      await clickInFile("fallback.mscz", "Convert anyway");
+      await clickAndFlush("Export all complete projects");
+      const bundleSnapshots = calls
+        .filter((call) => call.command === "pronunciation_export_bundle")
+        .map((call) => [call.payload.path, call.payload.snapshotId]);
+      check(JSON.stringify(bundleSnapshots) === JSON.stringify([
+        ["/test/retry.mscz", "browser-retry:/test/retry.mscz"],
+        ["/test/retry.mscz", "browser-retry:/test/retry.mscz"],
+        ["/test/fallback.mscz", "browser-frozen:/test/fallback.mscz"],
+      ]), "After Convert anyway, Export all must use only the retried and approved snapshots");
+      await clickInFile("fallback.mscz", "Vocals only");
+      check(last("pronunciation_export_svp").snapshotId === "browser-frozen:/test/fallback.mscz",
+        "Convert anyway must export the approved sealed local snapshot");
+      check(calls.filter((call) => call.command === "pronunciation_lectura_status").length === statusBeforeFallback &&
+        calls.filter((call) => call.command === "pronunciation_retry_analysis").length === retriesBeforeFallback + 1,
+        "Convert anyway and bundle export must make no additional Lectura calls");
       await clickInFile("retry.mscz", "Vocals only");
       check(last("pronunciation_export_svp").snapshotId === "browser-retry:/test/retry.mscz",
         "The retried file must export from its newly sealed snapshot");
       record("Retry and Convert anyway act on one file each and export without extra lookups");
       await click("Clear");
       lookupFailure = false;
-      calls.length = 0;
+      await drop(["/test/limit.mscz"]);
+      check(!fileCard("limit.mscz").textContent?.includes("Retry analysis"), "A permanent limit cannot be retried");
+      await clickInFile("limit.mscz", "Convert anyway");
+      await clickInFile("limit.mscz", "Vocals only");
+      check(last("pronunciation_export_svp").snapshotId === "browser-frozen:/test/limit.mscz",
+        "A limit-only file exports its approved snapshot");
+      await click("Clear");
       calls.length = 0;
       await choose("default");
-      record("Fresh startup imports automatically in four-language mode");
+      record("Fresh startup imports automatically in five-language mode");
     }
     const profile = profiles[progress.index];
     if (!progress.restart) {
@@ -417,8 +506,31 @@ async function run() {
     check(header().value === profile, "Fresh document must restore the visible profile");
     stored(profile);
     record(`${profile}: full page restart restores preference`);
+    lookupFailure = profile === "englishArpabet";
     await click("Drop your files, or click to choose");
     check(last("pronunciation_convert_files").pronunciationProfile === profile, "Next import must use saved profile");
+    if (profile === "englishArpabet") {
+      const cardName = "Accepted englishArpabet";
+      const card = fileCard(cardName);
+      const cardText = card.textContent ?? "";
+      check(cardText.includes("HTTP 429") && cardText.includes("English phrases containing ambiguous words") &&
+        [...card.querySelectorAll("button")].some((candidate) => candidate.textContent?.trim() === "Retry analysis"),
+        "English lookup failures must show safe context and a retry action");
+      const statusBeforeEnglishExport = calls.filter((call) => call.command === "pronunciation_lectura_status").length;
+      const retriesBeforeEnglishExport = calls.filter((call) => call.command === "pronunciation_retry_analysis").length;
+      await clickInFile(cardName, "Convert anyway");
+      await clickInFile(cardName, "Vocals only");
+      check(last("pronunciation_export_svp").snapshotId === "browser-frozen:/test/song.mscz" &&
+        calls.filter((call) => call.command === "pronunciation_lectura_status").length === statusBeforeEnglishExport &&
+        calls.filter((call) => call.command === "pronunciation_retry_analysis").length === retriesBeforeEnglishExport,
+        "Approved English fallback must export its sealed snapshot without a Lectura call");
+      await clickInFile(cardName, "Retry analysis");
+      check(last("pronunciation_retry_analysis").language === "english" &&
+        last("pronunciation_retry_analysis").pronunciationProfile === "englishArpabet" &&
+        last("pronunciation_retry_analysis").snapshotId === "browser-frozen:/test/song.mscz",
+        "English retry must preserve its language, profile and prior snapshot identity");
+    }
+    lookupFailure = false;
     await click("Vocals only");
     check(last("pronunciation_export_svp").pronunciationProfile === profile, "Next export must use saved profile");
     record(`${profile}: post-restart import and export propagation`);

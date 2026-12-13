@@ -333,11 +333,9 @@ pub(crate) fn automatic_gapped_words(notes: &[ProjectedNote]) -> Vec<Vec<usize>>
 
 /// A karaoke stream can delimit words with whitespace rather than dashes.
 /// Never promote a partial run around a manual hint to a different word.
-fn encoded_word_groups(notes: &[ProjectedNote]) -> Vec<Vec<usize>> {
+pub(super) fn encoded_word_groups(notes: &[ProjectedNote]) -> Vec<Vec<usize>> {
     let mut groups = Vec::new();
-    if !has_encoded_word_spacing(notes) {
-        return groups;
-    }
+    let marked_stream = has_encoded_word_spacing(notes);
     let mut head = 0;
     while head < notes.len() {
         let mut end = head + 1;
@@ -345,7 +343,21 @@ fn encoded_word_groups(notes: &[ProjectedNote]) -> Vec<Vec<usize>> {
         {
             end += 1;
         }
-        if end - head > 1 && (head..end).all(|i| candidate(&notes[i].lyric).is_some()) {
+        // Some MIDI lyric streams delimit every word with trailing spaces
+        // and have no line control. Require both written edges in that case.
+        let delimited = head > 0
+            && encoded_lyric(&notes[head - 1].lyric).is_some_and(|previous| {
+                previous.raw.ends_with(char::is_whitespace)
+                    && encoded_lyric(&notes[head].lyric)
+                        .is_some_and(|first| same_source_row(previous, first))
+            })
+            && encoded_lyric(&notes[end - 1].lyric)
+                .is_some_and(|last| last.raw.ends_with(char::is_whitespace));
+        let complete_candidates = (head..end).all(|i| candidate(&notes[i].lyric).is_some());
+        let standalone = (head..end).all(|i| standalone_word(&notes[i].lyric));
+        // A marked karaoke row can attest a contiguous fragment run such as
+        // hel- / lo even when one encoded syllable is not standalone.
+        if end - head > 1 && complete_candidates && (marked_stream || (delimited && standalone)) {
             groups.push((head..end).collect());
         }
         head = end;
@@ -662,5 +674,50 @@ mod tests {
             }
         }
         assert_eq!(fragments(&notes), [false, false, false]);
+    }
+
+    #[test]
+    fn marked_karaoke_word_keeps_dashed_and_spaced_gapped_readings() {
+        let mut notes = [source_note(0, "hel-", None), source_note(360, "lo", None)];
+        notes[0].duration_ticks = 120;
+        notes[1].duration_ticks = 120;
+        for (index, raw, line_break) in [(0, "hel-", Some(LineBreak::Line)), (1, "lo ", None)] {
+            let ProjectedLyric::Source(source) = &mut notes[index].lyric else {
+                unreachable!()
+            };
+            source.raw = raw.into();
+            source.raw_bytes = raw.as_bytes().to_vec();
+            source.line_break = line_break;
+        }
+
+        assert_eq!(automatic_gapped_words(&notes), vec![vec![0, 1]]);
+        let original_geometry: Vec<_> = notes
+            .iter()
+            .map(|note| (note.onset_ticks, note.duration_ticks, note.pitch))
+            .collect();
+        let diagnostics =
+            super::super::english::apply_automatic(&mut notes, &["head".into(), "tail".into()]);
+
+        assert!(notes
+            .iter()
+            .all(|note| matches!(&note.lyric, ProjectedLyric::Pronounced { .. })));
+        for (note, expected_raw) in notes.iter().zip(["hel-", "lo "]) {
+            let ProjectedLyric::Pronounced { source, .. } = &note.lyric else {
+                unreachable!()
+            };
+            assert_eq!(source.raw, expected_raw);
+            assert_eq!(source.raw_bytes.as_slice(), expected_raw.as_bytes());
+        }
+        assert_eq!(
+            notes
+                .iter()
+                .map(|note| (note.onset_ticks, note.duration_ticks, note.pitch))
+                .collect::<Vec<_>>(),
+            original_geometry
+        );
+        assert_eq!(diagnostics.len(), 2);
+        assert!(diagnostics
+            .iter()
+            .all(|diagnostic| diagnostic.code == super::super::english::APPLIED));
     }
 }

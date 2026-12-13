@@ -4,9 +4,14 @@ use std::sync::OnceLock;
 
 use super::lexical;
 use crate::engine::convert::{Diagnostic, DiagnosticSeverity};
+use crate::engine::lectura::{
+    EnglishEvidence, EnglishPartOfSpeech, EnglishTense, Failure, LiaisonPredictor,
+    ENGLISH_LOOKUP_FAILED, ENGLISH_PHRASE_LIMIT, MAX_ENGLISH_CONTEXT_CHARACTERS,
+    MAX_ENGLISH_CONTEXT_TOKENS,
+};
 use crate::engine::midi::Syllabic;
-use crate::engine::projection::{ProjectedLyric, ProjectedNote};
-use crate::engine::syllable::preserve_bracketed_melismas;
+use crate::engine::projection::{ProjectedLyric, ProjectedNote, PronunciationLanguage};
+use crate::engine::syllable::{preserve_bracketed_melismas, touches};
 
 pub const PHONEMIZER: &str = "OpenUtau.Core.DiffSinger.DiffSingerEnglishPhonemizer";
 pub const APPLIED: &str = "ENGLISH_PRONUNCIATION_APPLIED";
@@ -50,6 +55,7 @@ fn ambiguous(key: &str) -> bool {
             | "present"
             | "object"
             | "record"
+            | "use"
             | "content"
             | "minute"
     )
@@ -139,6 +145,37 @@ fn independent_attack_readings(hint: &str, members: &[usize]) -> Option<Vec<Stri
         .then_some(readings)
 }
 
+fn contextual_variant(key: &str, evidence: EnglishEvidence) -> Option<&'static str> {
+    use EnglishPartOfSpeech::{Adjective, Adverb, Noun, Verb};
+    let variant = match (key, evidence.part_of_speech, evidence.tense) {
+        ("close", Verb, _) => "close(2)",
+        ("close", Adjective | Adverb, _) => "close",
+        ("wind", Verb, _) => "wind",
+        ("wind", Noun, _) => "wind(2)",
+        ("live", Verb, _) => "live(2)",
+        ("live", Adjective | Adverb, _) => "live",
+        ("lead", Verb, _) => "lead(2)",
+        ("read", Verb, Some(EnglishTense::Past)) => "read",
+        ("read", Verb, Some(EnglishTense::Present)) => "read(2)",
+        ("use", Verb, _) => "use(2)",
+        ("use", Noun, _) => "use",
+        ("content", Noun, _) => "content",
+        ("content", Adjective | Verb, _) => "content(2)",
+        ("record", Noun, _) => "record(2)",
+        ("record", Verb, _) => "record",
+        ("present", Verb, _) => "present(2)",
+        ("present", Noun | Adjective, _) => "present",
+        ("object", Noun, _) => "object",
+        ("object", Verb, _) => "object(2)",
+        ("minute", Noun | Verb, _) => "minute",
+        ("minute", Adjective, _) => "minute(2)",
+        ("desert", Noun, _) => "desert",
+        ("desert", Verb, _) => "desert(2)",
+        _ => return None,
+    };
+    lookup(variant).filter(|hint| valid_hint(hint))
+}
+
 fn contextual_automatic_hint(
     key: &str,
     notes: &[ProjectedNote],
@@ -175,6 +212,144 @@ fn diagnostic(code: &str, message: String, source_id: &str) -> Diagnostic {
     }
 }
 
+fn group_diagnostic(
+    code: &str,
+    message: String,
+    note_ids: &[String],
+    members: &[usize],
+) -> Diagnostic {
+    let source_ids = members
+        .iter()
+        .map(|&index| note_ids[index].as_str())
+        .collect::<Vec<_>>()
+        .join(", ");
+    diagnostic(
+        code,
+        format!("{message} Source note IDs: [{source_ids}]."),
+        &note_ids[members[0]],
+    )
+}
+
+fn supports_context(key: &str) -> bool {
+    ambiguous(key) && !matches!(key, "wound" | "bow" | "tear" | "bass")
+}
+
+fn context_words_touch(notes: &[ProjectedNote], left: usize, right: usize) -> bool {
+    right == left + 1
+        && touches(&notes[left], &notes[right])
+        && lexical::adjacent_complete_words(&notes[left].lyric, &notes[right].lyric)
+}
+
+fn lookup_failure(failure: Failure, source_id: &str) -> Diagnostic {
+    Diagnostic {
+        code: if failure.kind == crate::engine::lectura::FailureKind::Limit {
+            ENGLISH_PHRASE_LIMIT.into()
+        } else {
+            ENGLISH_LOOKUP_FAILED.into()
+        },
+        severity: DiagnosticSeverity::Warning,
+        message: failure.english_message(),
+        source_id: Some(source_id.into()),
+    }
+}
+
+fn predict_contextual_hints(
+    notes: &[ProjectedNote],
+    note_ids: &[String],
+    automatic: bool,
+    predictor: &dyn LiaisonPredictor,
+) -> (HashMap<usize, &'static str>, Vec<Diagnostic>) {
+    assert_eq!(notes.len(), note_ids.len());
+    let mut hints = HashMap::new();
+    let mut diagnostics = Vec::new();
+    let keys: Vec<_> = notes
+        .iter()
+        .map(|note| lexical::candidate(&note.lyric))
+        .collect();
+    if !keys.iter().flatten().any(|key| supports_context(key)) {
+        return (hints, diagnostics);
+    }
+    // A user-selected phonemizer controls rendering. It cannot establish
+    // ownership of the words sent to the service.
+    let route = (!automatic).then(|| crate::engine::language::route(notes, note_ids));
+    let mut fragments = lexical::fragments(notes);
+    for member in lexical::encoded_word_groups(notes).into_iter().flatten() {
+        fragments[member] = true;
+    }
+    let eligible = |index: usize| {
+        let note = &notes[index];
+        let language = route
+            .as_ref()
+            .map_or(note.pronunciation_language, |r| r.languages[index]);
+        language == Some(PronunciationLanguage::English)
+            && !fragments[index]
+            && !note
+                .source_evidence
+                .as_ref()
+                .and_then(|e| e.origin.as_ref())
+                .is_some_and(|o| o.lyric_conflict)
+            && lexical::standalone_word(&note.lyric)
+            && keys[index].as_deref().is_some_and(|key| {
+                key.chars().all(|c| c.is_alphabetic() || c == '\'') && lookup(key).is_some()
+            })
+    };
+    let is_target = |index: usize| {
+        keys[index].as_deref().is_some_and(|key| {
+            supports_context(key)
+                && !(automatic
+                    && contextual_automatic_hint(key, notes, &keys, &fragments, index).is_some())
+        })
+    };
+    let mut cursor = 0;
+    while cursor < notes.len() {
+        if !eligible(cursor) {
+            cursor += 1;
+            continue;
+        }
+        let start = cursor;
+        cursor += 1;
+        while cursor < notes.len()
+            && eligible(cursor)
+            && context_words_touch(notes, cursor - 1, cursor)
+        {
+            cursor += 1;
+        }
+        if cursor - start < 2 {
+            continue;
+        }
+        let mut pending = (start..cursor).filter(|&index| is_target(index)).peekable();
+        while let Some(&first) = pending.peek() {
+            if crate::pronunciation::check_work().is_err() {
+                return (hints, diagnostics);
+            }
+            let left = first.saturating_sub(3).max(start);
+            let right = (left + MAX_ENGLISH_CONTEXT_TOKENS).min(cursor);
+            let tokens: Vec<_> = keys[left..right].iter().flatten().cloned().collect();
+            let result = if tokens.join(" ").chars().count() > MAX_ENGLISH_CONTEXT_CHARACTERS {
+                Err(Failure::Limit)
+            } else {
+                predictor.predict_english(&tokens).and_then(|evidence| {
+                    (evidence.len() == tokens.len())
+                        .then_some(evidence)
+                        .ok_or(Failure::InvalidResponse)
+                })
+            };
+            while let Some(index) = pending.next_if(|&index| index < right) {
+                match &result {
+                    Ok(evidence) => {
+                        let offset = index - left;
+                        if let Some(hint) = contextual_variant(&tokens[offset], evidence[offset]) {
+                            hints.insert(index, hint);
+                        }
+                    }
+                    Err(failure) => diagnostics.push(lookup_failure(*failure, &note_ids[index])),
+                }
+            }
+        }
+    }
+    (hints, diagnostics)
+}
+
 pub(crate) fn reading(key: &str) -> Result<&'static str, (&'static str, String)> {
     if ambiguous(key) {
         return Err((AMBIGUOUS, format!("English ARPAbet: {key:?} needs a grammatical or semantic reading; select an explicit dictionary variant or manual hint. Source text and attacks were retained.")));
@@ -186,6 +361,15 @@ pub(crate) fn reading(key: &str) -> Result<&'static str, (&'static str, String)>
     Ok(hint)
 }
 
+// The contracted spelling explicitly selects the two-vowel CMU reading.
+// Keep the original text on the head and both source attacks intact.
+fn sung_reading(key: &str, attacks: usize) -> Result<&'static str, (&'static str, String)> {
+    if attacks == 2 && matches!(key, "ev'ry" | "evry") {
+        return reading("every(2)");
+    }
+    reading(key)
+}
+
 /// Called separately for each source voice and repeat occurrence. A complete
 /// coherent word may use native `+` allocation only when the specified reading
 /// has exactly as many vowels as the source states attacks. Holds consume none.
@@ -193,6 +377,7 @@ fn apply_inner(
     notes: &mut [ProjectedNote],
     note_ids: &[String],
     automatic_recovery: bool,
+    remote_hints: &HashMap<usize, &'static str>,
 ) -> Vec<Diagnostic> {
     assert_eq!(notes.len(), note_ids.len());
     preserve_bracketed_melismas(notes);
@@ -208,7 +393,7 @@ fn apply_inner(
     if automatic_recovery {
         for members in lexical::automatic_gapped_words(notes) {
             let key = lexical::preferred_joined_key(notes, &members, contains_lexeme);
-            let result = reading(&key).and_then(|hint| {
+            let result = sung_reading(&key, members.len()).and_then(|hint| {
                 let vowels = lexical::vowel_count(hint);
                 if vowels != members.len() {
                     return Err((VOWEL_MISMATCH, format!("English ARPAbet: {key:?} has {vowels} dictionary vowel(s) for {} source syllable attacks; no independent attack readings were assigned, and source text and attacks were retained.", members.len())));
@@ -228,9 +413,7 @@ fn apply_inner(
                     }
                 }
                 Err((code, message)) => {
-                    for &index in &members {
-                        diagnostics.push(diagnostic(code, message.clone(), &note_ids[index]));
-                    }
+                    diagnostics.push(group_diagnostic(code, message, note_ids, &members));
                 }
             }
             for index in members {
@@ -250,20 +433,7 @@ fn apply_inner(
         } else {
             lexical::joined_key(notes, &members)
         };
-        let result = reading(&key).or_else(|error| {
-            if automatic_recovery && members.len() == 1 {
-                contextual_automatic_hint(
-                    &key,
-                    notes,
-                    &source_keys,
-                    &fragments,
-                    members[0],
-                )
-                .ok_or(error)
-            } else {
-                Err(error)
-            }
-        }).and_then(|hint| {
+        let result = sung_reading(&key, members.len()).and_then(|hint| {
             let vowels = lexical::vowel_count(hint);
             if vowels == members.len() {
                 Ok(hint)
@@ -304,11 +474,12 @@ fn apply_inner(
             continue;
         }
         let result = reading(&key).or_else(|error| {
-            if automatic_recovery {
-                contextual_automatic_hint(&key, notes, &source_keys, &fragments, index).ok_or(error)
-            } else {
-                Err(error)
-            }
+            let local = automatic_recovery
+                .then(|| contextual_automatic_hint(&key, notes, &source_keys, &fragments, index))
+                .flatten();
+            local
+                .or_else(|| remote_hints.get(&index).copied())
+                .ok_or(error)
         });
         match result {
             Ok(hint) => {
@@ -334,18 +505,39 @@ fn apply_inner(
 }
 
 pub fn apply(notes: &mut [ProjectedNote], note_ids: &[String]) -> Vec<Diagnostic> {
-    apply_inner(notes, note_ids, false)
+    apply_inner(notes, note_ids, false, &HashMap::new())
 }
 
+#[cfg(test)]
 pub(crate) fn apply_automatic(notes: &mut [ProjectedNote], note_ids: &[String]) -> Vec<Diagnostic> {
-    apply_inner(notes, note_ids, true)
+    apply_inner(notes, note_ids, true, &HashMap::new())
+}
+
+pub(crate) fn apply_with_predictor(
+    notes: &mut [ProjectedNote],
+    note_ids: &[String],
+    automatic: bool,
+    predictor: Option<&dyn LiaisonPredictor>,
+) -> Vec<Diagnostic> {
+    let (hints, mut lookup_diagnostics) = predictor.map_or_else(
+        || (HashMap::new(), Vec::new()),
+        |predictor| predict_contextual_hints(notes, note_ids, automatic, predictor),
+    );
+    let mut diagnostics = apply_inner(notes, note_ids, automatic, &hints);
+    diagnostics.append(&mut lookup_diagnostics);
+    diagnostics
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{apply_automatic, valid_hint};
+    use super::{apply_automatic, apply_with_predictor, valid_hint, MAX_ENGLISH_CONTEXT_TOKENS};
+    use crate::engine::lectura::{
+        EnglishEvidence, EnglishPartOfSpeech, EnglishTense, Failure, Label, LiaisonPredictor,
+        ENGLISH_LOOKUP_FAILED, ENGLISH_PHRASE_LIMIT,
+    };
     use crate::engine::midi::{LineBreak, Lyric, LyricState, Syllabic};
     use crate::engine::projection::{ProjectedLyric, ProjectedNote, PronunciationLanguage};
+    use std::sync::Mutex;
 
     fn source_note(onset: u32, text: &str, syllabic: Syllabic) -> ProjectedNote {
         let mut lyric = Lyric::text(onset.to_string(), text.into());
@@ -373,6 +565,295 @@ mod tests {
         ] {
             assert!(!valid_hint(hint), "unsafe complete reading: {hint}");
         }
+    }
+
+    #[test]
+    fn contextual_pos_and_tense_choose_only_pinned_cmu_readings() {
+        use EnglishPartOfSpeech::{Adjective, Adverb, Noun, Other, Verb};
+        for (word, pos, tense, variant) in [
+            ("close", Verb, None, "close(2)"),
+            ("close", Adjective, None, "close"),
+            ("close", Adverb, None, "close"),
+            ("wind", Verb, None, "wind"),
+            ("wind", Noun, None, "wind(2)"),
+            ("live", Verb, None, "live(2)"),
+            ("live", Adjective, None, "live"),
+            ("lead", Verb, None, "lead(2)"),
+            ("read", Verb, Some(EnglishTense::Past), "read"),
+            ("read", Verb, Some(EnglishTense::Present), "read(2)"),
+            ("record", Verb, None, "record"),
+            ("record", Noun, None, "record(2)"),
+            ("present", Verb, None, "present(2)"),
+            ("present", Noun, None, "present"),
+            ("object", Verb, None, "object(2)"),
+            ("object", Noun, None, "object"),
+            ("minute", Adjective, None, "minute(2)"),
+            ("minute", Noun, None, "minute"),
+            ("desert", Verb, None, "desert(2)"),
+            ("desert", Noun, None, "desert"),
+            ("use", Verb, None, "use(2)"),
+            ("use", Noun, None, "use"),
+            ("content", Adjective, None, "content(2)"),
+            ("content", Noun, None, "content"),
+        ] {
+            let predicted = super::contextual_variant(word, evidence(pos, tense));
+            assert_eq!(predicted, super::lookup(variant), "{word} as {pos:?}");
+        }
+        for key in ["lead", "close"] {
+            assert_eq!(super::contextual_variant(key, evidence(Noun, None)), None);
+        }
+        assert_eq!(
+            super::contextual_variant("read", evidence(Verb, None)),
+            None,
+            "read without a definite tense remains ambiguous"
+        );
+        assert_eq!(
+            super::contextual_variant("bow", evidence(Verb, None)),
+            None,
+            "POS cannot resolve bow's same-class readings"
+        );
+        assert_eq!(
+            super::contextual_variant("wind", evidence(Other, None)),
+            None
+        );
+    }
+
+    #[test]
+    fn predictor_resolves_only_unresolved_words_from_bounded_source_context() {
+        let mut notes = english_phrase(&["they", "close", "doors"]);
+        let predictor = MockPredictor::new(vec![
+            evidence(EnglishPartOfSpeech::Other, None),
+            evidence(EnglishPartOfSpeech::Verb, None),
+            evidence(EnglishPartOfSpeech::Noun, None),
+        ]);
+        let ids = ["they".into(), "close".into(), "doors".into()];
+
+        let diagnostics = apply_with_predictor(&mut notes, &ids, true, Some(&predictor));
+
+        assert_eq!(
+            *predictor.requests.lock().unwrap(),
+            vec![vec![
+                "they".to_owned(),
+                "close".to_owned(),
+                "doors".to_owned()
+            ]]
+        );
+        assert_eq!(
+            rendered(&notes[1]),
+            ("close", super::lookup("close(2)").unwrap())
+        );
+        assert!(diagnostics.iter().any(|item| item.code == super::APPLIED));
+        assert!(!diagnostics.iter().any(|item| item.code == super::AMBIGUOUS));
+    }
+
+    #[test]
+    fn ambiguous_nouns_unsupported_targets_and_karaoke_fragments_are_protected() {
+        let predictor = MockPredictor::new(vec![]);
+        for (phrase, automatic) in [
+            (vec!["la", "porte", "close"], false),
+            (vec!["they", "bow"], true),
+        ] {
+            let mut notes = english_phrase(&phrase);
+            let ids = vec![String::new(); notes.len()];
+            apply_with_predictor(&mut notes, &ids, automatic, Some(&predictor));
+        }
+        let mut notes = [
+            encoded_note(0, "go", "go ", None),
+            encoded_note(480, "close", "close", None),
+            encoded_note(1440, "ly", "ly ", None),
+        ];
+        for note in &mut notes {
+            note.pronunciation_language = Some(PronunciationLanguage::English);
+        }
+        apply_with_predictor(
+            &mut notes,
+            &["a".into(), "b".into(), "c".into()],
+            true,
+            Some(&predictor),
+        );
+        assert!(predictor.requests.lock().unwrap().is_empty());
+    }
+
+    #[test]
+    fn predictor_skips_clear_lyrics_and_caps_context_phrases() {
+        let mut clear = english_phrase(&["they", "went"]);
+        let predictor = MockPredictor::new(vec![
+            evidence(EnglishPartOfSpeech::Other, None),
+            evidence(EnglishPartOfSpeech::Verb, None),
+        ]);
+        apply_with_predictor(
+            &mut clear,
+            &["they".into(), "went".into()],
+            true,
+            Some(&predictor),
+        );
+        assert!(predictor.requests.lock().unwrap().is_empty());
+
+        let mut notes = english_phrase(&[
+            "the", "dog", "that", "we", "close", "to", "the", "tree", "today",
+        ]);
+        let mut analyses = vec![evidence(EnglishPartOfSpeech::Other, None); 8];
+        analyses[3] = evidence(EnglishPartOfSpeech::Verb, None);
+        let predictor = MockPredictor::new(analyses);
+        apply_with_predictor(
+            &mut notes,
+            &[
+                "the".into(),
+                "dog".into(),
+                "that".into(),
+                "we".into(),
+                "close".into(),
+                "to".into(),
+                "the-later".into(),
+                "tree".into(),
+                "today".into(),
+            ],
+            true,
+            Some(&predictor),
+        );
+        let requests = predictor.requests.lock().unwrap();
+        assert_eq!(requests.len(), 1);
+        assert!(requests[0].len() <= MAX_ENGLISH_CONTEXT_TOKENS);
+        assert_eq!(requests[0].len(), MAX_ENGLISH_CONTEXT_TOKENS);
+        assert_eq!(
+            rendered(&notes[4]),
+            ("close", super::lookup("close(2)").unwrap())
+        );
+    }
+
+    #[test]
+    fn predictor_does_not_cross_punctuation_rests_rows_languages_or_split_words() {
+        let ids = ["first".into(), "target".into(), "tail".into()];
+        let evidence = vec![evidence(EnglishPartOfSpeech::Other, None); 3];
+
+        let mut punctuated = english_phrase(&["they.", "close"]);
+        let predictor = MockPredictor::new(evidence.clone());
+        apply_with_predictor(
+            &mut punctuated,
+            &["first".into(), "target".into()],
+            true,
+            Some(&predictor),
+        );
+        assert!(predictor.requests.lock().unwrap().is_empty());
+
+        let mut gapped = english_phrase(&["they", "close"]);
+        gapped[1].onset_ticks = 960;
+        let predictor = MockPredictor::new(evidence.clone());
+        apply_with_predictor(
+            &mut gapped,
+            &["first".into(), "target".into()],
+            true,
+            Some(&predictor),
+        );
+        assert!(predictor.requests.lock().unwrap().is_empty());
+
+        let mut other_row = english_phrase(&["they", "close"]);
+        let ProjectedLyric::Source(previous) = &mut other_row[0].lyric else {
+            unreachable!()
+        };
+        previous.lane = "other-row".into();
+        let predictor = MockPredictor::new(evidence.clone());
+        apply_with_predictor(
+            &mut other_row,
+            &["first".into(), "target".into()],
+            true,
+            Some(&predictor),
+        );
+        assert!(predictor.requests.lock().unwrap().is_empty());
+
+        let mut other_language = english_phrase(&["they", "close"]);
+        other_language[0].pronunciation_language = Some(PronunciationLanguage::French);
+        let predictor = MockPredictor::new(evidence.clone());
+        apply_with_predictor(
+            &mut other_language,
+            &["first".into(), "target".into()],
+            true,
+            Some(&predictor),
+        );
+        assert!(predictor.requests.lock().unwrap().is_empty());
+
+        let mut split = english_phrase(&["they", "clo", "se"]);
+        let ProjectedLyric::Source(head) = &mut split[1].lyric else {
+            unreachable!()
+        };
+        head.syllabic = Some(Syllabic::Begin);
+        let ProjectedLyric::Source(tail) = &mut split[2].lyric else {
+            unreachable!()
+        };
+        tail.syllabic = Some(Syllabic::End);
+        let predictor = MockPredictor::new(evidence);
+        let diagnostics = apply_with_predictor(&mut split, &ids, true, Some(&predictor));
+        assert!(predictor.requests.lock().unwrap().is_empty());
+        assert!(diagnostics.iter().any(|item| item.code == super::AMBIGUOUS));
+        assert!(matches!(split[1].lyric, ProjectedLyric::Source(_)));
+        assert!(matches!(split[2].lyric, ProjectedLyric::Source(_)));
+    }
+
+    #[test]
+    fn local_wind_and_manual_readings_are_never_overridden_or_sent() {
+        let mut notes = wind_pair("the", "wind");
+        notes[0].pronunciation_language = Some(PronunciationLanguage::English);
+        notes[1].pronunciation_language = Some(PronunciationLanguage::English);
+        let predictor = MockPredictor::new(vec![]);
+        let diagnostics = apply_with_predictor(
+            &mut notes,
+            &["the".into(), "wind".into()],
+            true,
+            Some(&predictor),
+        );
+        assert!(predictor.requests.lock().unwrap().is_empty());
+        assert!(matches!(
+            &notes[1].lyric,
+            ProjectedLyric::Pronounced { phonemes, .. }
+                if phonemes == "en/w en/ih en/n en/d"
+        ));
+        assert!(!diagnostics.iter().any(|item| item.code == super::AMBIGUOUS));
+
+        let mut manual = [source_note(
+            0,
+            "close[en/k en/l en/ow en/s]",
+            Syllabic::Single,
+        )];
+        let original = manual[0].lyric.clone();
+        let predictor = MockPredictor::new(vec![]);
+        let diagnostics =
+            apply_with_predictor(&mut manual, &["manual".into()], true, Some(&predictor));
+        assert_eq!(manual[0].lyric, original);
+        assert!(predictor.requests.lock().unwrap().is_empty());
+        assert!(diagnostics.is_empty());
+    }
+
+    #[test]
+    fn lookup_failure_keeps_ambiguous_source_and_reports_safe_english_diagnostic() {
+        let mut notes = english_phrase(&["they", "close"]);
+        let predictor = MockPredictor::failing(Failure::Timeout);
+        let diagnostics = apply_with_predictor(
+            &mut notes,
+            &["they".into(), "close".into()],
+            true,
+            Some(&predictor),
+        );
+        assert!(matches!(notes[1].lyric, ProjectedLyric::Source(_)));
+        assert!(diagnostics.iter().any(|item| item.code == super::AMBIGUOUS));
+        let failure = diagnostics
+            .iter()
+            .find(|item| item.code == ENGLISH_LOOKUP_FAILED)
+            .unwrap();
+        assert_eq!(failure.source_id.as_deref(), Some("close"));
+        assert!(failure.message.contains("English reading lookup timed out"));
+        assert!(!failure.message.contains("close"));
+
+        let mut limited_notes = english_phrase(&["they", "close"]);
+        let limited = MockPredictor::failing(Failure::Limit);
+        let diagnostics = apply_with_predictor(
+            &mut limited_notes,
+            &["they".into(), "close".into()],
+            true,
+            Some(&limited),
+        );
+        assert!(diagnostics
+            .iter()
+            .any(|item| item.code == ENGLISH_PHRASE_LIMIT));
     }
 
     #[test]
@@ -426,6 +907,63 @@ mod tests {
             );
         };
         (text, phonemes)
+    }
+
+    fn english_phrase(words: &[&str]) -> Vec<ProjectedNote> {
+        words
+            .iter()
+            .enumerate()
+            .map(|(index, word)| {
+                let mut note = source_note(index as u32 * 480, word, Syllabic::Single);
+                note.pronunciation_language = Some(PronunciationLanguage::English);
+                note
+            })
+            .collect()
+    }
+
+    fn evidence(
+        part_of_speech: EnglishPartOfSpeech,
+        tense: Option<EnglishTense>,
+    ) -> EnglishEvidence {
+        EnglishEvidence {
+            part_of_speech,
+            tense,
+        }
+    }
+
+    struct MockPredictor {
+        evidence: Vec<EnglishEvidence>,
+        failure: Option<Failure>,
+        requests: Mutex<Vec<Vec<String>>>,
+    }
+
+    impl MockPredictor {
+        fn new(evidence: Vec<EnglishEvidence>) -> Self {
+            Self {
+                evidence,
+                failure: None,
+                requests: Mutex::new(Vec::new()),
+            }
+        }
+
+        fn failing(failure: Failure) -> Self {
+            Self {
+                evidence: Vec::new(),
+                failure: Some(failure),
+                requests: Mutex::new(Vec::new()),
+            }
+        }
+    }
+
+    impl LiaisonPredictor for MockPredictor {
+        fn predict(&self, _: &[String]) -> Result<Vec<Label>, Failure> {
+            Err(Failure::Unavailable)
+        }
+
+        fn predict_english(&self, tokens: &[String]) -> Result<Vec<EnglishEvidence>, Failure> {
+            self.requests.lock().unwrap().push(tokens.to_vec());
+            self.failure.map_or_else(|| Ok(self.evidence.clone()), Err)
+        }
     }
 
     #[test]
@@ -544,14 +1082,16 @@ mod tests {
         for note in &mut notes {
             note.duration_ticks = 240;
         }
-        let diagnostics = apply_automatic(&mut notes, &["he".into(), "lp".into()]);
+        let diagnostics = apply_automatic(&mut notes, &["head-id".into(), "tail-id".into()]);
         assert!(notes
             .iter()
             .all(|note| matches!(note.lyric, ProjectedLyric::Source(_))));
-        assert_eq!(diagnostics.len(), 2);
-        assert!(diagnostics
-            .iter()
-            .all(|item| item.code == super::VOWEL_MISMATCH));
+        assert_eq!(diagnostics.len(), 1);
+        assert_eq!(diagnostics[0].code, super::VOWEL_MISMATCH);
+        assert_eq!(diagnostics[0].source_id.as_deref(), Some("head-id"));
+        assert!(diagnostics[0]
+            .message
+            .contains("Source note IDs: [head-id, tail-id]"));
     }
 
     fn wind_pair(previous: &str, current: &str) -> [ProjectedNote; 2] {

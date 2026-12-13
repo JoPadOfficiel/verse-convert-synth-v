@@ -80,6 +80,20 @@ test("Lectura status is lyric-free and retry names only its prior analysis snaps
   assert.equal(calls[0].payload.exportTarget, "ustx");
 });
 
+test("Lectura lookup failures outrank permanent phrase limits across mixed-language results", () => {
+  const phraseLimit = { code: "FRENCH_LIAISON_PHRASE_LIMIT", severity: "warning", message: "French phrase limit", sourceId: "fr" };
+  const englishFailure = { code: "ENGLISH_READING_LOOKUP_FAILED", severity: "warning", message: "English lookup failed", sourceId: "en" };
+  const file = {
+    warnings: [phraseLimit],
+    parts: [{ warnings: [englishFailure] }],
+    tracks: [{ warnings: [{ code: "ENGLISH_READING_PHRASE_LIMIT", severity: "warning", message: "English phrase limit", sourceId: "en-limit" }] }],
+  };
+  assert.equal(api.lecturaExportIssue(file), englishFailure,
+    "Retry and approval controls must reflect service failure before a permanent limit");
+  assert.equal(api.lecturaExportIssue({ warnings: [], parts: [], tracks: [{ warnings: [file.tracks[0].warnings[0]] }] }), file.tracks[0].warnings[0],
+    "An English phrase limit still requires explicit fallback approval");
+});
+
 test("frontend direct, batch and bundle exports use registered RPCs with the analysed snapshot", async () => {
   const file = { path: "/tmp/frozen-snapshot.mscz", ok: true, pronunciationSnapshotId: "analysis:sealed" };
   calls.length = 0;
@@ -289,7 +303,6 @@ test("memory reanalysis callback replaces FileResults and their snapshots", asyn
       items,()=>true,()=>{ended=true;},()=>{},async(paths,write)=>{assert.deepEqual(paths,["song.mscz"]);assert.equal(write,false);return result;},"english",{},"ustx","automatic",(value)=>{items=value;},()=>{},()=>{},()=>{},()=>{},(e)=>e.message,async()=>{},()=>null);
   await callback();assert.equal(items,result);assert.equal(items[0].pronunciationSnapshotId,"new-analysis");assert.ok(ended);
 });
-
 
 test("eligible reanalysis waits for a pending status check before conversion", async () => {
   let finish;

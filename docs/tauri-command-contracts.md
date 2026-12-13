@@ -97,9 +97,10 @@ uses `DIFFSINGER_PRONUNCIATION_APPLIED`, `DIFFSINGER_PRONUNCIATION_UNKNOWN`,
 They retain source note IDs; bundle manifests preserve the same codes,
 messages and source IDs. Unsupported vocabulary is a warning, not an export
 refusal. Manual hints remain unchanged. For a recognized complete English source
-word with exactly one dictionary vowel per source syllable attack, its first
+word on touching notes with one dictionary vowel per source syllable attack, its first
 note carries the whole-word hint and later syllables use native `+`; real holds
-use `+~`. Original lyric evidence remains attached to every projected note.
+use `+~`. Automatic can assign separate hints to the attacks of a complete
+English word spanning a rest. Original lyric evidence remains attached to every projected note.
 Unknown fragments, orphan syllabic metadata, mismatches and ambiguous base
 homographs retain source text instead of inventing a reading or choosing a
 numbered variant by vowel count.
@@ -113,7 +114,10 @@ without a network request. `pronunciation_set_lectura_version` accepts
 `auto` or a validated version. Unknown contracts stay unavailable.
 `pronunciation_retry_analysis` checks the affected file's previous snapshot,
 settings and correction revision before replacing its result. **Convert anyway**
-uses the saved analysis. See the [transfer and quota contract](formats-and-fidelity.md#french-liaison-api-exception).
+approves the saved analysis for that file. `FRENCH_LIAISON_LOOKUP_FAILED` and
+`ENGLISH_READING_LOOKUP_FAILED` offer retry. `FRENCH_LIAISON_PHRASE_LIMIT` and
+`ENGLISH_READING_PHRASE_LIMIT` mark local size limits and permit approval of
+the fallback. [Transfer and quota contract](formats-and-fidelity.md#lectura-reading-service)
 
 Only `pronunciation_convert_files`, `pronunciation_export_svp` and
 `pronunciation_export_bundle` expose conversion/project export over IPC. The

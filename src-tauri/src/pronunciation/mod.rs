@@ -125,6 +125,7 @@ pub fn observe_projection(
             && matches!(
                 project.pronunciation_profile,
                 crate::engine::target::PronunciationProfile::FrenchMillefeuille
+                    | crate::engine::target::PronunciationProfile::EnglishArpabet
                     | crate::engine::target::PronunciationProfile::Automatic
             );
         // Stream into a bounded digest/counter before cloning. A conservative

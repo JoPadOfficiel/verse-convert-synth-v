@@ -264,8 +264,8 @@ scripts/run-openscore-corpus.sh \
 
 The default cache and report live under ignored `src-tauri/target/`
 directories. The first run requires network access to fetch the pinned
-repository. Desktop startup/refresh status and French USTX analysis use the
-narrow [Lectura liaison API exception](formats-and-fidelity.md#french-liaison-api-exception).
+repository. Desktop status checks and French and English USTX analysis follow
+the [Lectura reading contract](formats-and-fidelity.md#lectura-reading-service).
 
 ## Build local packages
 

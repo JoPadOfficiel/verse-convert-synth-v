@@ -6,13 +6,14 @@ untrusted. Conversion is local-first, but local files can still attempt path
 traversal, decompression bombs, excessive allocation, process hangs, or
 inconsistent output substitution.
 
-The sole online conversion exception is French USTX liaison analysis through
-Lectura. Only complete French lyric tokens in guarded contiguous phrases are
-sent; no scores, audio, note metadata, source IDs or other-language text leave
-the application. Requests and responses are bounded, redirects and retries are
-disabled, and safe failure diagnostics retain local liaison rules. Provider
-content retention is unknown. Exports reuse the sealed analysis without remote
-calls. See the [French liaison exception](formats-and-fidelity.md#french-liaison-api-exception).
+Verse checks Lectura's status at startup and on refresh without sending lyrics.
+During USTX analysis it may send a contiguous phrase of complete French words
+for liaison analysis or complete English words to disambiguate a homograph.
+Each request contains only phrase text and a single language code. Requests
+and responses are bounded, with redirects and automatic retries disabled.
+Failed lookups retain local readings. Provider content retention is unknown.
+Exports reuse the sealed analysis without remote calls.
+[Lectura reading contract](formats-and-fidelity.md#lectura-reading-service)
 
 The governing rule is **fail closed**: when Verse cannot prove ownership,
 timing, identity, or integrity, it preserves the source evidence where

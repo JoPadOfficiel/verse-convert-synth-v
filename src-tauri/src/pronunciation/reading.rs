@@ -86,10 +86,11 @@ pub fn known_reading(word: &str, key: &str, language: Language) -> Result<String
     hint.ok_or_else(||Error::new("PRONUNCIATION_READING_UNSUPPORTED","Selected reading is absent, ambiguous or unrepresentable in the pinned pronunciation authority"))
 }
 
-pub fn apply(
+pub(crate) fn apply(
     track: &mut ProjectedTrack,
     snapshot: &super::Snapshot,
     words: &[super::source_map::Word],
+    before_lookup: bool,
 ) -> Vec<crate::engine::convert::Diagnostic> {
     let mut diagnostics = Vec::new();
     if snapshot.corrections.is_empty() {
@@ -103,6 +104,11 @@ pub fn apply(
             Ok(Some(c)) => c,
             Err(_) | Ok(None) => continue,
         };
+        // Confirmed English homographs are final before Lectura builds a
+        // context window. Other languages retain their post-layout priority.
+        if (correction.after.language == Some(Language::English)) != before_lookup {
+            continue;
+        }
         if !track.notes.iter().any(|n| word.matches_head(n)) {
             continue;
         }

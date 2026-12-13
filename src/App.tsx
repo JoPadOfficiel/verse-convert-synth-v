@@ -23,6 +23,7 @@ import {
   defaultBundlePath,
   exportBundle,
   exportVocalsWithDialog,
+  lecturaExportIssue,
   getLecturaServiceStatus,
   getPronunciationUsage,
   getRendererStatus,
@@ -63,18 +64,6 @@ function storedRendererPath(): string | undefined {
   } catch {
     return undefined;
   }
-}
-
-function hasLecturaFailure(item: FileResult): boolean {
-  return (
-    item.warnings.some((warning) => warning.code === "FRENCH_LIAISON_LOOKUP_FAILED") ||
-    item.parts.some((part) =>
-      part.warnings.some((warning) => warning.code === "FRENCH_LIAISON_LOOKUP_FAILED"),
-    ) ||
-    item.tracks.some((track) =>
-      track.warnings.some((warning) => warning.code === "FRENCH_LIAISON_LOOKUP_FAILED"),
-    )
-  );
 }
 
 export default function App() {
@@ -177,7 +166,7 @@ export default function App() {
     target: ExportTarget,
     profile: PronunciationProfile,
   ) => {
-    if (target === "ustx" && (profile === "automatic" || profile === "frenchMillefeuille")) {
+    if (target === "ustx" && (profile === "automatic" || profile === "frenchMillefeuille" || profile === "englishArpabet")) {
       return lecturaStatusCheck.current;
     }
     return null;
@@ -437,7 +426,7 @@ export default function App() {
   }
 
   function needsLecturaChoice(item: FileResult): boolean {
-    return hasLecturaFailure(item) &&
+    return Boolean(lecturaExportIssue(item)) &&
       (!item.pronunciationSnapshotId || lecturaFallbackApprovals[item.path] !== item.pronunciationSnapshotId);
   }
 
@@ -586,7 +575,7 @@ export default function App() {
     if (needsLecturaChoice(item)) {
       setExportErrors((previous) => ({
         ...previous,
-        [item.path]: "Choose Retry analysis or Convert anyway before exporting with local liaison rules.",
+        [item.path]: "Resolve the pronunciation lookup warning before exporting this file.",
       }));
       return;
     }
@@ -611,12 +600,12 @@ export default function App() {
     });
     const exportablePaths = paths.filter((path) => !unresolved.includes(path));
     if (!exportablePaths.length) {
-      setGlobalError("Choose Retry analysis or Convert anyway for each affected file before exporting.");
+      setGlobalError("Resolve the pronunciation lookup warning for each affected file before exporting.");
       return;
     }
     if (!beginBusy()) return;
     setGlobalError(unresolved.length
-      ? "Files with failed Lectura lookups were skipped. Choose Retry analysis or Convert anyway for those files."
+      ? "Files with unresolved pronunciation lookups were skipped. Resolve each affected file before exporting."
       : null);
     setExportProgress((previous) => {
       const next = { ...previous };
@@ -666,7 +655,7 @@ export default function App() {
     if (needsLecturaChoice(item)) {
       setExportErrors((previous) => ({
         ...previous,
-        [item.path]: "Choose Retry analysis or Convert anyway before exporting with local liaison rules.",
+        [item.path]: "Resolve the pronunciation lookup warning before exporting this file.",
       }));
       return;
     }
@@ -848,6 +837,19 @@ export default function App() {
       ) : (
         <>
           <Dropzone onAdd={onAdd} dragging={dragging} disabled={busy} />
+          {exportTarget === "ustx" && (pronunciationProfile === "automatic" || pronunciationProfile === "frenchMillefeuille" || pronunciationProfile === "englishArpabet") && (
+            <p className="rounded-md border px-3 py-2 text-xs text-muted-foreground" role="note" aria-label="Lectura transfer disclosure">
+              {pronunciationProfile === "automatic"
+                ? "Automatic USTX may send short, complete source-owned French phrases for liaison or English phrases containing ambiguous words. "
+                : pronunciationProfile === "frenchMillefeuille"
+                  ? "French Millefeuille may send only short, complete source-owned French phrases for liaison. "
+                  : "English ARPAbet may send only short, complete source-owned English phrases containing ambiguous words. "}
+              No audio or file metadata are sent; provider retention is unknown. English
+              uses grammatical evidence to choose a local ARPAbet variant. Successful
+              phrase readings stay with analysis; failed lookups keep local readings.
+              Exports never call Lectura.
+            </p>
+          )}
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm text-muted-foreground">Export target</span>
             <div className="inline-flex overflow-hidden rounded-md border">

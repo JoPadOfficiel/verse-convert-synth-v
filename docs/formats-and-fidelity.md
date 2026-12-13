@@ -272,7 +272,8 @@ also a fully pronounced allocation; a bracket is not required on every note.
 Source-linked `sif`/`fle`, `souf`/`fle` and `clo`/`ches` use a whole-word
 hint with one vowel and a native `+` on the second pitch. OpenUtau assigns
 the consonant timing. Reviewed silent endings in `neige`, `sage`, `canne`,
-`chaque`, `romance` and `chantent` can also span one extra attack. The
+`chaque`, `romance`, `chantent`, `j'aime`, `d'autres`, `s'achève` and `rêves`
+can also span one extra attack. The
 `sif`/`flant` `sifflant` layout keeps `fl` together on the second attack and
 omits latent final t after phrase punctuation. A sung-vowel witness such as
 `sif`/`flé` retains both dictionary nuclei. These hand-authored layouts ship no
@@ -312,26 +313,36 @@ is included in the app's public assets and accessible from Settings. Literal
 numbered variants are internal data keys, not a general source-lyric syntax.
 No installed bank is edited or required during conversion.
 
-### French liaison API exception
+### Lectura reading service
 
-USTX French Millefeuille and Automatic analysis may send complete, contiguous,
-source-owned French words to Lectura's public v1 reading service at
-`POST https://api.lectura.world/v1/lire`. The body contains `texte` and
-`langue: "fr"`; optional `options` are omitted. No bearer token, audio, score,
-note metadata, source ID, path or other-language text is sent. Language
-detection and pronunciation remain local, deterministic and non-translating.
-Provider lyric retention is unknown.
+USTX analysis in Automatic, French Millefeuille and English ARPAbet may send
+complete, contiguous, source-owned words to `POST https://api.lectura.world/v1/lire`.
+The request contains only `texte` and `langue` for one language. Language
+selection and pronunciation dictionaries stay local. Provider lyric retention
+is unknown.
+
+- French (`fr`) uses aligned liaison labels to place a consonant at a word boundary.
+- English (`en`) uses grammatical evidence around an unresolved homograph to
+  choose a supported CMU reading. For example, *close* as a verb selects the
+  local `en/z` ending. The adjective takes `en/s`. Uncertain readings retain
+  their source spelling and warning. [Lectura NLP-EN](https://huggingface.co/lecturaworld/lectura-nlp-en-v1)
+
+English windows contain at most eight dictionary words and 256 characters.
+Local routing checks the language even with an explicit English rendering profile.
+Conflicting lyric records, manual hints, split words, pauses and row changes
+bound each window. Confirmed English readings take priority. Verse ignores
+tags with confidence at or below 0.5 and keeps ambiguous noun senses such as
+*lead* unresolved. A tense tag can select the past or present reading of *read*.
 
 At startup and on **Refresh status**, Verse may make only
 `GET https://api.lectura.world/v1`. It has no body, authorization header, lyric
 or identifier. The status reader validates the known v1 `lire` contract before
 offering v1 beside Automatic. Unknown versions or status shapes are not selected
 by Automatic. An invalid individual reading response rejects that phrase and
-keeps local liaison rules; it does not revoke the already validated service
-version.
+keeps local readings. Contract selection survives a single malformed response.
 
 Verse aligns every response word's `forme`, `debut` and `fin` against the
-submitted phrase using Unicode scalar offsets. Apostrophe elision may split a
+submitted phrase using Unicode scalar offsets. In French, apostrophe elision may split a
 source token only when its forms concatenate back to that exact token. At a
 source-word boundary, only recognized `jonction` values are accepted. For
 `liaison`, Verse decodes one final aligned consonant suffix, converts it to a
@@ -347,8 +358,9 @@ by an eight-second aggregate network budget per batch, 128 tokens, the current
 published v1 request character limit and 16 KiB serialized bodies; responses
 are capped at 256 KiB. Service unavailability stops later calls in the batch.
 HTTP failures retain only the supplied status code and numeric `Retry-After`
-when present. `FRENCH_LIAISON_LOOKUP_FAILED` messages contain no request or
-response text. Verse uses the service's `lire` endpoint only.
+when present. `FRENCH_LIAISON_LOOKUP_FAILED` and `ENGLISH_READING_LOOKUP_FAILED`
+messages exclude request and response text. Both languages share the same
+budget and `lire` counters.
 
 The sealed in-memory analysis retains its complete projection and warnings.
 Direct, batch and bundle exports reuse it without remote calls, while source,
@@ -357,7 +369,7 @@ Retained analysis outcomes have a 256 MiB aggregate fingerprint-size budget in
 addition to the 128-snapshot limit. Their identity includes the actual ordered
 engine inputs and diagnostics, so matching output bytes cannot substitute an
 older warning outcome. Releasing snapshots clears the retained observer references.
-Reanalysis may obtain a different provider result. SVP, Default and English,
+Reanalysis may obtain a different provider result. SVP, Default,
 Spanish and Portuguese profiles never call Lectura. Library/test callers use
 an explicit injectable seam; the existing conversion API remains offline.
 
@@ -372,8 +384,7 @@ The seven-day UTC history stores only aggregate status checks, `lire` request an
 character counts, analyses, retries and successful exports. A local-only read
 refreshes these counters after operations without refreshing public status. It
 contains no lyrics, titles, paths or source IDs. Counts describe this Verse
-installation;
-other apps or devices may share the public IP, so remaining server quota is
+installation. Other apps or devices may share the public IP, so remaining server quota is
 unknown. The displayed limits are the service's current announcement, not a
 reservation or guarantee.
 Request counts exclude failures proven to happen before connecting, but may
@@ -382,11 +393,12 @@ totals are estimates.
 Each event is bucketed by UTC day; network requests use the day the request
 starts, even if its response arrives after midnight.
 
-When liaison lookup failed, **Retry analysis** verifies the current source hash,
+After a lookup failure, **Retry analysis** verifies the current source hash,
 settings, confirmed memory and cancellation state, builds a new sealed outcome,
 then atomically replaces the previous snapshot for that affected file. Failure
-leaves the old snapshot intact. **Convert anyway** exports the current local
-snapshot. Direct, batch and bundle exports never call Lectura.
+leaves the old snapshot intact. **Convert anyway** approves the current
+snapshot for export. Successful phrase results are retained. The remaining
+phrases use local rules. Direct, batch and bundle exports never call Lectura.
 
 Serializer and source regressions establish text, allocation inputs and
 musical invariants. They do not establish audible pronunciation. Listening
@@ -406,17 +418,20 @@ share the IP, so Verse does not calculate remaining server quota. On
 10 December 2026 the reading service advertised 2,000 characters per request and
 200,000 per IP per UTC day. [Current service limits](https://api.lectura.world/v1)
 
-If liaison lookup fails, the affected file shows the safe HTTP cause and a
+If a lookup fails, the affected file shows the safe HTTP cause and a
 server-supplied retry time when available. **Retry analysis** reruns only that
-file. **Convert anyway** exports its saved result with local liaison rules. The
-other file snapshots and earlier exports remain unchanged.
+file. Phrases exceeding the local request limits receive
+`FRENCH_LIAISON_PHRASE_LIMIT` or `ENGLISH_READING_PHRASE_LIMIT` and stay local.
+A retry can recover other
+phrases in the same file. Each affected snapshot requires approval before
+export, including in a batch.
 
 #### Lectura resources and licenses
 
 | Resource | Published terms | Relevance to Verse |
 | --- | --- | --- |
-| Public v1 API | Free, keyless access with service quotas. Lectura offers commercial terms separately. | Remote liaison analysis. Confirm the applicable terms for use in a sold product. [API terms](https://www.lectura.world/developpement/api/) |
-| NLP-FR and NLP-EN v1 | Module code under AGPL-3.0-or-later. NLP-FR rule tables under CC BY-SA 4.0. Local v1 weights and ready-to-use databases supplied under commercial terms. | Calling the hosted service and shipping Lectura files are different distribution decisions. Confirm rights to distribute weights to end users before packaging them. [NLP-FR terms](https://github.com/maxcarriere/lectura-modules-v1/tree/main/NLP-FR#licence) |
+| Public v1 API | Free, keyless access with service quotas. Lectura offers commercial terms separately. | French liaison analysis and English grammatical context. [API terms](https://www.lectura.world/developpement/api/) |
+| NLP-FR and NLP-EN v1 | Module code under AGPL-3.0-or-later. Published rule tables under CC BY-SA 4.0. Local v1 weights and ready-to-use databases supplied under commercial terms. | Verse uses the hosted service. Redistributing local models requires separate rights. [NLP-FR terms](https://github.com/maxcarriere/lectura-modules-v1/tree/main/NLP-FR#licence) · [NLP-EN terms](https://huggingface.co/lecturaworld/lectura-nlp-en-v1) |
 | French G2P v0 | Public weights under CC BY-NC 4.0 or a commercial license. | Candidate for separate evaluation. [Model license](https://huggingface.co/lecturaworld/lectura-g2p-v0/blob/main/MODEL_LICENCE.md) |
 | LeXiK | French phonetic and grammatical data under CC BY-SA 4.0. Commercial reuse is permitted with attribution and applicable share-alike obligations for adapted data. | Candidate lexical resource. Preserve attribution to Maxime Carrière and the dataset version and license if distributed. [Dataset and citation](https://huggingface.co/datasets/lecturaworld/lexik) |
 
@@ -1230,7 +1245,18 @@ carries no word anywhere in the measure, the line that is written is common text
 and every pass sings it. Where that verse does sing elsewhere in the same
 measure, its silence on one note is the verses dividing a word into different
 syllables, and the note stays wordless rather than borrowing a neighbouring
-verse's syllable.
+verse's syllable. A borrowed word can finish in the next measure on its own
+row. If the pass skipped that row's word head, the remaining syllables stay
+source-only. A lone end marker on common written text does not by itself
+prove that a head was skipped. This distinction preserves shared vocalises
+and syllables separated by a source-authored melisma.
+
+One shared refrain can change printed rows within a bar. Verse accepts a
+row change across a rest when the first row ends a phrase continued from
+the preceding single-row bar and the new pickup begins a word completed in
+the next single-row bar. Both attacks must be unambiguous and belong to the
+same performed voice. A competing row on either surrounding bar prevents
+this recovery.
 
 MIDI has no measures and cannot supply that evidence, so a replayed MIDI note
 whose verse says nothing keeps its empty lyric.
@@ -1305,8 +1331,8 @@ in provenance but are removed from acoustic aliases. Eight consonant-only
 readings stay in the corpus for provenance and are excluded from sung hints.
 Case, edge punctuation, canonical Unicode and curly apostrophes normalize for
 lookup, fixing dictionary misses such as `She’s` and `Debt,`. English plural and
-past-tense consonants are retained. Common semantic homographs such as `read`
-and `wound` receive a warning unless a literal dictionary variant is specified.
+past-tense consonants are retained. Unresolved homographs receive a warning.
+Literal dictionary variants take priority over contextual readings.
 Explicit words spanning multiple notes use the same source-boundary and vowel
 allocation checks as French; unknown fragments keep their text and diagnostics.
 Karaoke text with encoded line controls and whitespace word boundaries receives

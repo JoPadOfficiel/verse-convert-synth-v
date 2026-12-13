@@ -104,7 +104,7 @@ export function Settings({
       ? `Available · ${lectura.version}`
       : lectura.state === "unvalidated"
         ? `Contract not validated · ${lectura.version ?? "unknown version"}`
-        : "Unavailable · local liaison rules remain available";
+        : "Unavailable · local pronunciation remains available";
 
   return (
     <div className="flex flex-col gap-6">
@@ -161,16 +161,23 @@ export function Settings({
             <> Language detection and pronunciation dictionaries use bundled local data;
             German routing uses local anchors and phrase context without a German model or phone table.</>
           )}
-          {exportTarget === "ustx" && (pronunciationProfile === "automatic" || pronunciationProfile === "frenchMillefeuille") && (
-            <> French liaison analysis sends complete French lyric tokens to Lectura and
-            requires internet. No audio, score files or note metadata are sent. Provider
-            lyric retention is unknown. Failed lookups keep local liaison rules with a
-            warning; export reuses the analysis without another lookup.</>
+          {exportTarget === "ustx" && (pronunciationProfile === "automatic" || pronunciationProfile === "frenchMillefeuille" || pronunciationProfile === "englishArpabet") && (
+            <>
+              {pronunciationProfile === "automatic"
+                ? "Automatic USTX may send short, complete source-owned French phrases for liaison or English phrases containing ambiguous words. "
+                : pronunciationProfile === "frenchMillefeuille"
+                  ? "French Millefeuille may send only short, complete source-owned French phrases for liaison. "
+                  : "English ARPAbet may send only short, complete source-owned English phrases containing ambiguous words. "}
+              No audio or file metadata are sent; provider retention is unknown. English
+              uses grammatical evidence to choose a local ARPAbet variant. Successful
+              phrase readings stay with this analysis; failed lookups keep local readings.
+              Export never calls Lectura.
+            </>
           )}
         </p>
-        <section className="rounded-md border p-3" aria-label="Lectura liaison service">
+        <section className="rounded-md border p-3" aria-label="Lectura pronunciation service">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <Label htmlFor="lectura-version">Lectura liaison API version</Label>
+            <Label htmlFor="lectura-version">Lectura API version</Label>
             <Button
               variant="outline"
               size="sm"

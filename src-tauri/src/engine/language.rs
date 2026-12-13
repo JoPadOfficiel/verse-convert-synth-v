@@ -1122,6 +1122,95 @@ fn ends_phrase(note: &ProjectedNote) -> bool {
     })
 }
 
+const MAX_SWITCH_CONTEXT_UNITS: usize = 3;
+
+fn bounded_phrase_gap(left: &ProjectedNote, right: &ProjectedNote) -> bool {
+    let left_end = u64::from(left.onset_ticks) + u64::from(left.duration_ticks);
+    let gap = u64::from(right.onset_ticks).saturating_sub(left_end);
+    let allowance = u64::from(left.duration_ticks.max(right.duration_ticks)) * 2;
+    gap <= allowance
+}
+
+fn english_switch_anchor_in_direction(
+    notes: &[ProjectedNote],
+    units: &[Unit],
+    decisions: &[PronunciationLanguage],
+    index: usize,
+    direction: isize,
+) -> bool {
+    let target = &notes[units[index].members[0]];
+    let mut right = index;
+    for _ in 0..MAX_SWITCH_CONTEXT_UNITS {
+        let next = if direction < 0 {
+            let Some(previous) = right.checked_sub(1) else {
+                break;
+            };
+            previous
+        } else {
+            let following = right + 1;
+            if following >= units.len() {
+                break;
+            }
+            following
+        };
+        let (left_index, right_index) = if direction < 0 {
+            (next, right)
+        } else {
+            (right, next)
+        };
+        let left = &units[left_index];
+        let right_unit = &units[right_index];
+        let left_tail = &notes[*left.members.last().unwrap()];
+        let right_head = &notes[right_unit.members[0]];
+        let crosses_line_start =
+            lexical::source(&right_head.lyric).is_none_or(|source| source.line_break.is_some());
+        if crosses_line_start
+            || !same_continuation_domain(target, right_head)
+            || !same_continuation_domain(target, left_tail)
+            || !bounded_phrase_gap(left_tail, right_head)
+            || left
+                .members
+                .iter()
+                .chain(&right_unit.members)
+                .any(|&member| context_barrier(&notes[member]))
+            || lexical::ends_source_phrase(&left_tail.lyric)
+        {
+            break;
+        }
+
+        let candidate = &units[next];
+        let source = &notes[candidate.members[0]];
+        let has_source_text =
+            lexical::source(&source.lyric).is_some_and(|lyric| !lyric.raw_bytes.is_empty());
+        if has_source_text
+            && !candidate.inherit_passage
+            && decisions[next] == PronunciationLanguage::English
+            && (function_word_anchor(&candidate.key) == Some(PronunciationLanguage::English)
+                || (candidate.key == "got"
+                    && units.get(next + 1).is_some_and(|u| {
+                        let tail = &notes[*candidate.members.last().unwrap()];
+                        let article = &notes[u.members[0]];
+                        u.key == "a"
+                            && same_continuation_domain(tail, article)
+                            && bounded_phrase_gap(tail, article)
+                            && lexical::adjacent_complete_words(&tail.lyric, &article.lyric)
+                    }))
+                || english::contains_lexeme(&candidate.key)
+                    && !french::contains_lexeme(&candidate.key))
+        {
+            return true;
+        }
+
+        // Skip only source material the decoder itself marks uncertain. A
+        // confident French/Spanish/Portuguese/German word ends this search.
+        if !candidate.local_uncertain && !candidate.inherit_passage && candidate.key != "a" {
+            break;
+        }
+        right = next;
+    }
+    false
+}
+
 fn is_neutral_vocalise(key: &str) -> bool {
     matches!(
         key,
@@ -2201,13 +2290,13 @@ fn route_span_with_snapshot(
             }
         }
     }
-    let mut decisions = decode(&units);
-    // Karaoke durations often leave a small gap between every attack. Look
-    // across those gaps for independent English evidence on both sides of
-    // an isolated shared spelling. Confirmed corrections have absolute scores.
+    let baseline_decisions = decode(&units);
+    let mut decisions = baseline_decisions.clone();
+    // Karaoke rows often leave short gaps between attacks. Look a few words
+    // away for independent English evidence, respecting source rows, phrase
+    // punctuation and line starts. Confirmed corrections have absolute scores.
     for (index, unit) in units.iter().enumerate() {
-        if decisions[index] != PronunciationLanguage::French
-            || unit.members.len() != 1
+        if baseline_decisions[index] != PronunciationLanguage::French
             || unit.french_score >= 1000.0
             || !english::contains_lexeme(&unit.key)
         {
@@ -2216,28 +2305,14 @@ fn route_span_with_snapshot(
         let Some(source) = lexical::source(&notes[unit.members[0]].lyric) else {
             continue;
         };
-        if source.raw_bytes.is_empty() || source.line_break.is_some() {
+        if source.raw_bytes.is_empty()
+            || source.line_break.is_some()
+            || context_barrier(&notes[unit.members[0]])
+        {
             continue;
         }
-        let anchor = |i: usize| {
-            let other = &units[i];
-            let Some(lyric) = lexical::source(&notes[other.members[0]].lyric) else {
-                return false;
-            };
-            lyric.lane == source.lane
-                && lyric.verse == source.verse
-                && !lyric.raw_bytes.is_empty()
-                && decisions[i] == PronunciationLanguage::English
-                && (function_word_anchor(&other.key) == Some(PronunciationLanguage::English)
-                    || english::contains_lexeme(&other.key) && !french::contains_lexeme(&other.key))
-        };
-        if index > 0
-            && index + 1 < units.len()
-            && anchor(index - 1)
-            && anchor(index + 1)
-            && !ends_phrase(&notes[*units[index - 1].members.last().unwrap()])
-            && lexical::source(&notes[units[index + 1].members[0]].lyric)
-                .is_some_and(|s| s.line_break.is_none())
+        if english_switch_anchor_in_direction(notes, &units, &baseline_decisions, index, -1)
+            && english_switch_anchor_in_direction(notes, &units, &baseline_decisions, index, 1)
         {
             decisions[index] = PronunciationLanguage::English;
         }

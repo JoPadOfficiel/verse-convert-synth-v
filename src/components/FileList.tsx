@@ -15,6 +15,7 @@ import type {
   PartInfo,
   SourceRole,
 } from "@/lib/tauri";
+import { lecturaExportIssue } from "@/lib/tauri";
 import {
   exportProgressPercent,
   type FileExportProgress,
@@ -249,9 +250,11 @@ function Row({
     (entry) => entry.severity === "warning",
   ).length;
   const noteCount = grouped.length - warningCount;
-  const lecturaFailure = item.warnings.concat(item.parts.flatMap((part) => part.warnings))
-    .concat(item.tracks.flatMap((track) => track.warnings))
-    .find((warning) => warning.code === "FRENCH_LIAISON_LOOKUP_FAILED");
+  const lecturaIssue = lecturaExportIssue(item);
+  const lecturaServiceFailure = [
+    "FRENCH_LIAISON_LOOKUP_FAILED",
+    "ENGLISH_READING_LOOKUP_FAILED",
+  ].includes(lecturaIssue?.code ?? "");
   const fallbackApproved = Boolean(
     item.pronunciationSnapshotId &&
       approvedLecturaFallbacks[item.path] === item.pronunciationSnapshotId,
@@ -418,14 +421,16 @@ function Row({
           </div>
         )}
       </div>
-      {item.ok && lecturaFailure && (
+      {item.ok && lecturaIssue && (
         <div className="flex flex-wrap items-center gap-2 border-t px-3 py-2 text-xs">
           <span className="min-w-0 flex-1 text-warning" role="status">
-            {lecturaFailure.message}
+            {lecturaIssue.message}
           </span>
-          <Button size="sm" variant="outline" disabled={busy} onClick={() => onRetryLectura(item)}>
-            Retry analysis
-          </Button>
+          {lecturaServiceFailure && (
+            <Button size="sm" variant="outline" disabled={busy} onClick={() => onRetryLectura(item)}>
+              Retry analysis
+            </Button>
+          )}
           <Button
             size="sm"
             variant={fallbackApproved ? "secondary" : "outline"}
@@ -434,11 +439,10 @@ function Row({
           >
             {fallbackApproved ? "Convert anyway selected" : "Convert anyway"}
           </Button>
-          {fallbackApproved && (
-            <span className="w-full text-muted-foreground">
-              Successful phrase results are retained; failed phrases use local liaison rules. Choose an export action to write the project.
-            </span>
-          )}
+          <span className="w-full text-muted-foreground">
+            Before export, Lectura may receive only short, complete, source-owned French phrases for liaison or English phrases containing ambiguous words. No audio or file metadata are sent; provider retention is unknown. Successful phrase readings stay in this analysis; failed lookups use local pronunciation. Export makes no Lectura calls.
+            {fallbackApproved && " Convert anyway is approved for this analysis snapshot."}
+          </span>
         </div>
       )}
       {open && item.ok && (
