@@ -31,3 +31,4 @@ _bmad-output/
 # Generated Python preparation caches
 __pycache__/
 *.pyc
+skills-lock.json
