@@ -381,8 +381,8 @@ raw provider fields never enter USTX or diagnostics. A form, offset, boundary, c
 suffix or `jonction` mismatch rejects the entire phrase.
 
 One blocking client is reused per analysis batch. Connect timeout is two seconds,
-request timeout four seconds, with no retries or redirects. Phrases are bounded
-by an eight-second aggregate network budget per batch, 128 tokens, the current
+request timeout four seconds, with no redirects. Phrases are bounded
+by a twenty-minute analysis and network budget per batch, 128 tokens, the current
 published v1 request character limit and 16 KiB serialized bodies; responses
 are capped at 256 KiB. Service unavailability stops later calls in the batch.
 Pronunciation requests use contiguous, locally identified French or English
@@ -390,10 +390,10 @@ words. Phrase boundaries include punctuation, silence, source row and voice
 changes, manual hints and language switches. Source-proven touching syllables
 can form one word; unsupported note allocations retain local treatment.
 Verse spaces public read submissions at least 350 ms apart within the running
-app. This local precaution counts toward the eight seconds. HTTP 429 stops
-the current batch. New analyses respect numeric `Retry-After` or pause reads
-for 60 seconds when it is absent. Status checks cannot clear the pause.
-There is no automatic resubmission. A rate limit alone does not establish
+app. This local precaution counts toward the batch budget. Reads enter a
+cancellable FIFO, with one active request. On HTTP 429, the queue waits for
+numeric `Retry-After` or 60 seconds when it is absent, then retries once.
+Status checks cannot clear the pause. A rate limit alone does not establish
 daily quota exhaustion.
 
 The client caches converted hints, labels, grammatical evidence and validation

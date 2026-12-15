@@ -51,6 +51,13 @@ test("registered conversion and export RPCs expose only frozen-snapshot adapters
   }
 });
 
+test("cancel action invokes the registered cancellation command without source data", async () => {
+  calls.length = 0;
+  await api.cancelPronunciation();
+  assert.deepEqual(calls, [{ command: "pronunciation_cancel", payload: undefined }]);
+  assert.ok(registeredCommands.includes("pronunciation_cancel"));
+});
+
 test("German correction language is represented in the frontend DTO and review label", () => {
   assert.ok(
     tauriTypes.includes('language: "fr" | "en" | "es" | "pt" | "de" | null'),

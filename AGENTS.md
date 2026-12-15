@@ -71,8 +71,9 @@ readings with a warning. Align `forme` and Unicode-scalar
 `debut` and `fin` for every word. For French, validate `jonction`, decode one
 recognized liaison consonant into a Verse label and check its source spelling.
 English grammatical evidence may also select audited local dictionary readings.
-Discard raw provider fields after conversion. Reject
-the whole phrase on any mismatch. An invalid response does not revoke a
+Discard raw provider fields after conversion. Reject the whole phrase on an
+alignment or liaison mismatch. When alignment is valid, retain compatible
+word readings and warn for an individual unsupported word. An invalid response does not revoke a
 previously validated v1 contract; unknown status versions remain unavailable for
 Automatic selection.
 
@@ -88,9 +89,12 @@ limits are informational; do not claim remaining server quota. Local seven-day
 counters store aggregates only, with no lyric, title, path or source identifier.
 
 Share one bounded blocking client per USTX analysis batch (2 s connect / 4 s
-request, no retries or redirects). Limit each request by the validated v1
+request, no redirects). Process files and reads sequentially with a cancellable
+FIFO and respect numeric Retry-After on HTTP 429 before one bounded retry.
+Limit each request by the validated v1
 `lire` character limit, 128 tokens and 16 KiB serialized body; responses cap at
-256 KiB. The batch network budget is eight seconds and service unavailability
+256 KiB. The analysis deadline and batch network budget are twenty minutes;
+service unavailability
 stops later lookups. Retry analysis checks source hash, settings, confirmed
 memory and cancellation, seals a fresh outcome, then atomically replaces the
 snapshot for only that file. Failure leaves the previous snapshot unchanged.

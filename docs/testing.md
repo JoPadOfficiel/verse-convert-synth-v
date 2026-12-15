@@ -591,7 +591,7 @@ comparison. Do not retry until the service permits it. The test also fails
 on a missing conversion or if no provider reading was applied across the run.
 The harness traverses supported source files, skips hidden entries, symlinks
 and bundles, and compares local and provider assisted projections by source
-note. Each file has an eight second network budget. The report contains only
+note. Files run in order with the shared twenty-minute batch budget. The report contains only
 anonymous file ordinals, counts and diagnostic codes. The `accepted` count
 measures word occurrences assigned provider hints, including cache reuse.
 The `changed` count compares hints present in both outputs. The `added` count

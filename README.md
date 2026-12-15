@@ -150,7 +150,8 @@ A lyric-free status check runs at startup and on refresh. If a lookup fails, Ver
 the cause and applies local rules to the affected phrases. Choose **Retry
 analysis** for a service error or **Convert anyway** to approve the saved
 result for that file. A rate limit (HTTP 429) pauses new requests across
-analyses. A separate eight-second network budget applies to the whole batch.
+analyses before one bounded retry. The analysis budget is twenty minutes for
+the batch, with files and requests processed in order.
 Long scores can therefore include both Lectura and local readings. Batch export skips
 files awaiting approval. Exports reuse the saved analysis without another lookup.
 Settings shows validated versions, published per-IP limits and seven UTC days

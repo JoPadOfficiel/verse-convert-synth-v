@@ -1,6 +1,7 @@
 //! Backend-only pronunciation and contextual reading lookup.
 mod english_clitics;
 mod ipa;
+mod partial;
 mod traffic;
 
 #[cfg(test)]
@@ -28,7 +29,7 @@ mod reading_alignment_tests {
         assert!(requests.recv().unwrap().starts_with("POST /v1/lire "));
         worker.join().unwrap();
 
-        // A valid liaison response does not imply a valid pronunciation.
+        // A valid liaison response can have an unmappable word reading.
         let invalid = r#"{"resultat":[{"mots":[
           {"forme":"les","debut":0,"fin":3,"phone":"le.z‿","jonction":"liaison"},
           {"forme":"yeux","debut":4,"fin":8,"phone":"?","jonction":"espace"}
@@ -39,7 +40,7 @@ mod reading_alignment_tests {
         assert!(client.predict(&words).is_ok());
         assert_eq!(
             client.predict_pronunciations(&words, "fr"),
-            Err(Failure::InvalidResponse)
+            Ok(vec!["fr/l fr/eh".into(), String::new()])
         );
         worker.join().unwrap();
     }
@@ -251,6 +252,9 @@ mod private_pronunciation_comparison {
         let status = Client::status_probe().status().expect("status unavailable");
         assert!(status.validated_versions.iter().any(|v| v == "v1") && status.state == "available");
         let client = Client::production(true, status.max_characters_per_request);
+        // Match the desktop batch: files run in order with one shared budget
+        // and one shared failure circuit. Cached lyric data is cleared per file.
+        let budget = BudgetedPredictor::new(&client, Duration::from_secs(20 * 60));
         let mut parsed = 0;
         let mut converted = 0;
         let mut failed = 0;
@@ -259,6 +263,7 @@ mod private_pronunciation_comparison {
         let mut diagnostics = BTreeMap::new();
         let mut added = 0usize;
         for (index, path) in paths.iter().enumerate() {
+            budget.clear_french_phrases();
             let before = test_metrics::snapshot();
             let (prior_compared, prior_changed, prior_added) = (compared, changed, added);
             let Ok(bytes) = std::fs::read(path) else {
@@ -282,7 +287,6 @@ mod private_pronunciation_comparison {
                 target::ExportTarget::Ustx,
                 target::PronunciationProfile::Automatic,
             );
-            let budget = BudgetedPredictor::new(&client, Duration::from_secs(8));
             let remote = convert::convert_midi_with_predictor(
                 &midi,
                 "english",
@@ -743,7 +747,7 @@ impl LiaisonPredictor for BudgetedPredictor<'_> {
         tokens: &[String],
         language: &'static str,
     ) -> Result<Vec<String>, Failure> {
-        self.predict_pronunciations_with_timeout(tokens, language, Duration::from_secs(4))
+        self.predict_pronunciations_with_timeout(tokens, language, traffic::MAX_WAIT)
     }
 
     fn predict_pronunciations_with_timeout(
@@ -759,12 +763,12 @@ impl LiaisonPredictor for BudgetedPredictor<'_> {
         }
         self.with_budget(
             &mut budget,
-            timeout.min(Duration::from_secs(4)),
+            timeout.min(traffic::MAX_WAIT),
             |inner, timeout| inner.predict_pronunciations_with_timeout(tokens, language, timeout),
         )
     }
     fn predict(&self, tokens: &[String]) -> Result<Vec<Label>, Failure> {
-        self.predict_with_timeout(tokens, Duration::from_secs(4))
+        self.predict_with_timeout(tokens, traffic::MAX_WAIT)
     }
 
     fn predict_with_timeout(
@@ -779,7 +783,7 @@ impl LiaisonPredictor for BudgetedPredictor<'_> {
         }
         let labels = self.with_budget(
             &mut budget,
-            timeout.min(Duration::from_secs(4)),
+            timeout.min(traffic::MAX_WAIT),
             |inner, timeout| inner.predict_with_timeout(tokens, timeout),
         )?;
         // The same words often occur in multiple voices and repeat passes.
@@ -802,7 +806,7 @@ impl LiaisonPredictor for BudgetedPredictor<'_> {
     }
 
     fn predict_english(&self, tokens: &[String]) -> Result<Vec<EnglishEvidence>, Failure> {
-        self.predict_english_with_timeout(tokens, Duration::from_secs(4))
+        self.predict_english_with_timeout(tokens, traffic::MAX_WAIT)
     }
 
     fn predict_english_with_timeout(
@@ -813,7 +817,7 @@ impl LiaisonPredictor for BudgetedPredictor<'_> {
         let mut budget = self.budget.lock().map_err(|_| Failure::Unavailable)?;
         self.with_budget(
             &mut budget,
-            timeout.min(Duration::from_secs(4)),
+            timeout.min(traffic::MAX_WAIT),
             |inner, timeout| inner.predict_english_with_timeout(tokens, timeout),
         )
     }
@@ -1115,60 +1119,79 @@ impl Client {
             return Err(Failure::Limit);
         }
         let http = self.http.as_ref().map_err(|failure| *failure)?;
-        let mut request = http
+        let request = http
             .post(&self.read_endpoint)
             .header(reqwest::header::CONTENT_TYPE, "application/json")
             .body(body);
-        let mut permit = None;
-        if let Some(gate) = &self.traffic {
-            let (guard, remaining) =
-                traffic::admit(gate, timeout.unwrap_or(Duration::from_secs(4)))?;
-            permit = Some(guard);
-            request = request.timeout(remaining);
-        } else if let Some(timeout) = timeout {
-            request = request.timeout(timeout);
-        }
-        #[cfg(test)]
-        test_metrics::record("read_sends");
-        let character_count = phrase.chars().count() as u64;
-        #[cfg(test)]
-        test_metrics::add("submitted_characters", character_count as usize);
-        let request_day = current_utc_day();
-        let response = match request.send() {
-            Ok(response) => {
-                if let Some(usage) = &self.usage {
-                    usage.lire_request_submitted(character_count, request_day);
-                }
-                response
+        let started = Instant::now();
+        let deadline = timeout
+            .unwrap_or(Duration::from_secs(4))
+            .min(traffic::MAX_WAIT);
+        for attempt in 0..=1 {
+            crate::pronunciation::check_work().map_err(|_| Failure::Unavailable)?;
+            let remaining = deadline.saturating_sub(started.elapsed());
+            if remaining.is_zero() {
+                return Err(Failure::BUDGET_EXHAUSTED);
             }
-            Err(error) => {
-                if !error.is_connect() {
+            let mut request = request.try_clone().ok_or(Failure::Unavailable)?;
+            let mut permit = None;
+            if let Some(gate) = &self.traffic {
+                let (guard, _) = traffic::admit(gate, remaining)?;
+                permit = Some(guard);
+            }
+            let remaining = deadline.saturating_sub(started.elapsed());
+            if remaining.is_zero() {
+                return Err(Failure::BUDGET_EXHAUSTED);
+            }
+            request = request.timeout(remaining.min(Duration::from_secs(4)));
+            #[cfg(test)]
+            test_metrics::record("read_sends");
+            let character_count = phrase.chars().count() as u64;
+            #[cfg(test)]
+            test_metrics::add("submitted_characters", character_count as usize);
+            let request_day = current_utc_day();
+            let response = match request.send() {
+                Ok(response) => {
                     if let Some(usage) = &self.usage {
                         usage.lire_request_submitted(character_count, request_day);
                     }
+                    response
                 }
-                return Err(Self::transport_failure(error));
+                Err(error) => {
+                    if !error.is_connect() {
+                        if let Some(usage) = &self.usage {
+                            usage.lire_request_submitted(character_count, request_day);
+                        }
+                    }
+                    return Err(Self::transport_failure(error));
+                }
+            };
+            if !response.status().is_success() {
+                let status = response.status().as_u16();
+                let seconds = retry_after(&response);
+                if status == 429 {
+                    if let Some(guard) = permit.as_mut() {
+                        guard.limit(Instant::now(), seconds);
+                    }
+                    #[cfg(test)]
+                    {
+                        test_metrics::record("http_429");
+                        eprintln!(
+                            "Lectura read throttled (HTTP 429), Retry-After seconds: {seconds:?}"
+                        );
+                    }
+                    if permit.is_some() && attempt == 0 {
+                        // Dropping the slot lets the FIFO head observe the cooldown.
+                        // Re-admission waits within the same deadline before one retry.
+                        drop(permit);
+                        continue;
+                    }
+                }
+                return Err(Failure::http(status, seconds));
             }
-        };
-        if !response.status().is_success() {
-            let status = response.status().as_u16();
-            let seconds = retry_after(&response);
-            if status == 429 {
-                if let Some(guard) = permit.as_mut() {
-                    guard.limit(Instant::now(), seconds);
-                }
-                #[cfg(test)]
-                {
-                    test_metrics::record("http_429");
-                    eprintln!(
-                        "Lectura read throttled (HTTP 429), Retry-After seconds: {seconds:?}"
-                    );
-                }
-            }
-            return Err(Failure::http(status, seconds));
+            return read_bounded(response);
         }
-        drop(permit);
-        read_bounded(response)
+        Err(Failure::Unavailable)
     }
 }
 
@@ -1198,177 +1221,20 @@ struct ReadWord {
     phone_mot: Option<String>,
 }
 
-/// Require a one-to-one source alignment before exposing any pronunciation.
-/// A French liaison belongs to the following attack and is applied separately
-/// by the existing liaison pass.
 fn rejected_reading(_reason: &'static str) -> Failure {
     #[cfg(test)]
     test_metrics::record(_reason);
     Failure::InvalidResponse
 }
 
-/// Join provider clitics only when every segment lies inside one source word
-/// and the provider explicitly marks each internal boundary as an elision or
-/// attachment. A provider expression spanning source words cannot be split
-/// safely from its combined phone string and is refused.
-fn align_french_reading_words(
-    phrase: &str,
-    tokens: &[String],
-    words: Vec<ReadWord>,
-) -> Result<Vec<ReadWord>, Failure> {
-    let source: Vec<char> = phrase.chars().collect();
-    let mut segments = words.into_iter();
-    let mut result = Vec::with_capacity(tokens.len());
-    let mut start = 0usize;
-    for token in tokens {
-        let end = start
-            .checked_add(token.chars().count())
-            .ok_or(Failure::InvalidResponse)?;
-        let mut cursor = start;
-        let mut phone = String::new();
-        let mut junction = None;
-        while cursor < end {
-            let word = segments.next().ok_or(Failure::InvalidResponse)?;
-            if word.debut != cursor || word.fin <= cursor || word.fin > end {
-                return Err(Failure::InvalidResponse);
-            }
-            let span: String = source
-                .get(cursor..word.fin)
-                .ok_or(Failure::InvalidResponse)?
-                .iter()
-                .collect();
-            if french_alignment_chars(&span) != french_alignment_chars(&word.forme) {
-                return Err(Failure::InvalidResponse);
-            }
-            let part = word.phone.as_deref().ok_or(Failure::InvalidResponse)?;
-            if word.fin < end && !matches!(word.jonction.as_str(), "elision" | "colle") {
-                return Err(Failure::InvalidResponse);
-            }
-            phone.push_str(if word.fin < end {
-                part.trim_end_matches('‿')
-            } else {
-                part
-            });
-            cursor = word.fin;
-            junction = Some(word.jonction);
-        }
-        result.push(ReadWord {
-            forme: token.clone(),
-            debut: start,
-            fin: end,
-            jonction: junction.ok_or(Failure::InvalidResponse)?,
-            phone: Some(phone),
-            phone_mot: None,
-        });
-        start = end.checked_add(1).ok_or(Failure::InvalidResponse)?;
-    }
-    if segments.next().is_some() || start.saturating_sub(1) != source.len() {
-        return Err(Failure::InvalidResponse);
-    }
-    Ok(result)
-}
-
+/// Validate phrase alignment before exposing individual word hints.
 fn validate_pronunciations(
     phrase: &str,
     tokens: &[String],
     language: &str,
     response: Response,
 ) -> Result<Vec<String>, Failure> {
-    if response.resultat.len() != 1 {
-        return Err(rejected_reading("result_count"));
-    }
-    let words = response.resultat.into_iter().next().unwrap().mots;
-    let words = if language == "en" && words.len() != tokens.len() {
-        english_clitics::align(phrase, tokens, words)
-            .map_err(|_| rejected_reading("english_contraction_alignment"))?
-    } else if language == "fr" && words.len() != tokens.len() {
-        align_french_reading_words(phrase, tokens, words)
-            .map_err(|_| rejected_reading("word_count"))?
-    } else {
-        words
-    };
-    if words.len() != tokens.len() {
-        return Err(rejected_reading("word_count"));
-    }
-    let source: Vec<char> = phrase.chars().collect();
-    let mut cursor = 0usize;
-    let mut hints = Vec::with_capacity(tokens.len());
-    for (index, (token, word)) in tokens.iter().zip(words).enumerate() {
-        if index > 0 {
-            if source.get(cursor) != Some(&' ') {
-                return Err(rejected_reading("source_separator"));
-            }
-            cursor += 1;
-        }
-        let end = cursor
-            .checked_add(token.chars().count())
-            .ok_or(Failure::InvalidResponse)?;
-        let span: String = source
-            .get(cursor..end)
-            .ok_or(Failure::InvalidResponse)?
-            .iter()
-            .collect();
-        if word.debut != cursor
-            || word.fin != end
-            || french_alignment_chars(&span) != french_alignment_chars(token)
-            || french_alignment_chars(&word.forme) != french_alignment_chars(token)
-        {
-            return Err(rejected_reading("word_alignment"));
-        }
-        let phone = if language == "en" {
-            if !matches!(word.jonction.as_str(), "espace" | "enchainement" | "colle") {
-                return Err(rejected_reading("english_junction"));
-            }
-            word.phone_mot
-                .as_deref()
-                .or(word.phone.as_deref())
-                .ok_or_else(|| rejected_reading("missing_phone"))?
-        } else {
-            let phone = word
-                .phone
-                .as_deref()
-                .ok_or_else(|| rejected_reading("missing_phone"))?;
-            match word.jonction.as_str() {
-                "liaison" if index + 1 < tokens.len() => {
-                    let label = liaison_label(Some(phone), token)
-                        .map_err(|_| rejected_reading("liaison_spelling_or_suffix"))?;
-                    if !crate::engine::target::french::provider_label_is_allowed(
-                        token,
-                        &tokens[index + 1],
-                        label,
-                    ) {
-                        return Err(rejected_reading("liaison_onset"));
-                    }
-                    let suffix = match label {
-                        Label::Lz => "z",
-                        Label::Lt => "t",
-                        Label::Ln => "n",
-                        Label::Lr if phone.trim_end_matches('‿').ends_with('ʁ') => "ʁ",
-                        Label::Lr => "r",
-                        Label::Lp => "p",
-                        _ => return Err(Failure::InvalidResponse),
-                    };
-                    phone
-                        .trim_end_matches('‿')
-                        .strip_suffix(suffix)
-                        .ok_or(Failure::InvalidResponse)?
-                        .trim_end_matches('.')
-                }
-                "enchainement" | "colle" => phone.trim_end_matches('‿'),
-                "espace" => phone,
-                _ => return Err(rejected_reading("french_junction")),
-            }
-        };
-        let Some(hint) = ipa::to_hint(phone, language) else {
-            return Err(rejected_reading("unsupported_ipa"));
-        };
-        hints.push(hint);
-        cursor = end;
-    }
-    if cursor != source.len() {
-        return Err(rejected_reading("source_length"));
-    }
-    Ok(hints)
+    partial::decode(phrase, tokens, language, response)
 }
 
 #[derive(Deserialize)]

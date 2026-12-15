@@ -19,6 +19,7 @@ import {
   batchBundlePaths,
   commandError,
   commandErrorMessage,
+  cancelPronunciation,
   convertFiles,
   releaseAnalysisSnapshots,
   defaultBundlePath,
@@ -775,6 +776,11 @@ export default function App() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-1">
+          {busy && (
+            <Button variant="outline" onClick={() => void cancelPronunciation().catch((error) => setGlobalError(commandErrorMessage(error)))}>
+              Cancel active operations
+            </Button>
+          )}
           <button
             type="button"
             className="rounded-md border px-2 py-1 hover:bg-accent"

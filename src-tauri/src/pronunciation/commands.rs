@@ -57,6 +57,8 @@ struct Operation {
     id: u64,
     work: Work,
 }
+const PRONUNCIATION_TIMEOUT: Duration = Duration::from_secs(30);
+const LECTURA_ANALYSIS_TIMEOUT: Duration = Duration::from_secs(20 * 60);
 #[derive(Default)]
 struct UsageAccumulator(Mutex<BTreeMap<i64, UsageDelta>>);
 const USAGE_PERSISTENCE_WARNING: &str =
@@ -165,8 +167,11 @@ impl AppState {
         }
     }
     fn operation(self: &Arc<Self>) -> Result<Operation, Error> {
+        self.operation_with_timeout(PRONUNCIATION_TIMEOUT)
+    }
+    fn operation_with_timeout(self: &Arc<Self>, timeout: Duration) -> Result<Operation, Error> {
         let id = self.next_operation.fetch_add(1, Ordering::Relaxed);
-        let work = Work::new(Duration::from_secs(30));
+        let work = Work::new(timeout);
         self.active
             .lock()
             .map_err(|_| Error::new("PRONUNCIATION_STATE", "Cancellation registry unavailable"))?
@@ -602,15 +607,19 @@ fn convert_batch_mode(
             "Too many files in one analysis batch",
         ));
     }
-    let operation = state.operation()?;
-    let corrections = Memory::open(&state.root)?.trusted_snapshot()?;
-    let mut results = Vec::new();
-    let usage_observer = Arc::new(UsageAccumulator::default());
     let use_lectura = lectura_enabled(
         write,
         export_target.unwrap_or_default(),
         pronunciation_profile.unwrap_or_default(),
     );
+    let operation = if use_lectura {
+        state.operation_with_timeout(LECTURA_ANALYSIS_TIMEOUT)?
+    } else {
+        state.operation()?
+    };
+    let corrections = Memory::open(&state.root)?.trusted_snapshot()?;
+    let mut results = Vec::new();
+    let usage_observer = Arc::new(UsageAccumulator::default());
     #[cfg(not(test))]
     let mut lectura = use_lectura.then(|| {
         let (validated, max_characters) = state.lectura_client_config("v1");
@@ -630,8 +639,10 @@ fn convert_batch_mode(
         .map(|c| c as &dyn crate::engine::lectura::LiaisonPredictor);
     #[cfg(test)]
     let predictor = predictor.or(state.test_liaison.as_deref().filter(|_| use_lectura));
+    // One circuit and network budget for the entire ordered batch. The work
+    // deadline also includes local processing and time spent waiting for reads.
     let budgeted = predictor
-        .map(|p| crate::engine::lectura::BudgetedPredictor::new(p, Duration::from_secs(8)));
+        .map(|p| crate::engine::lectura::BudgetedPredictor::new(p, LECTURA_ANALYSIS_TIMEOUT));
     let predictor = budgeted
         .as_ref()
         .map(|p| p as &dyn crate::engine::lectura::LiaisonPredictor);
@@ -649,6 +660,7 @@ fn convert_batch_mode(
         let signature =
             AppState::signature(&path, &language, &ov, export_target, pronunciation_profile)?;
         let attempt = (|| -> Result<FileResult, Error> {
+            operation.work.check()?;
             let replacement = if retry {
                 Some(
                     state.export_plan(
@@ -1287,6 +1299,52 @@ mod tests {
         ] {
             assert!(!lectura_enabled(false, ExportTarget::Ustx, profile));
         }
+    }
+
+    #[test]
+    fn lectura_analysis_has_long_deadline_and_remains_cancellable() {
+        use crate::engine::lectura::{Failure, Label, LiaisonPredictor};
+        struct CheckDeadline(AtomicBool);
+        impl LiaisonPredictor for CheckDeadline {
+            fn predict(&self, tokens: &[String]) -> Result<Vec<Label>, Failure> {
+                let work = super::super::current_snapshot().unwrap().work.clone();
+                let remaining = work
+                    .deadline
+                    .saturating_duration_since(std::time::Instant::now());
+                assert!(remaining > PRONUNCIATION_TIMEOUT);
+                assert!(remaining <= LECTURA_ANALYSIS_TIMEOUT);
+                self.0.store(true, Ordering::Relaxed);
+                Ok(vec![Label::None; tokens.len()])
+            }
+        }
+        let (root, mut state, path, _) = french_state();
+        let predictor = Arc::new(CheckDeadline(AtomicBool::new(false)));
+        Arc::get_mut(&mut state).unwrap().test_liaison = Some(predictor.clone());
+        let result = convert_batch(
+            state.clone(),
+            vec![path],
+            false,
+            None,
+            None,
+            None,
+            Some(ExportTarget::Ustx),
+            Some(PronunciationProfile::FrenchMillefeuille),
+            None,
+        )
+        .unwrap()
+        .remove(0);
+        assert!(result.ok, "{:?}", result.msg);
+        assert!(predictor.0.load(Ordering::Relaxed));
+        let operation = state
+            .operation_with_timeout(LECTURA_ANALYSIS_TIMEOUT)
+            .unwrap();
+        state.cancel_running().unwrap();
+        assert_eq!(
+            operation.work.check().unwrap_err().code,
+            "PRONUNCIATION_CANCELLED"
+        );
+        drop(operation);
+        std::fs::remove_dir_all(root).unwrap();
     }
 
     #[test]

@@ -706,21 +706,31 @@ pub(super) fn apply_provider_readings(
             predictor.predict_pronunciations(&tokens, language)
         };
         match result {
-            Ok(hints)
-                if hints.len() == tokens.len()
-                    && hints
-                        .iter()
-                        .zip(&groups[start..end])
-                        .all(|(hint, (members, _))| {
-                            vowel_count(hint) == members.len()
-                                && hint.split_whitespace().all(|p| {
-                                    p.starts_with(if language == "fr" { "fr/" } else { "en/" })
-                                })
-                        }) =>
-            {
-                #[cfg(test)]
-                crate::engine::lectura::test_metrics::add("accepted_words", tokens.len());
+            Ok(hints) if hints.len() == tokens.len() => {
                 for ((members, key), hint) in groups[start..end].iter().zip(hints) {
+                    if vowel_count(&hint) != members.len()
+                        || !hint
+                            .split_whitespace()
+                            .all(|p| p.starts_with(if language == "fr" { "fr/" } else { "en/" }))
+                    {
+                        #[cfg(test)]
+                        crate::engine::lectura::test_metrics::record(
+                            "note_layout_or_hint_rejected",
+                        );
+                        diagnostics.push(Diagnostic {
+                            code: if language == "fr" {
+                                crate::engine::lectura::LOOKUP_FAILED
+                            } else {
+                                crate::engine::lectura::ENGLISH_LOOKUP_FAILED
+                            }.into(),
+                            severity: DiagnosticSeverity::Warning,
+                            message: "The Lectura reading was unavailable or incompatible with the syllable layout. Verse kept the local pronunciation.".into(),
+                            source_id: Some(note_ids[members[0]].clone()),
+                        });
+                        continue;
+                    }
+                    #[cfg(test)]
+                    crate::engine::lectura::test_metrics::add("accepted_words", 1);
                     for &i in members {
                         notes[i].lyric = original[i].lyric.clone();
                     }
@@ -775,6 +785,54 @@ pub(super) fn apply_provider_readings(
 mod tests {
     use super::*;
     use crate::engine::midi::{LineBreak, Syllabic};
+
+    #[test]
+    fn provider_keeps_valid_words_when_neighbor_layout_fails() {
+        use crate::engine::convert::{Diagnostic, DiagnosticSeverity};
+        use crate::engine::lectura::{Failure, Label, LiaisonPredictor};
+        struct Mixed;
+        impl LiaisonPredictor for Mixed {
+            fn supports_pronunciations(&self) -> bool {
+                true
+            }
+            fn predict(&self, _: &[String]) -> Result<Vec<Label>, Failure> {
+                Err(Failure::Unavailable)
+            }
+            fn predict_pronunciations(
+                &self,
+                words: &[String],
+                _: &'static str,
+            ) -> Result<Vec<String>, Failure> {
+                assert_eq!(words, ["one", "two"]);
+                Ok(vec!["en/w en/ah".into(), "en/t en/uw en/ah".into()])
+            }
+        }
+        let notes = vec![
+            source_note(0, "one", Some(Syllabic::Single)),
+            source_note(480, "two", Some(Syllabic::Single)),
+        ];
+        let mut output = notes.clone();
+        let mut local = vec![Diagnostic {
+            code: super::super::english::AMBIGUOUS.into(),
+            severity: DiagnosticSeverity::Warning,
+            message: String::new(),
+            source_id: Some("two".into()),
+        }];
+        let warnings = apply_provider_readings(
+            &mut output,
+            &notes,
+            &["one".into(), "two".into()],
+            &[true; 2],
+            "en",
+            &Mixed,
+            &mut local,
+        );
+        assert!(matches!(output[0].lyric, ProjectedLyric::Pronounced { .. }));
+        assert_eq!(output[1], notes[1]);
+        assert_eq!(local.len(), 1);
+        assert_eq!(warnings.len(), 1);
+        assert_eq!(warnings[0].source_id.as_deref(), Some("two"));
+    }
 
     #[test]
     fn provider_chunks_at_effective_limit_and_clears_only_replaced_warnings() {
