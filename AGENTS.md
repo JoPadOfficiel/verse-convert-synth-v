@@ -51,10 +51,11 @@ Verse is an offline Tauri desktop application that converts source-owned MIDI/KA
 - Base USTX facts may come from the qualified 0.1.568 source, but per-note `phonemizer` behavior is a 0.1.569+ fact. Verify format behavior against the exact pinned OpenUtau source rather than documentation alone.
 
 <!-- /bmad:context -->
-## Lectura v1 reading exception (French 2026-12-10, English 2026-12-13)
+## Lectura v1 reading exception (updated 2026-12-15)
 
-Internet use is authorized for USTX French liaisons (French Millefeuille or
-Automatic), English homograph disambiguation (English ARPAbet or Automatic)
+Internet use is authorized for USTX French pronunciation and liaisons (French
+Millefeuille or Automatic), English pronunciation and homograph disambiguation
+(English ARPAbet or Automatic)
 and a lyric-free Lectura status check at application startup and on user refresh.
 The status route is only
 `GET https://api.lectura.world/v1`; it has no body, authorization header, lyric,
@@ -63,18 +64,20 @@ path or identifier. No other Lectura route or service is authorized.
 Analysis may send only complete, source-owned words in safe, contiguous,
 single-language phrases to `POST https://api.lectura.world/v1/lire`. Use only
 `texte` and `langue` (`fr` or `en`). Do not send audio, scores, note metadata,
-source IDs, paths, mixed-language phrases or bearer tokens. Do not import
-provider IPA or phone sequences into a project. Align `forme` and Unicode-scalar
+source IDs, paths, mixed-language phrases or bearer tokens. Prefer validated
+provider readings when every phone can be mapped to the selected native
+phonemizer and allocated safely to the source notes; otherwise retain local
+readings with a warning. Align `forme` and Unicode-scalar
 `debut` and `fin` for every word. For French, validate `jonction`, decode one
 recognized liaison consonant into a Verse label and check its source spelling.
-For English, use aligned grammatical evidence only to select between audited
-local dictionary readings of unresolved homographs. Discard provider fields. Reject
+English grammatical evidence may also select audited local dictionary readings.
+Discard raw provider fields after conversion. Reject
 the whole phrase on any mismatch. An invalid response does not revoke a
 previously validated v1 contract; unknown status versions remain unavailable for
 Automatic selection.
 
-Language detection and pronunciation remain bundled, deterministic, local and
-non-translating. This Lectura v1 change adds no external weights, datasets or
+Language detection remains bundled, deterministic, local and non-translating;
+pronunciation has a local fallback. This Lectura v1 change adds no external weights, datasets or
 third-party code. Do not download models at runtime or classify language
 remotely. Disclose lyric transfer in English UI/docs; provider content retention
 remains unknown. Lookup failures retain local rules and emit

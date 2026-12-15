@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { closeSync, fstatSync, openSync, readSync } from "node:fs";
 import { readFile, readdir, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
@@ -69,12 +70,18 @@ export async function withDeadline(operation, timeoutMs, label) {
   }
 }
 
-export function launchBrowserProcess(command, args, { cwd, env, ipc = false } = {}) {
+export function launchBrowserProcess(command, args, { cwd, env, ipc = false, stderrFile } = {}) {
   const grouped = process.platform !== "win32";
-  const child = spawn(command, args, {
-    cwd, env, detached: grouped,
-    stdio: ["ignore", "ignore", "pipe", ...(ipc ? ["ipc"] : [])],
-  });
+  // Chrome can launch an updater outside its process group that inherits stderr.
+  // A file avoids waiting for that unrelated process to close a pipe.
+  const fd = stderrFile ? openSync(stderrFile, "w") : undefined;
+  let child;
+  try {
+    child = spawn(command, args, {
+      cwd, env, detached: grouped,
+      stdio: ["ignore", "ignore", fd ?? "pipe", ...(ipc ? ["ipc"] : [])],
+    });
+  } finally { if (fd !== undefined) closeSync(fd); }
   let stderr = Buffer.alloc(0);
   let closed = false;
   let failure;
@@ -85,12 +92,27 @@ export function launchBrowserProcess(command, args, { cwd, env, ipc = false } = 
   const failed = new Promise((_, reject) => { rejectFailure = reject; });
   // Spawn/exit can precede the caller's first wait. Never reject unobserved.
   failed.catch(() => {});
-  const diagnostics = () => stderr.length ? `\nChromium stderr (last ${stderrLimit} bytes):\n${stderr.toString("utf8")}` : "\nChromium stderr: (empty)";
+  const readStderrFile = () => {
+    if (!stderrFile) return;
+    let file;
+    try {
+      file = openSync(stderrFile, "r");
+      const size = fstatSync(file).size;
+      const buffer = Buffer.alloc(Math.min(size, stderrLimit));
+      const count = readSync(file, buffer, 0, buffer.length, Math.max(0, size - stderrLimit));
+      stderr = buffer.subarray(0, count);
+    } catch (error) { if (error.code !== "ENOENT") throw error; }
+    finally { if (file !== undefined) closeSync(file); }
+  };
+  const diagnostics = () => {
+    readStderrFile();
+    return stderr.length ? `\nChromium stderr (last ${stderrLimit} bytes):\n${stderr.toString("utf8")}` : "\nChromium stderr: (empty)";
+  };
   const fail = (message) => {
     failure ??= new Error(message);
     rejectFailure(failure);
   };
-  child.stderr.on("data", (chunk) => {
+  child.stderr?.on("data", (chunk) => {
     stderr = Buffer.concat([stderr, chunk]).subarray(-stderrLimit);
   });
   child.on("error", (error) => fail(`Chromium spawn/process failure: ${error.message}`));
@@ -139,11 +161,12 @@ export function launchBrowserProcess(command, args, { cwd, env, ipc = false } = 
             await withDeadline(awaitStopped, stopTimeoutMs, "Chromium forced shutdown");
           }
           stopped = true;
+          readStderrFile();
         } catch (error) {
           log(`Chromium shutdown state: pid=${child.pid}, closed=${closed}, exit=${JSON.stringify(exit)}`);
           // A descendant may retain the pipe even after the direct child exits.
           // Release our handles, but never claim ownership stopped or delete its profile.
-          child.stderr.destroy();
+          child.stderr?.destroy();
           child.unref();
           if (child.connected) child.disconnect();
           throw error;

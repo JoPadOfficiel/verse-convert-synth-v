@@ -689,19 +689,99 @@ fn lectura_nonuniform_outgoing_labels_are_applied_to_exact_successor_heads() {
 }
 
 #[test]
-fn lectura_oversized_phrase_is_not_split_and_retains_local_fallback() {
+fn provider_only_reading_reports_applied_and_removes_only_its_local_warning() {
+    struct Reading;
+    impl LiaisonPredictor for Reading {
+        fn supports_pronunciations(&self) -> bool {
+            true
+        }
+        fn predict(&self, _: &[String]) -> Result<Vec<Label>, Failure> {
+            Err(Failure::Unavailable)
+        }
+        fn predict_pronunciations(
+            &self,
+            words: &[String],
+            _: &'static str,
+        ) -> Result<Vec<String>, Failure> {
+            assert_eq!(words, ["zibou"]);
+            Ok(vec!["fr/z fr/ih".into()])
+        }
+    }
+    let mut notes = direct_notes(&["zibou"]);
+    notes[0].pronunciation_language =
+        Some(verse_lib::engine::projection::PronunciationLanguage::French);
+    let diagnostics =
+        french::apply_with_predictor(&mut notes, &["note".into()], true, Some(&Reading));
+    assert_eq!(phones(&notes[0]), Some("fr/z fr/ih"));
+    assert!(diagnostics
+        .iter()
+        .any(|d| d.code == french::APPLIED && d.source_id.as_deref() == Some("note")));
+    assert!(!diagnostics
+        .iter()
+        .any(|d| d.code == french::UNSUPPORTED && d.source_id.as_deref() == Some("note")));
+}
+
+#[test]
+fn liaison_boundary_that_cannot_fit_reports_limit() {
+    struct Tiny;
+    impl LiaisonPredictor for Tiny {
+        fn character_limit(&self) -> usize {
+            7
+        }
+        fn predict(&self, _: &[String]) -> Result<Vec<Label>, Failure> {
+            panic!("a liaison requires both words in one request")
+        }
+    }
+    let mut notes = direct_notes(&["les", "amis"]);
+    let diagnostics = predict(&mut notes, &Tiny);
+    assert!(diagnostics.iter().any(|d| d.code == PHRASE_LIMIT));
+    assert_eq!(phones(&notes[1]), Some("fr/z fr/ah fr/m fr/ih"));
+}
+
+#[test]
+fn lectura_oversized_phrase_overlaps_at_the_liaison_boundary() {
     let mut notes = direct_notes(&["tes", "yeux"]);
     let plain = direct_notes(&["la"]).remove(0);
-    while notes.len() <= verse_lib::engine::lectura::MAX_TOKENS {
+    while notes.len() < verse_lib::engine::lectura::MAX_TOKENS - 1 {
         let mut note = plain.clone();
         note.onset_ticks = notes.len() as u32 * 480;
         notes.push(note);
     }
-    let predictor = MockLiaison::new(Ok(Label::None));
+    for mut note in direct_notes(&["tes", "yeux"]) {
+        note.onset_ticks = notes.len() as u32 * 480;
+        notes.push(note);
+    }
+    struct Boundary {
+        calls: Mutex<Vec<Vec<String>>>,
+    }
+    impl LiaisonPredictor for Boundary {
+        fn predict(&self, words: &[String]) -> Result<Vec<Label>, Failure> {
+            self.calls.lock().unwrap().push(words.to_vec());
+            Ok(words
+                .iter()
+                .enumerate()
+                .map(|(i, word)| {
+                    if word == "tes" && words.get(i + 1).is_some_and(|next| next == "yeux") {
+                        Label::Lz
+                    } else {
+                        Label::None
+                    }
+                })
+                .collect())
+        }
+    }
+    let predictor = Boundary {
+        calls: Mutex::new(Vec::new()),
+    };
     let diagnostics = predict(&mut notes, &predictor);
-    assert!(predictor.calls.lock().unwrap().is_empty());
+    let calls = predictor.calls.lock().unwrap();
+    assert_eq!(calls.len(), 2);
+    assert_eq!(calls[0].len(), verse_lib::engine::lectura::MAX_TOKENS);
+    assert_eq!(calls[0].last().unwrap(), "tes");
+    assert_eq!(calls[1], ["tes", "yeux"]);
     assert_eq!(phones(&notes[1]), Some("fr/z fr/y fr/ee"));
-    assert!(diagnostics.iter().any(|d| d.code == PHRASE_LIMIT));
+    assert_eq!(phones(notes.last().unwrap()), Some("fr/z fr/y fr/ee"));
+    assert!(!diagnostics.iter().any(|d| d.code == PHRASE_LIMIT));
 
     let mut notes = direct_notes(&["tes", "yeux"]);
     let predictor = MockLiaison::new(Err(Failure::Limit));
@@ -773,7 +853,9 @@ fn live_lectura_sung_plural_keeps_two_distinct_onsets() {
         Some(&client),
     );
     assert!(result.ok);
-    assert!(!result
+    // The spoken readings contain more vowels than the source attacks.
+    // The entire phrase retains local hints and reports the refusal.
+    assert!(result
         .tracks
         .iter()
         .flat_map(|t| &t.warnings)
@@ -801,10 +883,15 @@ fn live_lectura_synthetic_phrases_keep_millefeuille_phones() {
     if let Some(output) = &output {
         std::fs::create_dir(output).unwrap();
     }
-    for (name, pair, expected) in [
-        ("tes-yeux", ["tes", "yeux"], "yeux[fr/z fr/y fr/ee]"),
-        ("et-un", ["et", "un"], "un[fr/in]"),
-        ("des-heros", ["des", "héros"], "héros[fr/eh fr/r fr/oh]"),
+    for (name, pair, expected, fallback) in [
+        ("tes-yeux", ["tes", "yeux"], "yeux[fr/z fr/y fr/ee]", false),
+        ("et-un", ["et", "un"], "un[fr/in]", true),
+        (
+            "des-heros",
+            ["des", "héros"],
+            "héros[fr/eh fr/r fr/oh]",
+            true,
+        ),
     ] {
         let notes: String = pair.iter().map(|word| format!("<note><pitch><step>C</step><octave>4</octave></pitch><duration>1</duration><lyric><text>{word}</text></lyric></note>")).collect();
         let xml = format!("<score-partwise><part-list><score-part id=\"P1\"><part-name>Synthetic</part-name></score-part></part-list><part id=\"P1\"><measure number=\"1\"><attributes><divisions>1</divisions></attributes>{notes}</measure></part></score-partwise>");
@@ -824,11 +911,7 @@ fn live_lectura_synthetic_phrases_keep_millefeuille_phones() {
             .flat_map(|t| &t.warnings)
             .chain(&result.source_warnings)
             .find(|d| d.code == LOOKUP_FAILED);
-        assert!(
-            failure.is_none(),
-            "{}",
-            failure.map(|d| d.message.as_str()).unwrap_or_default()
-        );
+        assert_eq!(failure.is_some(), fallback, "{name}");
         assert_eq!(model(&result).voice_parts[0].notes[1].lyric, expected);
         let bytes = target::serialize_to(ExportTarget::Ustx, result.svp.as_ref().unwrap()).unwrap();
         if let Some(output) = &output {

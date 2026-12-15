@@ -10,6 +10,7 @@ import {
 } from "@radix-ui/react-icons";
 import { Button } from "@/components/ui/button";
 import { Dropzone } from "@/components/Dropzone";
+import { LecturaStatusIndicator } from "@/components/LecturaStatus";
 import { FileList, type FileOperationError } from "@/components/FileList";
 import { Settings } from "@/components/Settings";
 import { ImportedCorrectionsReview } from "@/components/ImportedCorrectionsReview";
@@ -774,6 +775,15 @@ export default function App() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-1">
+          <button
+            type="button"
+            className="rounded-md border px-2 py-1 hover:bg-accent"
+            onClick={() => { setShowCorrections(false); setShowSettings(true); }}
+            title="Open Lectura status and local usage in Settings"
+          >
+            <span className="sr-only">Open settings: </span>
+            <LecturaStatusIndicator service={lecturaService} refreshing={lecturaRefreshing} />
+          </button>
           <Button variant="outline" disabled={busy || correctionsBusy} onClick={() => setShowCorrections((shown) => !shown)}>Pronunciation corrections</Button>
           <label className="mr-2 flex items-center gap-2 text-xs text-muted-foreground">
             Pronunciation
@@ -798,7 +808,13 @@ export default function App() {
               <option value="portugueseDiffSinger" disabled={exportTarget !== "ustx"}>
                 Portuguese DiffSinger
               </option>
+              <option value="germanDiffSinger" disabled={exportTarget !== "ustx"}>
+                German DiffSinger
+              </option>
             </select>
+            {exportTarget === "svp" && pronunciationProfile !== "automatic" && pronunciationProfile !== "default" && (
+              <span>Default applies to Synthesizer V</span>
+            )}
           </label>
           <Button
             variant="ghost"
@@ -844,12 +860,12 @@ export default function App() {
           {exportTarget === "ustx" && (pronunciationProfile === "automatic" || pronunciationProfile === "frenchMillefeuille" || pronunciationProfile === "englishArpabet") && (
             <p className="rounded-md border px-3 py-2 text-xs text-muted-foreground" role="note" aria-label="Lectura transfer disclosure">
               {pronunciationProfile === "automatic"
-                ? "Automatic USTX may send short, complete source-owned French phrases for liaison or English phrases containing ambiguous words. "
+                ? "Automatic USTX may send short, complete source-owned French or English phrases for pronunciation and liaison. "
                 : pronunciationProfile === "frenchMillefeuille"
-                  ? "French Millefeuille may send only short, complete source-owned French phrases for liaison. "
-                  : "English ARPAbet may send only short, complete source-owned English phrases containing ambiguous words. "}
-              No audio or file metadata are sent; provider retention is unknown. English
-              uses grammatical evidence to choose a local ARPAbet variant. Successful
+                  ? "French Millefeuille may send short, complete source-owned French phrases for pronunciation and liaison. "
+                  : "English ARPAbet may send short, complete source-owned English phrases for pronunciation. "}
+              No audio or file metadata are sent; provider retention is unknown. Compatible
+              phonetic readings are used for pronunciation. Successful
               phrase readings stay with analysis; failed lookups keep local readings.
               Exports never call Lectura.
             </p>

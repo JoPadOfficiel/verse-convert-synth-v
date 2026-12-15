@@ -159,6 +159,7 @@ export type PronunciationProfile =
   | "englishArpabet"
   | "spanishDiffSinger"
   | "portugueseDiffSinger"
+  | "germanDiffSinger"
   | "automatic";
 export type Language = "english" | "french";
 /**

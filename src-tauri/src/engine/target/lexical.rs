@@ -578,10 +578,320 @@ pub(super) fn pronounce_word(
     }
 }
 
+/// Overlay validated provider readings only on complete source words. The
+/// caller supplies the original notes and the locally established language
+/// ownership; local results remain intact for every rejected phrase.
+pub(super) fn apply_provider_readings(
+    notes: &mut [ProjectedNote],
+    original: &[ProjectedNote],
+    note_ids: &[String],
+    eligible: &[bool],
+    language: &'static str,
+    predictor: &dyn crate::engine::lectura::LiaisonPredictor,
+    local_diagnostics: &mut Vec<crate::engine::convert::Diagnostic>,
+) -> Vec<crate::engine::convert::Diagnostic> {
+    use crate::engine::convert::{Diagnostic, DiagnosticSeverity};
+    use crate::engine::lectura::Failure;
+    use crate::engine::syllable::touches;
+    if !predictor.supports_pronunciations() {
+        return Vec::new();
+    }
+    let mut groups = words(original);
+    groups.extend(automatic_gapped_words(original));
+    let fragments = fragments(original);
+    let mut by_head = std::collections::BTreeMap::new();
+    let mut refused = std::collections::BTreeSet::new();
+    for members in groups {
+        if members.iter().all(|&i| eligible[i])
+            && members
+                .windows(2)
+                .all(|p| p[1] == p[0] + 1 && touches(&original[p[0]], &original[p[1]]))
+        {
+            let key = joined_key(original, &members);
+            if !crate::engine::language::safe_for_lectura(&key) {
+                refused.insert(members[0]);
+            }
+            #[cfg(test)]
+            if !crate::engine::language::safe_for_lectura(&key) {
+                crate::engine::lectura::test_metrics::record("context_spelling_refused");
+            }
+            if !key.is_empty() && crate::engine::language::safe_for_lectura(&key) {
+                by_head.insert(members[0], (members, key));
+            }
+        }
+    }
+    for i in 0..original.len() {
+        if eligible[i]
+            && !fragments[i]
+            && standalone_word(&original[i].lyric)
+            && !by_head.values().any(|(members, _)| members.contains(&i))
+        {
+            if let Some(key) = candidate(&original[i].lyric) {
+                if !crate::engine::language::safe_for_lectura(&key) {
+                    refused.insert(i);
+                }
+                #[cfg(test)]
+                if !crate::engine::language::safe_for_lectura(&key) {
+                    crate::engine::lectura::test_metrics::record("context_spelling_refused");
+                }
+                if crate::engine::language::safe_for_lectura(&key) {
+                    by_head.insert(i, (vec![i], key));
+                }
+            }
+        }
+    }
+    let groups: Vec<_> = by_head.into_values().collect();
+    let mut diagnostics: Vec<_> = refused.into_iter().map(|i| Diagnostic {
+        code: "LECTURA_CONTEXT_REFUSED".into(),
+        severity: DiagnosticSeverity::Warning,
+        message: "Local pronunciation retained because the source spelling conflicts with the selected language.".into(),
+        source_id: Some(note_ids[i].clone()),
+    }).collect();
+    let mut start = 0;
+    while start < groups.len() {
+        let mut end = start + 1;
+        while end < groups.len() && end - start < crate::engine::lectura::MAX_TOKENS {
+            let left = *groups[end - 1].0.last().unwrap();
+            let right = groups[end].0[0];
+            let left_source = source(&original[left].lyric);
+            let right_source = source(&original[right].lyric);
+            let same_row = left_source.zip(right_source).is_some_and(|(l, r)| {
+                same_source_row(l, r)
+                    && (l.raw_bytes.is_empty() && r.raw_bytes.is_empty()
+                        || l.raw.ends_with(char::is_whitespace)
+                        || r.raw.starts_with(char::is_whitespace))
+            });
+            if right != left + 1
+                || !touches(&original[left], &original[right])
+                || !same_row
+                || ends_source_phrase(&original[left].lyric)
+            {
+                break;
+            }
+            let candidate: Vec<_> = groups[start..=end]
+                .iter()
+                .map(|(_, key)| key.clone())
+                .collect();
+            if !crate::engine::lectura::reading_request_fits(
+                &candidate,
+                language,
+                predictor.character_limit(),
+            ) {
+                break;
+            }
+            end += 1;
+        }
+        let tokens: Vec<_> = groups[start..end]
+            .iter()
+            .map(|(_, key)| key.clone())
+            .collect();
+        #[cfg(test)]
+        crate::engine::lectura::test_metrics::add(
+            if language == "fr" {
+                "fr_candidate_words"
+            } else {
+                "en_candidate_words"
+            },
+            tokens.len(),
+        );
+        let result = if !crate::engine::lectura::reading_request_fits(
+            &tokens,
+            language,
+            predictor.character_limit(),
+        ) {
+            Err(Failure::Limit)
+        } else if crate::pronunciation::check_work().is_err() {
+            Err(Failure::Unavailable)
+        } else {
+            predictor.predict_pronunciations(&tokens, language)
+        };
+        match result {
+            Ok(hints)
+                if hints.len() == tokens.len()
+                    && hints
+                        .iter()
+                        .zip(&groups[start..end])
+                        .all(|(hint, (members, _))| {
+                            vowel_count(hint) == members.len()
+                                && hint.split_whitespace().all(|p| {
+                                    p.starts_with(if language == "fr" { "fr/" } else { "en/" })
+                                })
+                        }) =>
+            {
+                #[cfg(test)]
+                crate::engine::lectura::test_metrics::add("accepted_words", tokens.len());
+                for ((members, key), hint) in groups[start..end].iter().zip(hints) {
+                    for &i in members {
+                        notes[i].lyric = original[i].lyric.clone();
+                    }
+                    pronounce_word(notes, members, key, &hint);
+                    local_diagnostics.retain(|d: &Diagnostic| {
+                        let superseded = if language == "fr" {
+                            d.code == super::french::UNSUPPORTED
+                        } else {
+                            matches!(
+                                d.code.as_str(),
+                                super::english::UNSUPPORTED
+                                    | super::english::AMBIGUOUS
+                                    | super::english::VOWEL_MISMATCH
+                            )
+                        };
+                        !superseded
+                            || !members
+                                .iter()
+                                .any(|&i| d.source_id.as_deref() == Some(note_ids[i].as_str()))
+                    });
+                }
+            }
+            failure => {
+                #[cfg(test)]
+                if failure.is_ok() {
+                    crate::engine::lectura::test_metrics::record("note_layout_or_hint_rejected");
+                }
+                let error = failure.err().unwrap_or(Failure::InvalidResponse);
+                diagnostics.push(Diagnostic {
+                    code: if language == "fr" {
+                        crate::engine::lectura::LOOKUP_FAILED
+                    } else {
+                        crate::engine::lectura::ENGLISH_LOOKUP_FAILED
+                    }
+                    .into(),
+                    severity: DiagnosticSeverity::Warning,
+                    message: if language == "fr" {
+                        error.message()
+                    } else {
+                        error.english_message()
+                    },
+                    source_id: Some(note_ids[groups[start].0[0]].clone()),
+                });
+            }
+        }
+        start = end;
+    }
+    diagnostics
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::engine::midi::{LineBreak, Syllabic};
+
+    #[test]
+    fn provider_chunks_at_effective_limit_and_clears_only_replaced_warnings() {
+        use crate::engine::convert::{Diagnostic, DiagnosticSeverity};
+        use crate::engine::lectura::{Failure, Label, LiaisonPredictor};
+        use std::sync::Mutex;
+        struct Predictor(Mutex<Vec<Vec<String>>>);
+        impl LiaisonPredictor for Predictor {
+            fn supports_pronunciations(&self) -> bool {
+                true
+            }
+            fn character_limit(&self) -> usize {
+                7
+            }
+            fn predict(&self, _: &[String]) -> Result<Vec<Label>, Failure> {
+                Err(Failure::Unavailable)
+            }
+            fn predict_pronunciations(
+                &self,
+                words: &[String],
+                _: &'static str,
+            ) -> Result<Vec<String>, Failure> {
+                self.0.lock().unwrap().push(words.to_vec());
+                Ok(vec!["en/m en/ah".into(); words.len()])
+            }
+        }
+        let notes: Vec<_> = ["one", "two", "six"]
+            .iter()
+            .enumerate()
+            .map(|(i, word)| source_note(i as u32 * 480, word, Some(Syllabic::Single)))
+            .collect();
+        let mut output = notes.clone();
+        let ids = vec!["a".into(), "b".into(), "c".into()];
+        let mut diagnostics: Vec<_> = ["a", "b", "c", "other"]
+            .iter()
+            .map(|id| Diagnostic {
+                code: super::super::english::UNSUPPORTED.into(),
+                severity: DiagnosticSeverity::Warning,
+                message: String::new(),
+                source_id: Some((*id).into()),
+            })
+            .collect();
+        for (code, id) in [
+            (super::super::english::AMBIGUOUS, "a"),
+            (super::super::english::VOWEL_MISMATCH, "b"),
+            (super::super::english::AMBIGUOUS, "other"),
+            (super::super::english::VOWEL_MISMATCH, "other"),
+            ("UNRELATED_DIAGNOSTIC", "a"),
+        ] {
+            diagnostics.push(Diagnostic {
+                code: code.into(),
+                severity: DiagnosticSeverity::Warning,
+                message: String::new(),
+                source_id: Some(id.into()),
+            });
+        }
+        let predictor = Predictor(Mutex::new(Vec::new()));
+        apply_provider_readings(
+            &mut output,
+            &notes,
+            &ids,
+            &[true; 3],
+            "en",
+            &predictor,
+            &mut diagnostics,
+        );
+        assert_eq!(
+            *predictor.0.lock().unwrap(),
+            vec![vec!["one", "two"], vec!["six"]]
+        );
+        assert_eq!(diagnostics.len(), 4);
+        assert!(diagnostics
+            .iter()
+            .any(|d| d.code == "UNRELATED_DIAGNOSTIC" && d.source_id.as_deref() == Some("a")));
+        assert_eq!(
+            diagnostics
+                .iter()
+                .filter(|d| d.source_id.as_deref() == Some("other"))
+                .count(),
+            3
+        );
+    }
+
+    #[test]
+    fn refused_language_spelling_warns_without_transferring() {
+        use crate::engine::lectura::{Failure, Label, LiaisonPredictor};
+        struct Never;
+        impl LiaisonPredictor for Never {
+            fn supports_pronunciations(&self) -> bool {
+                true
+            }
+            fn predict(&self, _: &[String]) -> Result<Vec<Label>, Failure> {
+                panic!("unexpected lookup")
+            }
+            fn predict_pronunciations(
+                &self,
+                _: &[String],
+                _: &'static str,
+            ) -> Result<Vec<String>, Failure> {
+                panic!("unexpected transfer")
+            }
+        }
+        let notes = vec![source_note(0, "Liebe", Some(Syllabic::Single))];
+        let mut output = notes.clone();
+        let warnings = apply_provider_readings(
+            &mut output,
+            &notes,
+            &["id".into()],
+            &[true],
+            "en",
+            &Never,
+            &mut Vec::new(),
+        );
+        assert_eq!(output, notes);
+        assert_eq!(warnings[0].code, "LECTURA_CONTEXT_REFUSED");
+        assert_eq!(warnings[0].source_id.as_deref(), Some("id"));
+    }
 
     fn source_note(onset: u32, text: &str, syllabic: Option<Syllabic>) -> ProjectedNote {
         let mut lyric = Lyric::text(onset.to_string(), text.into());

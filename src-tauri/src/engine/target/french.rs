@@ -1176,7 +1176,7 @@ fn local_liaison(left: &str, right: &str) -> Option<Label> {
     }
 }
 
-fn provider_label_is_allowed(left: &str, right: &str, label: Label) -> bool {
+pub(crate) fn provider_label_is_allowed(left: &str, right: &str, label: Label) -> bool {
     matches!(label, Label::None | Label::Unspecified)
         || (liaison_target_is_vowel_initial(right) && spelling_liaison(left) == Some(label))
 }
@@ -2331,6 +2331,50 @@ fn apply_inner(
         automatic_recovery,
         cross_lane_boundaries,
     );
+    if let (Some(predictor), Some(original)) = (
+        predictor.filter(|_| cross_lane_boundaries.is_none()),
+        source_notes.as_deref(),
+    ) {
+        let route =
+            (!automatic_recovery).then(|| crate::engine::language::route(original, note_ids));
+        let eligible: Vec<_> = original
+            .iter()
+            .enumerate()
+            .map(|(i, note)| {
+                route
+                    .as_ref()
+                    .map_or(note.pronunciation_language, |r| r.languages[i])
+                    == Some(PronunciationLanguage::French)
+                    && !text(&note.lyric).is_some_and(manual)
+                    && !note
+                        .source_evidence
+                        .as_ref()
+                        .and_then(|e| e.origin.as_ref())
+                        .is_some_and(|o| o.lyric_conflict)
+            })
+            .collect();
+        let previous: Vec<_> = notes.iter().map(|note| note.lyric.clone()).collect();
+        let provider_diagnostics = shared::apply_provider_readings(
+            notes,
+            original,
+            note_ids,
+            &eligible,
+            "fr",
+            predictor,
+            &mut diagnostics,
+        );
+        for (index, note) in notes.iter().enumerate() {
+            if note.lyric != previous[index]
+                && matches!(
+                    note.lyric,
+                    ProjectedLyric::Pronounced { .. } | ProjectedLyric::PronouncedSplit { .. }
+                )
+            {
+                changed[index] = true;
+            }
+        }
+        diagnostics.extend(provider_diagnostics);
+    }
     for (pair_index, pair) in words.windows(2).enumerate() {
         let (head, tail, left) = &pair[0];
         let (index, _, right) = &pair[1];
@@ -2485,6 +2529,7 @@ fn predict_phrases(
                 }
             };
             if token.is_empty()
+                || !crate::engine::language::safe_for_lectura(&token)
                 || !token
                     .chars()
                     .all(|c| c.is_alphabetic() || c == '\'' || SYLLABLE_HYPHENS.contains(&c))
@@ -2564,7 +2609,36 @@ fn predict_phrases(
             }
             let mut lookup_end = lookup_start + 1;
             while lookup_end < end && french[lookup_end - start] {
+                let candidate: Vec<_> = tokens[lookup_start..=lookup_end]
+                    .iter()
+                    .filter_map(Clone::clone)
+                    .collect();
+                if !crate::engine::lectura::reading_request_fits(
+                    &candidate,
+                    "fr",
+                    predictor.character_limit(),
+                ) {
+                    break;
+                }
                 lookup_end += 1;
+            }
+            if lookup_end == lookup_start + 1
+                && lookup_end < end
+                && french[lookup_end - start]
+                && tokens[lookup_start..=lookup_end]
+                    .iter()
+                    .all(Option::is_some)
+            {
+                let left = tokens[lookup_start].as_deref().unwrap();
+                let right = tokens[lookup_end].as_deref().unwrap();
+                if spelling_liaison(left).is_some() && liaison_target_is_vowel_initial(right) {
+                    diagnostics.push(Diagnostic {
+                        code: crate::engine::lectura::PHRASE_LIMIT.into(),
+                        severity: DiagnosticSeverity::Warning,
+                        message: Failure::Limit.message(),
+                        source_id: Some(note_ids[words[lookup_start].0].clone()),
+                    });
+                }
             }
             // A phrase without any usable boundary cannot change the local
             // reading. Keep whole context in requests for the remaining phrases.
@@ -2635,7 +2709,16 @@ fn predict_phrases(
                     }),
                 }
             }
-            lookup_start = lookup_end;
+            // Repeat one word at a size boundary so the liaison between the
+            // last word of this request and the first new word is evaluated.
+            lookup_start = if lookup_end < end
+                && french[lookup_end - start]
+                && lookup_end > lookup_start + 1
+            {
+                lookup_end - 1
+            } else {
+                lookup_end
+            };
         }
         start = end;
     }

@@ -1027,6 +1027,7 @@ fn export_synthetic_continuity_for_native_consumer() {
                 PronunciationProfile::EnglishArpabet => "english",
                 PronunciationProfile::SpanishDiffSinger => "spanish",
                 PronunciationProfile::PortugueseDiffSinger => "portuguese",
+                PronunciationProfile::GermanDiffSinger => "german",
                 PronunciationProfile::Automatic => "automatic-fr-en",
             };
             let path = Path::new(&directory)

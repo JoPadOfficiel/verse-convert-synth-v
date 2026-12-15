@@ -576,6 +576,39 @@ broaden an allowlist merely to make a corpus total green.
 
 ## Lectura reading verification
 
+The ignored private comparison requires explicit authorization to transfer
+eligible French and English phrases to Lectura. Run it with:
+
+```sh
+VERSE_COMPARISON_DIR="/path/to/private-corpus" \
+  cargo test --manifest-path src-tauri/Cargo.toml --locked --lib \
+  compare_private_scores_with_validated_lectura -- --ignored --nocapture
+```
+
+Set `VERSE_COMPARISON_REFERENCE` to append one authorized score outside the
+directory. A real HTTP 429 stops the run before the next file and fails the
+comparison. Do not retry until the service permits it. The test also fails
+on a missing conversion or if no provider reading was applied across the run.
+The harness traverses supported source files, skips hidden entries, symlinks
+and bundles, and compares local and provider assisted projections by source
+note. Each file has an eight second network budget. The report contains only
+anonymous file ordinals, counts and diagnostic codes. The `accepted` count
+measures word occurrences assigned provider hints, including cache reuse.
+The `changed` count compares hints present in both outputs. The `added` count
+tracks source notes newly given hints. It checks input bytes and note geometry;
+it does not establish audible quality. Test counters distinguish transport,
+budget, response validation, unsupported IPA and note allocation. IPA counts
+are a subset of validation failures; circuit and budget counts are refused
+attempts, not additional HTTP requests.
+
+The pronunciation overlay maps validated IPA into native hints only when each
+source attack has a compatible vowel. The multilingual integration tests cover
+local FR/EN/ES/DE/PT boundaries, refusal of transfers outside French and English,
+phrase context and liaison placement. A failed or incompatible reading keeps
+the local projection and emits a warning. Native compatibility checks establish
+schema and phonemizer behavior; listening with an installed compatible bank
+remains necessary to assess sung pronunciation.
+
 `engine::lectura::tests` uses a loopback HTTP server, never the public provider,
 to verify the lyric-free `/v1` status GET, all advertised v1 service-limit units,
 the unauthenticated `/v1/lire` body (`texte` and `langue`), strict Unicode-scalar
@@ -583,7 +616,8 @@ form/offset alignment, apostrophe elision and clitic spans, French fixed
 expressions, `enchainement`, and the five
 locally mapped consonant labels, malformed/unknown response data, HTTP status
 and `Retry-After`, network/timeout failures, redirect refusal and response/request
-bounds. Provider phone fields are never serialized to USTX. `french_phonetics`
+bounds. Validated provider readings can be mapped to native USTX hints; raw
+provider fields are not serialized. `french_phonetics`
 injects deterministic predictors for source-owned
 phrase grouping, manual hints, punctuation, line breaks, provenance barriers,
 owned/unproven holds, split words, phone preservation and target/profile isolation.

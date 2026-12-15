@@ -42,6 +42,7 @@ pub enum PronunciationProfile {
     EnglishArpabet,
     SpanishDiffSinger,
     PortugueseDiffSinger,
+    GermanDiffSinger,
     /// Offline automatic ownership across the supported languages.
     #[default]
     #[serde(alias = "automaticFrenchEnglish")]
@@ -215,6 +216,10 @@ mod tests {
             (
                 PronunciationProfile::PortugueseDiffSinger,
                 "\"portugueseDiffSinger\"",
+            ),
+            (
+                PronunciationProfile::GermanDiffSinger,
+                "\"germanDiffSinger\"",
             ),
             (PronunciationProfile::Automatic, "\"automatic\""),
         ] {

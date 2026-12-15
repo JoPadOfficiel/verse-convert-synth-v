@@ -1802,6 +1802,18 @@ mod output_tests {
         );
     }
 
+    #[test]
+    fn german_analysis_batch_direct_and_bundle_exports_share_native_phonemizer() {
+        assert_profile_commands(
+            PronunciationProfile::GermanDiffSinger,
+            &[
+                ("Liebe", None),
+                ("Mor", Some("begin")),
+                ("gen", Some("end")),
+            ],
+        );
+    }
+
     fn assert_profile_commands(profile: PronunciationProfile, words: &[(&str, Option<&str>)]) {
         let root = temp_dir();
         let source = root.join("profile.musicxml");
@@ -1833,6 +1845,11 @@ mod output_tests {
                 Some(engine::target::diffsinger::UNMAPPABLE),
                 Some(engine::target::diffsinger::PORTUGUESE_PHONEMIZER),
             ),
+            PronunciationProfile::GermanDiffSinger => (
+                "",
+                None,
+                Some(engine::target::diffsinger::GERMAN_PHONEMIZER),
+            ),
             PronunciationProfile::Default => unreachable!(),
         };
         let path = source.to_str().unwrap();
@@ -1863,7 +1880,9 @@ mod output_tests {
             batch.msg
         );
         assert_eq!(analysis.warnings, batch.warnings);
-        assert!(analysis.warnings.iter().any(|w| w.code == applied));
+        if !applied.is_empty() {
+            assert!(analysis.warnings.iter().any(|w| w.code == applied));
+        }
         if let Some(unsupported) = unsupported {
             assert!(analysis.warnings.iter().any(|w| w.code == unsupported));
         }
@@ -1930,6 +1949,11 @@ mod output_tests {
         assert_eq!(vocal_section(&emitted), vocal_section(&baseline));
         if let Some(phonemizer) = phonemizer {
             assert_eq!(emitted.matches(phonemizer).count(), project.tracks.len());
+            if profile == PronunciationProfile::GermanDiffSinger {
+                assert!(emitted.contains("Morgen"));
+                assert!(!vocal_section(&emitted).contains("phonemizer:"));
+                assert!(!emitted.contains("fr/") && !emitted.contains("en/"));
+            }
         } else {
             assert!(emitted.contains(engine::target::french::PHONEMIZER));
             assert!(emitted.contains(engine::target::diffsinger::ENGLISH_NAME));

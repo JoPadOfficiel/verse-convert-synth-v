@@ -16,6 +16,7 @@ export function storedPronunciationProfile(): PronunciationProfile {
       value === "englishArpabet" ||
       value === "spanishDiffSinger" ||
       value === "portugueseDiffSinger" ||
+      value === "germanDiffSinger" ||
       value === "default"
     ) return value;
   } catch {

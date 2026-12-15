@@ -591,6 +591,9 @@ pub fn serialize(project: &ProjectedProject) -> Result<UstxProject, String> {
                 super::PronunciationProfile::PortugueseDiffSinger => {
                     super::diffsinger::PORTUGUESE_PHONEMIZER
                 }
+                super::PronunciationProfile::GermanDiffSinger => {
+                    super::diffsinger::GERMAN_PHONEMIZER
+                }
                 // Older OpenUtau builds that predate per-note overrides still
                 // get a deterministic passage fallback. On 0.1.569+ every
                 // classified word head below states the exact override.

@@ -854,6 +854,10 @@ fn duplicate_lyric_diagnostics(
             "PORTUGUESE_DUPLICATE_BLANK_RESOLVED",
             "PORTUGUESE_DUPLICATE_LYRIC_CONFLICT",
         ),
+        PronunciationProfile::GermanDiffSinger => (
+            "GERMAN_DUPLICATE_BLANK_RESOLVED",
+            "GERMAN_DUPLICATE_LYRIC_CONFLICT",
+        ),
         PronunciationProfile::Automatic => (
             "AUTOMATIC_DUPLICATE_BLANK_RESOLVED",
             "AUTOMATIC_DUPLICATE_LYRIC_CONFLICT",
@@ -2103,6 +2107,14 @@ fn finish_track(
                         crate::engine::projection::PronunciationLanguage::Portuguese,
                         false,
                     ));
+                }
+                PronunciationProfile::GermanDiffSinger => {
+                    // OpenUtau owns German pronunciation. Join only source-proven words.
+                    for members in crate::engine::target::lexical::words(notes) {
+                        if let (Some(&head), Some(&tail)) = (members.first(), members.last()) {
+                            crate::engine::syllable::join_words(&mut notes[head..=tail]);
+                        }
+                    }
                 }
                 PronunciationProfile::Automatic => {
                     let mut language_start = 0;
@@ -6712,6 +6724,7 @@ mod tests {
             (PronunciationProfile::Automatic, "AUTOMATIC"),
             (PronunciationProfile::SpanishDiffSinger, "SPANISH"),
             (PronunciationProfile::PortugueseDiffSinger, "PORTUGUESE"),
+            (PronunciationProfile::GermanDiffSinger, "GERMAN"),
         ] {
             for state in [
                 midi::LyricState::Continuation,
@@ -6786,6 +6799,7 @@ mod tests {
             (PronunciationProfile::Automatic, "AUTOMATIC"),
             (PronunciationProfile::SpanishDiffSinger, "SPANISH"),
             (PronunciationProfile::PortugueseDiffSinger, "PORTUGUESE"),
+            (PronunciationProfile::GermanDiffSinger, "GERMAN"),
         ] {
             let mut blank = Lyric::text("blank", String::new());
             blank.time_only = vec![1];

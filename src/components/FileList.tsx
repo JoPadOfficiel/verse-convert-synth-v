@@ -440,7 +440,7 @@ function Row({
             {fallbackApproved ? "Convert anyway selected" : "Convert anyway"}
           </Button>
           <span className="w-full text-muted-foreground">
-            Before export, Lectura may receive only short, complete, source-owned French phrases for liaison or English phrases containing ambiguous words. No audio or file metadata are sent; provider retention is unknown. Successful phrase readings stay in this analysis; failed lookups use local pronunciation. Export makes no Lectura calls.
+            During analysis, Lectura may receive short, complete, source-owned French or English phrases for pronunciation and liaison. No audio or file metadata are sent; provider retention is unknown. Successful phrase readings stay in this analysis; failed lookups use local pronunciation. Export makes no Lectura calls.
             {fallbackApproved && " Convert anyway is approved for this analysis snapshot."}
           </span>
         </div>

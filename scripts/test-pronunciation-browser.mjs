@@ -50,6 +50,10 @@ function cdp(socket) {
   const onMessage = (event) => {
     try {
       const message = JSON.parse(event.data.toString());
+      if (message.method === "Runtime.exceptionThrown") {
+        const detail = message.params?.exceptionDetails;
+        console.error("Chromium page exception:", detail?.exception?.description ?? detail?.text);
+      }
       if (message.id) {
         const current = pending.get(message.id);
         if (!current) return;
@@ -87,7 +91,7 @@ async function waitForHarness(send, sessionId, signal) {
     signal.throwIfAborted();
     try {
       const state = await send("Runtime.evaluate", {
-        expression: 'document.readyState === "complete" && document.getElementById("run-tests") !== null',
+        expression: 'document.readyState === "complete" && typeof document.getElementById("run-tests")?.onclick === "function"',
         returnByValue: true,
       }, sessionId);
       if (state?.result?.value === true) return;
@@ -132,6 +136,7 @@ let profile;
 let socket;
 let protocol;
 let testError;
+let pageSession;
 try {
   await server.listen();
   profile = await mkdtemp(join(tmpdir(), "verse-pronunciation-browser-"));
@@ -149,7 +154,7 @@ try {
     "--remote-allow-origins=*",
     `--user-data-dir=${profile}`,
     "about:blank",
-  ]);
+  ], { stderrFile: join(profile, "verse-chromium-stderr.log") });
   // An IPC-connected test supervisor can clean this separately owned group if
   // the harness itself stalls. Normal CLI runs have no IPC channel.
   if (process.connected) process.send({ type: "verse-browser-owned", pid: browser.child.pid });
@@ -185,6 +190,7 @@ try {
     stage = "harness navigation/readiness";
     const { targetId } = await send("Target.createTarget", { url: "about:blank" });
     const { sessionId } = await send("Target.attachToTarget", { targetId, flatten: true });
+    pageSession = sessionId;
     await send("Page.enable", {}, sessionId);
     await send("Runtime.enable", {}, sessionId);
     await send("Page.navigate", { url: "http://127.0.0.1:1428/tests/pronunciation-browser.html" }, sessionId);
@@ -198,7 +204,18 @@ try {
     throw new Error(`${error.message} (stage: ${stage})`, { cause: error });
   });
 
-  const outcome = await withDeadline(() => browser.guard(receipt), timeoutMs, "Browser regression");
+  const outcome = await withDeadline(() => browser.guard(receipt), timeoutMs, "Browser regression").catch(async (error) => {
+    if (protocol && pageSession) {
+      try {
+        const state = await withDeadline(() => protocol.send("Runtime.evaluate", {
+          expression: 'JSON.stringify({url: location.href, ready: document.readyState, results: document.getElementById("test-results")?.textContent?.slice(0, 1000), progress: sessionStorage.getItem("verse.pronunciationBrowserTest")?.slice(0, 1000)})',
+          returnByValue: true,
+        }, pageSession), 2_000, "Chromium diagnostic");
+        console.error("Chromium page state:", state?.result?.value);
+      } catch { /* Preserve the original failure. */ }
+    }
+    throw error;
+  });
   console.log(JSON.stringify({ report, passed: outcome.passed, tests: outcome.tests.length, reloads: outcome.reloads ?? null }));
   if (!outcome.passed) {
     throw new Error(outcome.error ?? "Pronunciation browser regression failed");
