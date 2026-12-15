@@ -5,6 +5,16 @@ All notable changes to Verse are documented in this file.
 The project follows [Semantic Versioning](https://semver.org/), and release
 entries are maintained by Release Please from Conventional Commits.
 
+## [0.10.4](https://github.com/JoPadOfficiel/verse-convert-synth-v/compare/v0.10.3...v0.10.4) (2026-12-15)
+
+
+### Bug Fixes
+
+* preserve French silent endings and sung plural liaisons in OpenUtau ([1f5cf62](https://github.com/JoPadOfficiel/verse-convert-synth-v/commit/1f5cf62287a95d403d7fb81383f0d3c60a99124b))
+* preserve French silent endings and sung plural liaisons in OpenUtau ([9c88a07](https://github.com/JoPadOfficiel/verse-convert-synth-v/commit/9c88a07c16815568171cacef397404a84666137c))
+* prioritize validated Lectura readings and limit repeated OpenUtau requests ([27f5535](https://github.com/JoPadOfficiel/verse-convert-synth-v/commit/27f5535c057fd3ee216e351e247a699bb7064e9a))
+* queue Lectura requests in FIFO and retain partial word readings ([ed458ea](https://github.com/JoPadOfficiel/verse-convert-synth-v/commit/ed458ea5bd21d7f9521b4cd4b8d0748295017f42))
+
 ## [0.10.3](https://github.com/JoPadOfficiel/verse-convert-synth-v/compare/v0.10.2...v0.10.3) (2026-12-13)
 
 
