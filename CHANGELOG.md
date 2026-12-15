@@ -5,14 +5,6 @@ All notable changes to Verse are documented in this file.
 The project follows [Semantic Versioning](https://semver.org/), and release
 entries are maintained by Release Please from Conventional Commits.
 
-## [0.10.5](https://github.com/JoPadOfficiel/verse-convert-synth-v/compare/v0.10.4...v0.10.5) (2026-12-15)
-
-
-### Bug Fixes
-
-* defer Lectura lookups and bound pronunciation requests ([a37e1b6](https://github.com/JoPadOfficiel/verse-convert-synth-v/commit/a37e1b684373ebe183f46ae6ff01dd148f7ba00e))
-* defer Lectura lookups and bound pronunciation requests ([3ea53d8](https://github.com/JoPadOfficiel/verse-convert-synth-v/commit/3ea53d843989b5aa8cb7191d7c6bae5653e98251))
-
 ## [0.10.4](https://github.com/JoPadOfficiel/verse-convert-synth-v/compare/v0.10.3...v0.10.4) (2026-12-15)
 
 
