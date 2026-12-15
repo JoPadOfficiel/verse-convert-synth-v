@@ -306,9 +306,9 @@ test("memory reanalysis callback replaces FileResults and their snapshots", asyn
   find(appSource);assert.ok(source);
   const result=[{path:"song.mscz",ok:true,pronunciationSnapshotId:"new-analysis"}];
   let items=[{path:"song.mscz",ok:true,pronunciationSnapshotId:"retired-analysis"}];let ended=false;
-  const callback=new Function("items","beginBusy","endBusy","setGlobalError","convertFiles","language","overrides","exportTarget","pronunciationProfile","setItems","setExportErrors","setExportProgress","setLecturaFallbackApprovals","setSelected","commandErrorMessage","refreshLocalUsage","pendingLecturaCheck",
+  const callback=new Function("items","beginBusy","endBusy","setGlobalError","convertFiles","language","overrides","exportTarget","pronunciationProfile","setItems","setExportErrors","setExportProgress","setLecturaFallbackApprovals","setSelected","commandErrorMessage","refreshLocalUsage","pendingLecturaCheck","rememberLecturaAnalysis",
     ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2020}}).outputText+"\nreturn reanalyseLoaded;")(
-      items,()=>true,()=>{ended=true;},()=>{},async(paths,write)=>{assert.deepEqual(paths,["song.mscz"]);assert.equal(write,false);return result;},"english",{},"ustx","automatic",(value)=>{items=value;},()=>{},()=>{},()=>{},()=>{},(e)=>e.message,async()=>{},()=>null);
+      items,()=>true,()=>{ended=true;},()=>{},async(paths,write)=>{assert.deepEqual(paths,["song.mscz"]);assert.equal(write,false);return result;},"english",{},"ustx","automatic",(value)=>{items=value;},()=>{},()=>{},()=>{},()=>{},(e)=>e.message,async()=>{},()=>null,()=>{});
   await callback();assert.equal(items,result);assert.equal(items[0].pronunciationSnapshotId,"new-analysis");assert.ok(ended);
 });
 

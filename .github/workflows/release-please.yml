@@ -103,6 +103,6 @@ jobs:
     with:
       tag: ${{ needs.release-please.outputs.tag-name }}
       commit_sha: ${{ needs.release-please.outputs.release-sha }}
-      build_targets: '["x86_64-pc-windows-msvc"]'
-      publish_release: false
+      build_targets: '["aarch64-apple-darwin","x86_64-apple-darwin","x86_64-unknown-linux-gnu","aarch64-unknown-linux-gnu","x86_64-pc-windows-msvc","aarch64-pc-windows-msvc"]'
+      publish_release: true
     secrets: inherit
