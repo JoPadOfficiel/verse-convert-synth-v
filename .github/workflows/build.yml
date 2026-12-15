@@ -11,6 +11,11 @@ on:
         description: Full 40-character commit SHA the release must target
         required: true
         type: string
+      build_targets:
+        description: JSON array of release targets to build
+        required: false
+        default: '["aarch64-apple-darwin","x86_64-apple-darwin","x86_64-unknown-linux-gnu","aarch64-unknown-linux-gnu","x86_64-pc-windows-msvc","aarch64-pc-windows-msvc"]'
+        type: string
       publish_release:
         description: Publish the draft after every artifact is uploaded
         required: false
@@ -30,6 +35,11 @@ on:
       commit_sha:
         description: Full 40-character commit SHA the release must target
         required: true
+        type: string
+      build_targets:
+        description: JSON array of release targets to build
+        required: false
+        default: '["aarch64-apple-darwin","x86_64-apple-darwin","x86_64-unknown-linux-gnu","aarch64-unknown-linux-gnu","x86_64-pc-windows-msvc","aarch64-pc-windows-msvc"]'
         type: string
       publish_release:
         description: Publish the draft after every artifact is uploaded
@@ -181,20 +191,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - runner: macos-latest
-            target: aarch64-apple-darwin
-          - runner: macos-latest
-            target: x86_64-apple-darwin
-          - runner: ubuntu-22.04
-            target: x86_64-unknown-linux-gnu
-          - runner: ubuntu-22.04-arm
-            target: aarch64-unknown-linux-gnu
-          - runner: windows-2022
-            target: x86_64-pc-windows-msvc
-          - runner: windows-2022
-            target: aarch64-pc-windows-msvc
-    runs-on: ${{ matrix.runner }}
+        target: ${{ fromJSON(inputs.build_targets) }}
+    runs-on: ${{ startsWith(matrix.target, 'aarch64-apple') && 'macos-latest' || startsWith(matrix.target, 'x86_64-apple') && 'macos-latest' || matrix.target == 'aarch64-unknown-linux-gnu' && 'ubuntu-22.04-arm' || contains(matrix.target, 'unknown-linux') && 'ubuntu-22.04' || contains(matrix.target, 'windows') && 'windows-2022' || 'ubuntu-22.04' }}
 
     steps:
       - name: Check out the validated commit
@@ -216,7 +214,7 @@ jobs:
           targets: ${{ matrix.target }}
 
       - name: Install Linux build dependencies
-        if: startsWith(matrix.runner, 'ubuntu')
+        if: contains(matrix.target, 'unknown-linux')
         shell: bash
         run: |
           sudo apt-get update
@@ -277,18 +275,17 @@ jobs:
 
       - name: Assemble release assets and checksums
         shell: bash
+        env:
+          BUILD_TARGETS: ${{ inputs.build_targets }}
         run: |
           set -euo pipefail
           mkdir -p release-assets
 
-          expected_targets=(
-            aarch64-apple-darwin
-            x86_64-apple-darwin
-            x86_64-unknown-linux-gnu
-            aarch64-unknown-linux-gnu
-            x86_64-pc-windows-msvc
-            aarch64-pc-windows-msvc
-          )
+          mapfile -t expected_targets < <(jq -er '.[]' <<<"$BUILD_TARGETS")
+          if (( ${#expected_targets[@]} == 0 )); then
+            echo "::error::At least one release target is required"
+            exit 1
+          fi
           declare -A latest_attempt=()
           declare -A latest_directory=()
 
@@ -395,17 +392,11 @@ jobs:
           RELEASE_TAG: ${{ inputs.tag }}
           RELEASE_SHA: ${{ inputs.commit_sha }}
           PUBLISH_RELEASE: ${{ inputs.publish_release }}
+          BUILD_TARGETS: ${{ inputs.build_targets }}
         run: |
           set -euo pipefail
 
-          expected_targets=(
-            aarch64-apple-darwin
-            x86_64-apple-darwin
-            x86_64-unknown-linux-gnu
-            aarch64-unknown-linux-gnu
-            x86_64-pc-windows-msvc
-            aarch64-pc-windows-msvc
-          )
+          mapfile -t expected_targets < <(jq -er '.[]' <<<"$BUILD_TARGETS")
 
           verify_published_release_assets() {
             local published_directory

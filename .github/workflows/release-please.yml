@@ -103,5 +103,6 @@ jobs:
     with:
       tag: ${{ needs.release-please.outputs.tag-name }}
       commit_sha: ${{ needs.release-please.outputs.release-sha }}
-      publish_release: true
+      build_targets: '["x86_64-pc-windows-msvc"]'
+      publish_release: false
     secrets: inherit

@@ -440,6 +440,7 @@ export async function convertFiles(
   overrides?: Overrides,
   exportTarget: ExportTarget = "svp",
   pronunciationProfile: PronunciationProfile = "automatic",
+  useLectura = true,
 ): Promise<FileResult[]> {
   if (!write) await releaseAnalysisSnapshots(paths);
   const results = await invoke<FileResult[]>("pronunciation_convert_files", {
@@ -451,6 +452,7 @@ export async function convertFiles(
     overrides: overrides ?? null,
     exportTarget,
     pronunciationProfile,
+    useLectura,
   });
   for (const result of results) {
     if (result.ok && result.pronunciationSnapshotId) analysisSnapshots.set(result.path, result.pronunciationSnapshotId);

@@ -2608,7 +2608,10 @@ fn predict_phrases(
                 continue;
             }
             let mut lookup_end = lookup_start + 1;
-            while lookup_end < end && french[lookup_end - start] {
+            while lookup_end < end
+                && french[lookup_end - start]
+                && lookup_end - lookup_start < MAX_TOKENS
+            {
                 let candidate: Vec<_> = tokens[lookup_start..=lookup_end]
                     .iter()
                     .filter_map(Clone::clone)

@@ -299,6 +299,7 @@ export default function App() {
           overrides,
           exportTarget,
           pronunciationProfile,
+          false,
         );
         setItems((previous) => {
           const seen = new Set(previous.map((item) => item.path));
@@ -401,6 +402,7 @@ export default function App() {
         overrides,
         nextTarget,
         nextProfile,
+        false,
       );
       setExportTarget(nextTarget);
       setPronunciationProfile(nextProfile);
@@ -429,7 +431,10 @@ export default function App() {
   }
 
   function needsLecturaChoice(item: FileResult): boolean {
-    return Boolean(lecturaExportIssue(item)) &&
+    const issue = lecturaExportIssue(item);
+    // A phrase rejected by the documented size limits already has a valid local
+    // pronunciation. Only an actual service lookup failure needs an explicit choice.
+    return Boolean(issue && isLecturaLookupFailure(issue.code)) &&
       (!item.pronunciationSnapshotId || lecturaFallbackApprovals[item.path] !== item.pronunciationSnapshotId);
   }
 
@@ -577,8 +582,8 @@ export default function App() {
     }
   }
 
-  async function exportOneBundle(item: FileResult) {
-    if (needsLecturaChoice(item)) {
+  async function exportOneBundle(item: FileResult, allowLocalFallback = false) {
+    if (!allowLocalFallback && needsLecturaChoice(item)) {
       setExportErrors((previous) => ({
         ...previous,
         [item.path]: "Resolve the pronunciation lookup warning before exporting this file.",
@@ -591,7 +596,29 @@ export default function App() {
       const target = outDir
         ? defaultBundlePath(item.path, outDir)
         : await chooseBundleTarget(item.path);
-      if (target) await runBundleExport(item, target);
+      if (target) {
+        setExportProgress((previous) => ({
+          ...previous,
+          [item.path]: {
+            phase: "preparing",
+            completed: 0,
+            total: 1,
+            message: "Analyzing pronunciation before export",
+            stemId: null,
+            stemName: null,
+          },
+        }));
+        const [analysed] = await convertFiles(
+          [item.path], false, language, undefined, overrides,
+          exportTarget, pronunciationProfile, true,
+        );
+        if (!analysed?.ok) throw new Error("Source analysis failed before export");
+        setItems((previous) => previous.map((candidate) =>
+          candidate.path === item.path ? analysed : candidate,
+        ));
+        if (lecturaExportIssue(analysed)) approveLocalFallback(analysed);
+        await runBundleExport(analysed, target);
+      }
     } catch (error) {
       setGlobalError(commandErrorMessage(error));
     } finally {
@@ -627,8 +654,28 @@ export default function App() {
       for (const path of exportablePaths) {
         const item = items.find((candidate) => candidate.path === path);
         if (!item?.ok) continue;
+        setExportProgress((previous) => ({
+          ...previous,
+          [path]: {
+            phase: "preparing",
+            completed: 0,
+            total: 1,
+            message: "Analyzing pronunciation before export",
+            stemId: null,
+            stemName: null,
+          },
+        }));
+        const [analysed] = await convertFiles(
+          [path], false, language, undefined, overrides,
+          exportTarget, pronunciationProfile, true,
+        );
+        if (!analysed?.ok) throw new Error(`Source analysis failed for ${item.name}`);
+        setItems((previous) => previous.map((candidate) =>
+          candidate.path === path ? analysed : candidate,
+        ));
+        if (lecturaExportIssue(analysed)) approveLocalFallback(analysed);
         await runBundleExport(
-          item,
+          analysed,
           bundlePaths.get(path) ?? defaultBundlePath(path, outDir),
         );
       }
@@ -668,8 +715,28 @@ export default function App() {
     if (!beginBusy()) return;
     setGlobalError(null);
     try {
+      setExportProgress((previous) => ({
+        ...previous,
+        [item.path]: {
+          phase: "preparing",
+          completed: 0,
+          total: 1,
+          message: "Analyzing pronunciation before export",
+          stemId: null,
+          stemName: null,
+        },
+      }));
+      const [analysed] = await convertFiles(
+        [item.path], false, language, undefined, overrides,
+        exportTarget, pronunciationProfile, true,
+      );
+      if (!analysed?.ok) throw new Error("Source analysis failed before export");
+      setItems((previous) => previous.map((candidate) =>
+        candidate.path === item.path ? analysed : candidate,
+      ));
+      if (lecturaExportIssue(analysed)) approveLocalFallback(analysed);
       const saved = await exportVocalsWithDialog(
-        item,
+        analysed,
         language,
         overrides[item.path],
         exportTarget,
@@ -719,6 +786,7 @@ export default function App() {
         next,
         exportTarget,
         pronunciationProfile,
+        false,
       );
       setItems((previous) =>
         previous.map(
@@ -765,17 +833,28 @@ export default function App() {
     // The cap keeps long lines readable on a very wide screen, and the padding
     // tightens on a small one so nothing is cut off.
     <div className="mx-auto flex h-full w-full max-w-[min(100%,120rem)] flex-col gap-3 p-3 sm:gap-4 sm:p-5 lg:p-6">
-      <header className="flex flex-wrap items-center justify-between gap-2">
-        <div className="min-w-0">
-          <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">
-            Verse
-          </h1>
-          <p className="truncate text-xs text-muted-foreground sm:text-sm">
-            MIDI / score → Synthesizer V or OpenUtau vocals + audible reference
-            mix
-          </p>
+      <header className="flex flex-col gap-2">
+        <div className="flex min-w-0 items-center justify-between gap-2">
+          <div className="min-w-0 flex-1">
+            <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">
+              Verse
+            </h1>
+            <p className="truncate text-xs text-muted-foreground sm:text-sm">
+              MIDI / score → Synthesizer V or OpenUtau vocals + audible reference
+              mix
+            </p>
+          </div>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="shrink-0"
+            onClick={() => setShowSettings((shown) => !shown)}
+            title="Settings"
+          >
+            <GearIcon />
+          </Button>
         </div>
-        <div className="flex flex-wrap items-center gap-1">
+        <div className="flex flex-wrap items-center justify-end gap-2">
           {busy && (
             <Button variant="outline" onClick={() => void cancelPronunciation().catch((error) => setGlobalError(commandErrorMessage(error)))}>
               Cancel active operations
@@ -790,15 +869,15 @@ export default function App() {
             <span className="sr-only">Open settings: </span>
             <LecturaStatusIndicator service={lecturaService} refreshing={lecturaRefreshing} />
           </button>
-          <Button variant="outline" disabled={busy || correctionsBusy} onClick={() => setShowCorrections((shown) => !shown)}>Pronunciation corrections</Button>
-          <label className="mr-2 flex items-center gap-2 text-xs text-muted-foreground">
+          <Button variant="outline" disabled={busy || correctionsBusy} onClick={() => setShowCorrections((shown) => !shown)}>Corrections</Button>
+          <label className="flex items-center gap-2 text-xs text-muted-foreground">
             Pronunciation
             <select
               aria-label="Pronunciation"
               disabled={busy || correctionsBusy}
               value={pronunciationProfile}
               onChange={(event) => void changeTarget(exportTarget, event.target.value as PronunciationProfile)}
-              className="max-w-56 rounded-md border bg-background px-2 py-1 text-foreground disabled:opacity-50"
+              className="max-w-48 rounded-md border bg-background px-2 py-1 text-foreground disabled:opacity-50"
             >
               <option value="automatic">Automatic FR + EN + ES + PT + DE</option>
               <option value="default">Default — no pronunciation fixes</option>
@@ -829,14 +908,6 @@ export default function App() {
             title="Theme"
           >
             <ThemeIcon />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => setShowSettings((shown) => !shown)}
-            title="Settings"
-          >
-            <GearIcon />
           </Button>
         </div>
       </header>
@@ -962,7 +1033,10 @@ export default function App() {
             onBundle={(item) => void exportOneBundle(item)}
             onVocals={(item) => void exportVocals(item)}
             onRetryLectura={(item) => void retryLiaisonAnalysis(item)}
-            onConvertAnyway={approveLocalFallback}
+            onConvertAnyway={(item) => {
+              approveLocalFallback(item);
+              void exportOneBundle(item, true);
+            }}
             selected={selected}
             onToggleSelect={toggleSelect}
             onToggleVocal={toggleVocalExports}

@@ -6,7 +6,7 @@ use unicode_normalization::UnicodeNormalization;
 
 use crate::engine::midi::{Lyric, LyricState, Syllabic};
 use crate::engine::projection::{ProjectedLyric, ProjectedNote};
-use crate::engine::syllable::{hyphen_markers, touches};
+use crate::engine::syllable::{hyphen_markers, touches, SYLLABLE_HYPHENS};
 
 pub(super) fn index(data: &'static str) -> HashMap<&'static str, &'static str> {
     data.lines()
@@ -39,6 +39,33 @@ fn trim_edges(text: &str) -> &str {
         }
         text = &text[..text.len() - 1];
     }
+}
+
+fn safe_read_token(text: &str) -> bool {
+    !text.is_empty()
+        && text.chars().any(char::is_alphabetic)
+        && text
+            .chars()
+            .all(|ch| ch.is_alphabetic() || "'’ʼ".contains(ch) || SYLLABLE_HYPHENS.contains(&ch))
+}
+
+fn lectura_spelling(text: &str) -> Option<String> {
+    let prefix_end = text
+        .char_indices()
+        .take_while(|(_, ch)| ch.is_ascii_digit() || *ch == '.')
+        .map(|(index, ch)| index + ch.len_utf8())
+        .last()
+        .unwrap_or(0);
+    let has_numbered_prefix = prefix_end > 0
+        && text[..prefix_end].chars().any(|ch| ch.is_ascii_digit())
+        && text[..prefix_end].contains('.')
+        && prefix_end < text.len();
+    let spelling = if has_numbered_prefix {
+        &text[prefix_end..]
+    } else {
+        text
+    };
+    safe_read_token(spelling).then(|| spelling.to_owned())
 }
 
 /// Preserve literal dictionary variants `word(2)` and internal apostrophes.
@@ -608,15 +635,24 @@ pub(super) fn apply_provider_readings(
                 .all(|p| p[1] == p[0] + 1 && touches(&original[p[0]], &original[p[1]]))
         {
             let key = joined_key(original, &members);
-            if !crate::engine::language::safe_for_lectura(&key) {
+            let reading = lectura_spelling(&key);
+            if reading
+                .as_ref()
+                .is_none_or(|word| !crate::engine::language::safe_for_lectura(word))
+            {
                 refused.insert(members[0]);
             }
             #[cfg(test)]
-            if !crate::engine::language::safe_for_lectura(&key) {
+            if reading
+                .as_ref()
+                .is_none_or(|word| !crate::engine::language::safe_for_lectura(word))
+            {
                 crate::engine::lectura::test_metrics::record("context_spelling_refused");
             }
-            if !key.is_empty() && crate::engine::language::safe_for_lectura(&key) {
-                by_head.insert(members[0], (members, key));
+            if let Some(reading) =
+                reading.filter(|word| crate::engine::language::safe_for_lectura(word))
+            {
+                by_head.insert(members[0], (members, reading));
             }
         }
     }
@@ -627,15 +663,24 @@ pub(super) fn apply_provider_readings(
             && !by_head.values().any(|(members, _)| members.contains(&i))
         {
             if let Some(key) = candidate(&original[i].lyric) {
-                if !crate::engine::language::safe_for_lectura(&key) {
+                let reading = lectura_spelling(&key);
+                if reading
+                    .as_ref()
+                    .is_none_or(|word| !crate::engine::language::safe_for_lectura(word))
+                {
                     refused.insert(i);
                 }
                 #[cfg(test)]
-                if !crate::engine::language::safe_for_lectura(&key) {
+                if reading
+                    .as_ref()
+                    .is_none_or(|word| !crate::engine::language::safe_for_lectura(word))
+                {
                     crate::engine::lectura::test_metrics::record("context_spelling_refused");
                 }
-                if crate::engine::language::safe_for_lectura(&key) {
-                    by_head.insert(i, (vec![i], key));
+                if let Some(reading) =
+                    reading.filter(|word| crate::engine::language::safe_for_lectura(word))
+                {
+                    by_head.insert(i, (vec![i], reading));
                 }
             }
         }
@@ -644,7 +689,7 @@ pub(super) fn apply_provider_readings(
     let mut diagnostics: Vec<_> = refused.into_iter().map(|i| Diagnostic {
         code: "LECTURA_CONTEXT_REFUSED".into(),
         severity: DiagnosticSeverity::Warning,
-        message: "Local pronunciation retained because the source spelling conflicts with the selected language.".into(),
+        message: "Local pronunciation retained because the source spelling cannot be safely sent to the selected language service.".into(),
         source_id: Some(note_ids[i].clone()),
     }).collect();
     let mut start = 0;
@@ -787,6 +832,15 @@ mod tests {
     use crate::engine::midi::{LineBreak, Syllabic};
 
     #[test]
+    fn numbered_lyric_prefixes_are_removed_only_from_lectura_input() {
+        assert_eq!(lectura_spelling("1.4.ce").as_deref(), Some("ce"));
+        assert_eq!(lectura_spelling("2.demain").as_deref(), Some("demain"));
+        assert_eq!(lectura_spelling("3.c'est").as_deref(), Some("c'est"));
+        assert_eq!(lectura_spelling("1.4.").as_deref(), None);
+        assert_eq!(lectura_spelling("word.2").as_deref(), None);
+    }
+
+    #[test]
     fn provider_keeps_valid_words_when_neighbor_layout_fails() {
         use crate::engine::convert::{Diagnostic, DiagnosticSeverity};
         use crate::engine::lectura::{Failure, Label, LiaisonPredictor};
@@ -914,6 +968,53 @@ mod tests {
                 .count(),
             3
         );
+    }
+
+    #[test]
+    fn english_provider_splits_at_the_word_limit() {
+        use crate::engine::lectura::{Failure, LiaisonPredictor, MAX_TOKENS};
+        use std::sync::Mutex;
+        struct Predictor(Mutex<Vec<Vec<String>>>);
+        impl LiaisonPredictor for Predictor {
+            fn supports_pronunciations(&self) -> bool {
+                true
+            }
+            fn character_limit(&self) -> usize {
+                usize::MAX
+            }
+            fn predict(&self, _: &[String]) -> Result<Vec<crate::engine::lectura::Label>, Failure> {
+                unreachable!("English pronunciation does not request liaison labels")
+            }
+            fn predict_pronunciations(
+                &self,
+                words: &[String],
+                _: &'static str,
+            ) -> Result<Vec<String>, Failure> {
+                self.0.lock().unwrap().push(words.to_vec());
+                Ok(vec!["en/m en/ah".into(); words.len()])
+            }
+        }
+        let notes: Vec<_> = (0..=MAX_TOKENS)
+            .map(|index| source_note(index as u32 * 480, "one", Some(Syllabic::Single)))
+            .collect();
+        let ids: Vec<_> = (0..notes.len()).map(|index| index.to_string()).collect();
+        let mut output = notes.clone();
+        let predictor = Predictor(Mutex::new(Vec::new()));
+        apply_provider_readings(
+            &mut output,
+            &notes,
+            &ids,
+            &vec![true; notes.len()],
+            "en",
+            &predictor,
+            &mut Vec::new(),
+        );
+        let chunks = predictor.0.lock().unwrap();
+        assert_eq!(
+            chunks.iter().map(Vec::len).collect::<Vec<_>>(),
+            vec![MAX_TOKENS, 1]
+        );
+        assert!(chunks.iter().all(|chunk| chunk.len() <= MAX_TOKENS));
     }
 
     #[test]
