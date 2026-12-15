@@ -8,7 +8,7 @@ for release qualification but are not yet an officially supported user platform.
 A complete export keeps the original file, renders one real audio stem per
 note-bearing source score Part, and retains a muted full-score reference mix.
 
-![Verse screenshot](docs/convertion_flux.png)
+![Verse converts scores and MIDI into multilingual vocal-synthesizer projects](docs/verse-overview.jpeg)
 
 ## Why this exists
 
