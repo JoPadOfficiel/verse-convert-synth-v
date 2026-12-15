@@ -214,7 +214,19 @@ An isolated `rê` receives only `fr/r fr/ae`, without inventing a missing
 `v` or final schwa.
 
 Known word readings remove verified silent endings without a general
-consonant-deletion rule. Lookup normalizes case, whitespace and edge
+consonant-deletion rule. Reviewed plurals such as `jardins` and `pieds` use
+the singular pronunciation. Lookup also checks the dictionary's `oe` spelling
+for `œ`. For missing regular `-es` and `-ons` readings, Verse checks the
+present stem against an infinitive or a matching `-ez` form. Future readings
+can use a matching `-ront` form corroborated by the infinitive or singular
+future. For regular `-erons` forms, the infinitive and the corresponding
+`-era` form can also supply the stem.
+These derived readings apply after language selection. An explicitly linked
+final syllable can carry a schwa in `chan/tes` or `en/co/re` when a dictionary
+variant matches the base phones plus that vowel. Lexical consonants in
+`ours`, `danses` and `roses` remain audible.
+
+Lookup normalizes case, whitespace and edge
 punctuation and canonical Unicode while preserving accents and internal elisions. Closing
 apostrophes in `rêves',` or `rêves’,` are punctuation; the internal
 apostrophe in `d'un` is retained. `un` receives `[fr/in]`; `d'un` includes
@@ -223,6 +235,13 @@ Supported touching pairs include `tout au/à`, `est un`, selected plural
 determiners (including `ces`) before `ami(s)`, `amours`, `enfant(s)`, `homme(s)`
 or `yeux`, and `un/mon/ton/son` before `ami` or `enfant`. Local rules also
 provide /t/ in `petit enfant` and `petit ami`, and /z/ in their plurals.
+French and Automatic use a sung reading for supported plural pronouns before
+verbs and selected first-person plural verb boundaries. In `nous irons encore`
+the first /z/ starts `irons` and the optional second /z/ starts `encore`.
+These local rules take precedence over a spoken space returned by Lectura.
+For unmarked `i/rons` and `chan/tons`, recovery requires a touching independent
+`nous` on the same row. The recovered pair stays local. A plural noun ending in
+`-ons` alone supplies no verb evidence.
 Liaison is placed on
 the next attack. A contiguous source-proven hold chain belonging to the preceding
 word can carry its boundary, as in held `tes` followed by `yeux`; every link must

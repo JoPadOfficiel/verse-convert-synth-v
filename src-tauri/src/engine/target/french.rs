@@ -41,6 +41,32 @@ const LEXICAL_ALIASES: &[(&str, &str)] = &[
     ("chantai", "chanté"),
     ("cries", "crie"),
     ("bourdonnent", "bourdonne"),
+    // The first community entry spells out the ending. Use the singular
+    // or a reviewed variant for the pronunciation before liaison.
+    ("actuelles", "actuelle"),
+    ("apaches", "apache"),
+    ("bains", "bain"),
+    ("broderies", "broderie"),
+    ("buttes", "butte"),
+    ("cites", "cite"),
+    ("festins", "festin"),
+    ("jardins", "jardin"),
+    ("maries", "marie"),
+    ("photos", "photo"),
+    ("pieds", "pied"),
+    ("solidaires", "solidaire"),
+    ("transports", "transports(2)"),
+    ("unes", "une"),
+    ("villas", "villa"),
+    ("avez", "avez(2)"),
+    ("gardez", "gardez(2)"),
+    ("sachez", "sachez(2)"),
+    // Missing spellings with an attested homophone.
+    ("chouchous", "chouchou"),
+    ("loulous", "loulou"),
+    ("bossé", "bosser"),
+    ("disquaire", "disquaires"),
+    ("pries", "prie"),
 ];
 
 fn normalize(text: &str) -> String {
@@ -69,6 +95,7 @@ pub(crate) fn lexical(key: &str) -> Option<String> {
     }
     let special = match key {
         "l'an" => Some("fr/l fr/en"),
+        "courons" => Some("fr/k fr/ou fr/r fr/on"),
         "taff" => Some("fr/t fr/ah fr/f"),
         "thunes" => Some("fr/t fr/uh fr/n"),
         "p'tite" => Some("fr/p fr/t fr/ih fr/t"),
@@ -99,6 +126,11 @@ pub(crate) fn lexical(key: &str) -> Option<String> {
     let dictionary = COMMUNITY_INDEX.get_or_init(|| shared::index(COMMUNITY));
     if let Some(hint) = dictionary.get(key) {
         return Some((*hint).into());
+    }
+    if key.contains('œ') {
+        if let Some(hint) = dictionary.get(key.replace('œ', "oe").as_str()) {
+            return Some((*hint).into());
+        }
     }
     // An explicit elision contributes its consonant only when its remainder
     // is itself known. It does not create a liaison at another word boundary.
@@ -147,10 +179,74 @@ fn audited_compound_lexical(key: &str) -> Option<String> {
 fn audited_lexical(key: &str) -> Option<String> {
     // Missing accents are a rendering repair after French ownership is
     // established. They must not count as extra language evidence.
-    if key == "reves" {
-        return lexical("rêves");
+    match key {
+        "reves" => return lexical("rêves"),
+        "frissonn" => {
+            return lexical("frissonner")?
+                .strip_suffix(" fr/eh")
+                .map(str::to_owned)
+        }
+        "qu'j'aurais" => return lexical("aurais").map(|phones| format!("fr/k fr/j {phones}")),
+        "t'bou-ches" => return lexical("t'bouches"),
+        _ => {}
     }
-    lexical(key).or_else(|| audited_compound_lexical(key))
+    lexical(key)
+        .or_else(|| audited_compound_lexical(key))
+        .or_else(|| regular_inflection(key))
+}
+
+// Rendering only. Require agreement between two dictionary forms before
+// reusing a regular stem. Spelling changes and homographs stay unresolved.
+fn regular_inflection(key: &str) -> Option<String> {
+    if ambiguous(key) || !key.chars().all(char::is_alphabetic) {
+        return None;
+    }
+    let stem = key.strip_suffix("es").or_else(|| key.strip_suffix("ons"))?;
+    if stem.chars().count() < 3 {
+        return None;
+    }
+    // The two plural futures share a pronunciation (liront / lirons).
+    // Require an infinitive or a matching singular future as corroboration.
+    if key.ends_with("rons") {
+        if let Some(plural) = lexical(&format!("{stem}ont")) {
+            if let Some(base) = plural.strip_suffix(" fr/r fr/on") {
+                if lexical(stem).is_some()
+                    || lexical(&format!("{stem}a")) == Some(format!("{base} fr/r fr/ah"))
+                {
+                    return Some(plural);
+                }
+            }
+        }
+    }
+    if key.ends_with("erons") && lexical(stem).is_some() {
+        let future = lexical(&format!("{stem}a"))?;
+        let base = future.strip_suffix(" fr/r fr/ah")?;
+        return Some(format!("{base} fr/r fr/on"));
+    }
+    // mangeons keeps the soft g of mange / manger.
+    let stem = if key.ends_with("geons") {
+        stem.strip_suffix('e')?
+    } else {
+        stem
+    };
+    let present = lexical(&format!("{stem}e"))?;
+    let agrees = |suffix: &str| {
+        lexical(&format!("{stem}{suffix}"))
+            .is_some_and(|form| form.strip_suffix(" fr/eh") == Some(present.as_str()))
+    };
+    if !agrees("er") && !agrees("ez") {
+        return None;
+    }
+    if key.ends_with("es") {
+        return Some(present);
+    }
+    if stem.ends_with(['c', 'i', 'y'])
+        || key.ends_with("gons")
+        || (stem.ends_with('u') && !stem.ends_with("ou"))
+    {
+        return None;
+    }
+    Some(format!("{present} fr/on"))
 }
 
 fn automatic_word_key(notes: &[ProjectedNote], members: &[usize]) -> String {
@@ -814,6 +910,18 @@ const LAYOUTS: &[Layout] = &[
 // become eligible for cross-member Lectura liaison lookup.
 const LOCAL_ATTACK_LAYOUTS: &[Layout] = &[
     Layout {
+        word: "chantons",
+        syllables: &["chan", "tons"],
+        hints: &["fr/sh fr/en", "fr/t fr/on"],
+        orphan_end_slots: &[],
+    },
+    Layout {
+        word: "irons",
+        syllables: &["i", "rons"],
+        hints: &["fr/ih", "fr/r fr/on"],
+        orphan_end_slots: &[],
+    },
+    Layout {
         word: "études",
         syllables: &["étu", "des"],
         hints: &["fr/eh", "fr/t fr/uh fr/d"],
@@ -964,6 +1072,84 @@ pub(crate) fn on_precedes_verb(word: &str) -> bool {
     contains_lexeme(&key) && ON_VERB_FORMS.contains(&key.as_str())
 }
 
+fn first_person_plural(word: &str) -> bool {
+    matches!(
+        word,
+        "avons"
+            | "étions"
+            | "aurons"
+            | "allons"
+            | "irons"
+            | "serons"
+            | "ferons"
+            | "verrons"
+            | "attendons"
+            | "entendons"
+            | "ouvrons"
+            | "oublions"
+            | "courons"
+            | "avions"
+            | "vivons"
+            | "voulons"
+            | "pouvons"
+            | "devons"
+            | "partons"
+            | "faisons"
+            | "venons"
+    ) || (word.ends_with("ons") && regular_inflection(word).is_some())
+}
+
+// Subject pronouns and their vowel-initial verbs are linked even in speech.
+fn subject_liaison(left: &str, right: &str) -> bool {
+    match left {
+        "nous" => first_person_plural(right),
+        "vous" => matches!(
+            right,
+            "avez"
+                | "êtes"
+                | "étiez"
+                | "aurez"
+                | "allez"
+                | "irez"
+                | "aimez"
+                | "écoutez"
+                | "attendez"
+                | "entendez"
+                | "arrivez"
+                | "ouvrez"
+                | "oubliez"
+        ),
+        "ils" | "elles" => matches!(
+            right,
+            "ont"
+                | "avaient"
+                | "étaient"
+                | "auront"
+                | "iront"
+                | "aiment"
+                | "écoutent"
+                | "attendent"
+                | "entendent"
+                | "arrivent"
+                | "ouvrent"
+                | "oublient"
+        ),
+        _ => false,
+    }
+}
+
+// In sung French, retain the optional second /z/ even when Lectura marks
+// a spoken space. A subject distinguishes forms like "bouchons" from nouns.
+fn sung_verb_liaison(notes: &[ProjectedNote], head: usize, left: &str, right: &str) -> bool {
+    matches!(
+        right,
+        "encore" | "ensemble" | "aussi" | "enfin" | "ailleurs" | "en" | "au" | "aux" | "à"
+    ) && (matches!(
+        left,
+        "irons" | "allons" | "serons" | "aurons" | "ferons" | "verrons"
+    ) || (first_person_plural(left) && preceded_by_word(notes, head, "nous")))
+}
+
 /// Deterministic local liaison rules retained when Lectura is unavailable.
 fn local_liaison(left: &str, right: &str) -> Option<Label> {
     if !liaison_target_is_vowel_initial(right) {
@@ -976,16 +1162,14 @@ fn local_liaison(left: &str, right: &str) -> Option<Label> {
         ("petits", "enfants" | "amis") => Some(Label::Lz),
         (
             "mes" | "tes" | "ses" | "les" | "des" | "nos" | "vos" | "ces",
-            "ami" | "amis" | "amours" | "enfant" | "enfants" | "hélicoptère" | "hélicoptères"
-            | "homme" | "hommes" | "yeux",
+            "ami" | "amis" | "amie" | "amies" | "amours" | "anges" | "ans" | "arbres" | "étoiles"
+            | "oiseaux" | "enfant" | "enfants" | "hélicoptère" | "hélicoptères" | "homme"
+            | "hommes" | "yeux",
         ) => Some(Label::Lz),
         (
             "un" | "mon" | "ton" | "son",
             "ami" | "enfant" | "air" | "arbre" | "avion" | "homme" | "oiseau",
         ) => Some(Label::Ln),
-        ("nous", "avons" | "étions")
-        | ("vous", "êtes" | "allez")
-        | ("ils" | "elles", "ont" | "avaient" | "étaient") => Some(Label::Lz),
         ("on", _) if on_precedes_verb(right.as_str()) => Some(Label::Ln),
         ("vieux", _) if VIEUX_NOUNS.contains(&right.as_str()) => Some(Label::Lz),
         _ => None,
@@ -1553,7 +1737,13 @@ fn local_attack_layout_members(
     layout: &Layout,
     automatic: Option<bool>,
 ) -> Option<Vec<usize>> {
-    if !contains_lexeme(layout.word) {
+    // Both "I" and "irons" are English words, and "tons" can stand alone.
+    // Require a touching independent subject before regrouping these attacks.
+    let requires_subject = matches!(layout.word, "irons" | "chantons");
+    if requires_subject && !preceded_by_word(notes, head, "nous") {
+        return None;
+    }
+    if !contains_lexeme(layout.word) && !requires_subject {
         return None;
     }
     let members = layout_members_raw(notes, head, layout)?;
@@ -1570,17 +1760,27 @@ fn local_attack_layout_members(
         .map(|&member| candidate(&notes[member].lyric))
         .collect::<Option<_>>()?;
     if fragments.concat() != layout.word
-        || fragments.iter().all(|fragment| contains_lexeme(fragment))
+        || (!requires_subject && fragments.iter().all(|fragment| contains_lexeme(fragment)))
     {
         return None;
     }
     for (slot, &member) in members.iter().enumerate() {
         let lyric = source(&notes[member].lyric)?;
         let raw = text(&notes[member].lyric)?;
+        // Closing punctuation belongs to the last attack. It still blocks
+        // liaison with the following word through the original lyric.
+        let letters = |s: &str| {
+            let spelling = if slot + 1 == members.len() {
+                s.trim_end_matches([',', '.', ';', ':', '!', '?', '…'])
+            } else {
+                s
+            };
+            spelling.nfc().all(char::is_alphabetic)
+        };
         if lyric.syllabic.is_some()
             || lyric.line_break.is_some()
-            || !raw.nfc().all(char::is_alphabetic)
-            || !lyric.raw.nfc().all(char::is_alphabetic)
+            || !letters(raw)
+            || !letters(&lyric.raw)
             || manual(raw)
             || phrase_break_before(raw)
             || (slot + 1 < members.len() && ends_phrase(raw))
@@ -1602,15 +1802,31 @@ fn local_attack_layout_members(
         {
             return None;
         }
-        Some(false) => {
+        Some(false) if !requires_subject => {
             let (french, conflict) = nasal_context(notes, head, *members.last()?);
-            if !french || conflict {
+            let plural_determiner =
+                layout.word.ends_with('s') && preceded_by_word(notes, head, "les");
+            if conflict || !(french || plural_determiner) {
                 return None;
             }
         }
         _ => {}
     }
     Some(members)
+}
+
+fn preceded_by_word(notes: &[ProjectedNote], head: usize, word: &str) -> bool {
+    let Some(previous) = head.checked_sub(1) else {
+        return false;
+    };
+    let left = &notes[previous];
+    liaison_contact(notes, previous, head)
+        && shared::standalone_word(&left.lyric)
+        && left
+            .pronunciation_language
+            .is_none_or(|lang| lang == PronunciationLanguage::French)
+        && text(&left.lyric).is_some_and(|s| !ends_phrase(s) && !manual(s) && normalize(s) == word)
+        && text(&notes[head].lyric).is_some_and(|s| !phrase_break_before(s))
 }
 
 /// Read-only canonical identities for exact audited layouts. The router can
@@ -1804,6 +2020,33 @@ fn pronounce(note: &mut ProjectedNote, hint: &str) {
     };
 }
 
+// A separately written final syllable (chan/tes, en/co/re) can carry a
+// schwa only if the dictionary attests exactly that extension of the base.
+fn bound_reading(notes: &[ProjectedNote], members: &[usize], key: &str) -> Option<String> {
+    let hint = audited_lexical(key)?;
+    let vowels = shared::vowel_count(&hint);
+    if matches_french_attack_count(key, vowels, members.len()) {
+        return Some(hint);
+    }
+    let tail = source(&notes[*members.last()?].lyric)?;
+    if tail.syllabic != Some(Syllabic::End) || members.len() != vowels + 1 {
+        return None;
+    }
+    let ending = normalize(&tail.raw);
+    let base = if key == "encore" && matches!(ending.as_str(), "re" | "e") {
+        key
+    } else if ending.ends_with("es") && ending.chars().count() > 2 {
+        key.strip_suffix('s')?
+    } else {
+        return None;
+    };
+    let sung = format!("{hint} fr/ee");
+    [key, base]
+        .iter()
+        .any(|form| lexical(&format!("{form}(2)")).as_ref() == Some(&sung))
+        .then_some(sung)
+}
+
 fn apply_inner(
     notes: &mut [ProjectedNote],
     note_ids: &[String],
@@ -1947,9 +2190,7 @@ fn apply_inner(
                 parts.concat()
             }
         };
-        let hint = audited_lexical(&key).filter(|hint| {
-            matches_french_attack_count(&key, shared::vowel_count(hint), members.len())
-        });
+        let hint = bound_reading(notes, &members, &key);
         // Unresolved bound words may supply context. Register each word only once.
         if predictor.is_some() || hint.is_some() {
             words.push((members[0], *members.last().unwrap(), key.clone()));
@@ -2022,7 +2263,40 @@ fn apply_inner(
             // grammatical or sung-schwa rule.
             if (!fragments[index] || key == "rê") && standalone_allowed(&notes[index].lyric, &key)
             {
-                let hint = audited_lexical(&key);
+                let hint = match key.as_str() {
+                    "tous"
+                        if next_attack(notes, index).is_some_and(|next| {
+                            liaison_contact(notes, index, next)
+                                && shared::adjacent_complete_words(
+                                    &notes[index].lyric,
+                                    &notes[next].lyric,
+                                )
+                                && matches!(
+                                    candidate(&notes[next].lyric).as_deref(),
+                                    Some(
+                                        "les"
+                                            | "ces"
+                                            | "mes"
+                                            | "tes"
+                                            | "ses"
+                                            | "nos"
+                                            | "vos"
+                                            | "leurs"
+                                    )
+                                )
+                        }) =>
+                    {
+                        lexical("tout")
+                    }
+                    "as" if preceded_by_word(notes, index, "tu") => Some("fr/ah".into()),
+                    "sens"
+                        if preceded_by_word(notes, index, "tu")
+                            || preceded_by_word(notes, index, "je") =>
+                    {
+                        Some("fr/s fr/en".into())
+                    }
+                    _ => audited_lexical(&key),
+                };
                 if let Some(hint) = hint {
                     pronounce(&mut notes[index], &hint);
                     changed[index] = true;
@@ -2047,7 +2321,7 @@ fn apply_inner(
     // Liaison belongs to the next attack, never a trailing phone attached to the
     // preceding vowel. Only source-proven same-word holds can bridge attacks.
     words.sort_by_key(|word| word.0);
-    // A failed phrase keeps the local rules; valid `none` suppresses them.
+    // The sung plural rules below take precedence over a spoken space.
     let predicted = predict_phrases(
         source_notes.as_deref().unwrap_or(notes),
         &words,
@@ -2077,15 +2351,17 @@ fn apply_inner(
         if manual(left_text) || ends_phrase(left_text) {
             continue;
         }
-        let consonant = match predicted.get(&pair_index) {
-            Some(label) => match label.phone() {
-                Some(phone) => phone,
-                None => continue,
-            },
-            None => match local_liaison(left, right).and_then(Label::phone) {
-                Some(phone) => phone,
-                None => continue,
-            },
+        let label = if subject_liaison(left, right) || sung_verb_liaison(notes, *head, left, right)
+        {
+            Some(Label::Lz)
+        } else {
+            predicted
+                .get(&pair_index)
+                .copied()
+                .or_else(|| local_liaison(left, right))
+        };
+        let Some(consonant) = label.and_then(Label::phone) else {
+            continue;
         };
         let left_reading = match &notes[tail].lyric {
             ProjectedLyric::PronouncedSplit { .. } => &notes[*head].lyric,

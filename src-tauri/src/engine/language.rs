@@ -1103,6 +1103,7 @@ fn function_word_anchor(key: &str) -> Option<PronunciationLanguage> {
             | "no"
             | "sir"
             | "yeah"
+            | "always"
     ) {
         return Some(PronunciationLanguage::English);
     }

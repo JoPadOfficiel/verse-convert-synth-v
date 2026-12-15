@@ -131,6 +131,154 @@ fn local_liaison_covers_vowel_initial_nouns_and_verbs() {
 }
 
 #[test]
+fn sung_plural_links_survive_spoken_spaces_without_duplicating_consonants() {
+    struct Spoken;
+    impl LiaisonPredictor for Spoken {
+        fn predict(&self, tokens: &[String]) -> Result<Vec<Label>, Failure> {
+            assert_eq!(tokens, ["nous", "irons", "encore"]);
+            Ok(vec![Label::Lz, Label::None, Label::None])
+        }
+    }
+    let failed = MockLiaison::new(Err(Failure::Timeout));
+    let linked = MockLiaison::new(Ok(Label::Lz));
+    for service in [
+        None,
+        Some(&Spoken as &dyn LiaisonPredictor),
+        Some(&failed),
+        Some(&linked),
+    ] {
+        let mut notes = direct_notes(&["nous", "irons", "encore"]);
+        french::apply_with_predictor(&mut notes, &vec![String::new(); 3], false, service);
+        assert_eq!(phones(&notes[0]), Some("fr/n fr/ou"));
+        assert_eq!(phones(&notes[1]), Some("fr/z fr/ih fr/r fr/on"));
+        assert_eq!(phones(&notes[2]), Some("fr/z fr/en fr/k fr/oo fr/r"));
+    }
+}
+
+#[test]
+fn sung_plural_links_require_contact_and_a_supported_grammatical_pair() {
+    for verb in [
+        "chantons",
+        "portons",
+        "jouons",
+        "partirons",
+        "lirons",
+        "dormirons",
+    ] {
+        let mut notes = direct_notes(&["nous", verb, "encore"]);
+        direct_apply(&mut notes);
+        assert!(
+            phones(&notes[1]).is_some_and(|p| p.ends_with("fr/on")),
+            "{verb}"
+        );
+        assert_eq!(
+            phones(&notes[2]),
+            Some("fr/z fr/en fr/k fr/oo fr/r"),
+            "{verb}"
+        );
+    }
+    for pair in [
+        ["irons,", "encore"],
+        ["irons", "demain"],
+        ["chansons", "encore"],
+        ["avions", "ensemble"],
+        ["bouchons", "en"],
+        ["chansons", "aussi"],
+        ["irons", "héros"],
+        ["nous", "enfants"],
+    ] {
+        let mut notes = direct_notes(&pair);
+        assert!(
+            !direct_apply(&mut notes)
+                .iter()
+                .any(|d| d.code == french::LIAISON),
+            "{pair:?}"
+        );
+    }
+    for boundary in ["gap", "row", "manual", "line"] {
+        let mut notes = direct_notes(&["nous", "irons", "encore"]);
+        match boundary {
+            "gap" => notes[2].onset_ticks += 1,
+            "row" => edit_source(&mut notes[2]).verse += 1,
+            "manual" => notes[2] = direct_notes(&["nous", "irons", "encore[fr/en]"]).remove(2),
+            _ => {
+                edit_source(&mut notes[2]).line_break =
+                    Some(verse_lib::engine::midi::LineBreak::Line)
+            }
+        }
+        let original = notes[2].lyric.clone();
+        direct_apply(&mut notes);
+        assert_eq!(phones(&notes[1]), Some("fr/z fr/ih fr/r fr/on"));
+        if boundary == "manual" {
+            assert_eq!(notes[2].lyric, original);
+        } else {
+            assert_eq!(
+                phones(&notes[2]),
+                Some("fr/en fr/k fr/oo fr/r"),
+                "{boundary}"
+            );
+        }
+    }
+}
+
+#[test]
+fn determiner_context_and_bound_endings_do_not_expose_raw_syllable_tails() {
+    let mut notes = direct_notes(&["tous", "les", "jours", "tous", "dans", "la", "rue"]);
+    direct_apply(&mut notes);
+    assert_eq!(phones(&notes[0]), Some("fr/t fr/ou"));
+    assert_eq!(phones(&notes[3]), None);
+    for (first, last, expected) in [
+        ("lou", "lous", "fr/l fr/ou fr/l fr/ou"),
+        ("bos", "sé", "fr/b fr/oo fr/s fr/eh"),
+        ("fris", "sonn’", "fr/f fr/r fr/ih fr/s fr/oo fr/n"),
+        ("l’dis", "quaire", "fr/l fr/d fr/ih fr/s fr/k fr/ae fr/r"),
+        ("qu’j’au", "rais", "fr/k fr/j fr/oo fr/r fr/ae"),
+    ] {
+        let mut notes = direct_notes(&[first, last]);
+        edit_source(&mut notes[0]).syllabic = Some(Syllabic::Begin);
+        edit_source(&mut notes[1]).syllabic = Some(Syllabic::End);
+        direct_apply(&mut notes);
+        assert_eq!(phones(&notes[0]), Some(expected), "{first}/{last}");
+        assert!(matches!(
+            notes[1].lyric,
+            ProjectedLyric::PronouncedSplit { .. }
+        ));
+    }
+    let mut notes = direct_notes(&["les", "prob", "lèmes?", "encore"]);
+    direct_apply(&mut notes);
+    assert_eq!(phones(&notes[2]), Some("fr/b fr/l fr/ae fr/m"));
+    assert_eq!(phones(&notes[3]), Some("fr/en fr/k fr/oo fr/r"));
+}
+
+#[test]
+fn silent_endings_use_attested_stems_and_keep_lexical_sibilants() {
+    for (word, expected) in [
+        ("chantes", "fr/sh fr/en fr/t"),
+        ("pries", "fr/p fr/r fr/ih"),
+        ("chantons", "fr/sh fr/en fr/t fr/on"),
+        ("chanterons", "fr/sh fr/en fr/t fr/ee fr/r fr/on"),
+        ("mangeons", "fr/m fr/en fr/j fr/on"),
+        ("dansons", "fr/d fr/en fr/s fr/on"),
+        ("jardins", "fr/j fr/ah fr/r fr/d fr/in"),
+        ("pieds", "fr/p fr/y fr/eh"),
+        ("chœurs", "fr/k fr/oe fr/r"),
+        ("avez", "fr/ah fr/v fr/eh"),
+        ("ours", "fr/ou fr/r fr/s"),
+        ("roses", "fr/r fr/oh fr/z"),
+        ("danses", "fr/d fr/en fr/s"),
+        ("irons(2)", "fr/ih fr/r fr/on fr/z"),
+    ] {
+        let mut notes = direct_notes(&[word]);
+        direct_apply(&mut notes);
+        assert_eq!(phones(&notes[0]), Some(expected), "{word}");
+    }
+    let mut notes = direct_notes(&["tu", "as", "un", "as"]);
+    direct_apply(&mut notes);
+    assert_eq!(phones(&notes[1]), Some("fr/ah"));
+    assert_eq!(phones(&notes[3]), None);
+}
+
+#[test]
 fn petit_enfant_liaison_respects_provider_and_punctuation() {
     use verse_lib::engine::midi::Syllabic::{Begin, End};
     let split_pair = || {
@@ -605,6 +753,41 @@ fn lectura_injection_is_limited_to_french_ustx_and_owned_holds() {
             }
         }
     }
+}
+
+#[test]
+#[ignore = "live Lectura v1 with a synthetic French phrase"]
+fn live_lectura_sung_plural_keeps_two_distinct_onsets() {
+    use verse_lib::engine::lectura::{Client, LOOKUP_FAILED};
+    let status = Client::status_probe().status().unwrap();
+    assert_eq!(status.state, "available");
+    let client = Client::production(true, status.max_characters_per_request);
+    let mut midi = sab(&["nous", "irons", "encore"], true, false);
+    midi.tracks.truncate(1);
+    let result = verse_lib::engine::convert::convert_midi_with_predictor(
+        &midi,
+        "english",
+        None,
+        ExportTarget::Ustx,
+        PronunciationProfile::Automatic,
+        Some(&client),
+    );
+    assert!(result.ok);
+    assert!(!result
+        .tracks
+        .iter()
+        .flat_map(|t| &t.warnings)
+        .chain(&result.source_warnings)
+        .any(|d| d.code == LOOKUP_FAILED));
+    let native = ustx::serialize(result.svp.as_ref().unwrap()).unwrap();
+    assert_eq!(
+        native.voice_parts[0].notes[1].lyric,
+        "irons[fr/z fr/ih fr/r fr/on]"
+    );
+    assert_eq!(
+        native.voice_parts[0].notes[2].lyric,
+        "encore[fr/z fr/en fr/k fr/oo fr/r]"
+    );
 }
 
 #[test]

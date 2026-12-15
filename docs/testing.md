@@ -622,8 +622,13 @@ The optional output directory must not exist. It retains three USTX projects,
 never the HTTP request or response payloads. This test is ignored by the normal
 suite because it depends on the public provider's availability and behavior.
 
-The English live test checks status, analyzes a synthetic phrase in Automatic,
-then verifies the verb ending of *close* in the serialized USTX. Run both live
+The French sung liaison test uses a synthetic MuseScore phrase to check the
+two /z/ onsets in *nous irons encore* with the public service. Offline tests
+cover the same phrase across four adapters, source syllables, punctuation,
+manual hints, rests and provider failure. Native tests exercise the explicit
+French hints with a synthetic singer. The English live test checks status,
+analyzes a synthetic phrase in Automatic, then verifies the verb ending of
+*close* in the serialized USTX. Run the live
 tests with the following command.
 
 ```sh
