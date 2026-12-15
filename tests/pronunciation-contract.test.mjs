@@ -194,7 +194,7 @@ test(`${profile}: same-target pronunciation change waits for reanalysis and adop
   const { state, change } = reanalysisHarness((...args) => { requested.push(args); return new Promise((done) => { resolve = done; }); });
   const pending = change("ustx", profile);
   assert.equal(requested.length, 1);
-  assert.deepEqual(requested[0], [["song.mscz"], false, "english", undefined, {}, "ustx", profile]);
+  assert.deepEqual(requested[0], [["song.mscz"], false, "english", undefined, {}, "ustx", profile, false]);
   assert.equal(state.busy, true);
   assert.equal(state.pronunciationProfile, "default", "no selection change before the command returns");
   assert.deepEqual(state.savedProfiles, [], "pending analysis must not change the next session's profile");
