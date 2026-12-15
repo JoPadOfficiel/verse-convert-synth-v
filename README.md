@@ -142,14 +142,17 @@ Verse preserves the original lyric text as source evidence. For an OpenUtau
 export, **Automatic FR + EN + ES + PT + DE** chooses a phonemizer for each supported
 word using local dictionaries and passage context. During analysis, Verse can
 send short, single-language phrases to Lectura's public v1 `lire` service for
-French liaisons and ambiguous English readings. For example, the verb *close*
-ends in /z/ and the adjective ends in /s/. Verse selects the matching local
-ARPAbet reading. Lectura's retention of lyrics is unknown.
+French and English pronunciation, including French liaisons. Verse prefers
+readings that match the source words, the singer's phoneme alphabet and the
+written syllable attacks. Lectura's retention of lyrics is unknown.
 
 A lyric-free status check runs at startup and on refresh. If a lookup fails, Verse reports
 the cause and applies local rules to the affected phrases. Choose **Retry
 analysis** for a service error or **Convert anyway** to approve the saved
-result for that file. Oversized phrases use local rules. Batch export skips
+result for that file. A rate limit (HTTP 429) pauses new requests across
+analyses before one bounded retry. The analysis budget is twenty minutes for
+the batch, with files and requests processed in order.
+Long scores can therefore include both Lectura and local readings. Batch export skips
 files awaiting approval. Exports reuse the saved analysis without another lookup.
 Settings shows validated versions, published per-IP limits and seven UTC days
 of local usage. The current adapter supports v1. A new contract requires a

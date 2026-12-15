@@ -106,6 +106,10 @@ namespace OpenUtau.App {
         [InlineData("yeux", "fr/z fr/y fr/ee")]
         [InlineData("blancs", "fr/b fr/l fr/en")]
         [InlineData("noel", "fr/n fr/oo fr/ae fr/l")]
+        [InlineData("nous", "fr/n fr/ou")]
+        [InlineData("irons", "fr/z fr/ih fr/r fr/on")]
+        [InlineData("encore", "fr/z fr/en fr/k fr/oo fr/r")]
+        [InlineData("chantons", "fr/sh fr/en fr/t fr/on")]
         public void FrenchWholeWordHintSurvivesNativeLifecycle(string word, string hint) {
             using var bank = new SyntheticSinger("fr", word, true);
             var result = RunNative(CreateConsumer("fr"), bank, word + "[" + hint + "]");
@@ -185,7 +189,7 @@ namespace OpenUtau.App {
                 string missingDuration = null, string missingAcoustic = null) {
                 Root = Path.Combine(Path.GetTempPath(), "verse-synthetic-singer-" + Guid.NewGuid());
                 prefix = prefixed ? language + "/" : "";
-                var symbols = (language == "fr" ? "SP AP s y ae l ee b en n oo z" : language == "en" ? "SP AP r iy d" : "SP AP a e i o u b B d D g G s k l m t S").Split(' ');
+                var symbols = (language == "fr" ? "SP AP s y ae l ee b en n oo z sh t on ih r ou k" : language == "en" ? "SP AP r iy d" : "SP AP a e i o u b B d D g G s k l m t S").Split(' ');
                 inventory = symbols.Select(Alias).ToArray();
                 Directory.CreateDirectory(Root);
                 try {
@@ -199,7 +203,7 @@ namespace OpenUtau.App {
                     File.WriteAllLines(Path.Combine(durationRoot, "phonemes.txt"),
                         inventory.Where(p => missingDuration == null || p != Alias(missingDuration)));
                     var dictionary = "symbols:\n" + string.Concat(symbols.Select(symbol =>
-                        $"  - {{symbol: '{Alias(symbol)}', type: {((symbol is "SP" or "AP" or "a" or "e" or "i" or "o" or "u" or "ae" or "ee" or "en" or "oo" or "iy") ? "vowel" : "consonant")}}}\n"));
+                        $"  - {{symbol: '{Alias(symbol)}', type: {((symbol is "SP" or "AP" or "a" or "e" or "i" or "o" or "u" or "ae" or "ee" or "en" or "oo" or "on" or "ih" or "ou" or "iy") ? "vowel" : "consonant")}}}\n"));
                     dictionary += $"entries:\n  - grapheme: '{word}'\n    phonemes: [SP]\n";
                     File.WriteAllText(Path.Combine(durationRoot, "dsdict-" + language + (language == "fr" ? "-millefeuille" : "") + ".yaml"), dictionary);
                     File.WriteAllBytes(Path.Combine(durationRoot, "linguistic.onnx"), Convert.FromBase64String(LinguisticModel));

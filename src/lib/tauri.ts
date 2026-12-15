@@ -8,6 +8,11 @@ import {
   type StructuredCommandError,
 } from "@/lib/file-utils";
 
+/** Request cancellation of ongoing pronunciation work. */
+export async function cancelPronunciation(): Promise<void> {
+  return invoke("pronunciation_cancel");
+}
+
 export {
   SUPPORTED_EXTENSIONS,
   SCORE_EXTENSIONS,
@@ -159,6 +164,7 @@ export type PronunciationProfile =
   | "englishArpabet"
   | "spanishDiffSinger"
   | "portugueseDiffSinger"
+  | "germanDiffSinger"
   | "automatic";
 export type Language = "english" | "french";
 /**

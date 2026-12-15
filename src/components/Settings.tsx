@@ -5,6 +5,7 @@ import {
   DesktopIcon,
   FileIcon,
   MoonIcon,
+  ReloadIcon,
   SunIcon,
 } from "@radix-ui/react-icons";
 import { Button } from "@/components/ui/button";
@@ -138,12 +139,20 @@ export function Settings({
           <option value="portugueseDiffSinger" disabled={exportTarget !== "ustx"}>
             Portuguese DiffSinger (Portugal / Brazil)
           </option>
+          <option value="germanDiffSinger" disabled={exportTarget !== "ustx"}>
+            German DiffSinger
+          </option>
         </select>
+        {exportTarget === "svp" && pronunciationProfile !== "automatic" && pronunciationProfile !== "default" && (
+          <p className="text-xs text-muted-foreground">Default applies to Synthesizer V; the selected OpenUtau profile is retained for later.</p>
+        )}
         <p className="text-xs text-muted-foreground">
           {pronunciationProfile === "automatic"
             ? exportTarget === "ustx"
               ? "Automatic FR+EN+ES+PT+DE detects complete sung words in context, including songs in a single language. French uses Millefeuille, English uses ARPAbet, Spanish and Portuguese use their native DiffSinger phonemizers, and German uses OpenUtau's native DiffSinger German phonemizer without Verse-generated phone hints. German routing uses conservative local anchors and phrase context. Use OpenUtau 0.1.569 or newer and assign a compatible multilingual singer; Portuguese dialect depends on the singer and its pronunciation dictionary."
               : "Automatic FR+EN+ES+PT+DE runs fully offline and classifies complete sung words in context, including songs in a single language. German uses conservative local anchors and phrase context, with no German model or phone data added. Synthesizer V keeps Verse's existing lyric and phoneme serialization; no OpenUtau aliases or phonemizer metadata are injected."
+            : pronunciationProfile === "germanDiffSinger"
+              ? "German lyrics use OpenUtau's native DiffSinger German phonemizer without Verse-generated phone hints. Assign a compatible German singer after export."
             : pronunciationProfile === "spanishDiffSinger"
               ? "Spanish words use OpenUtau's native DiffSinger Spanish phonemizer. Assign a compatible Spanish DiffSinger singer after export; incomplete source words appear in diagnostics."
             : pronunciationProfile === "portugueseDiffSinger"
@@ -164,12 +173,12 @@ export function Settings({
           {exportTarget === "ustx" && (pronunciationProfile === "automatic" || pronunciationProfile === "frenchMillefeuille" || pronunciationProfile === "englishArpabet") && (
             <>
               {pronunciationProfile === "automatic"
-                ? "Automatic USTX may send short, complete source-owned French phrases for liaison or English phrases containing ambiguous words. "
+                ? "Automatic USTX may send short, complete source-owned French or English phrases for pronunciation and liaison. "
                 : pronunciationProfile === "frenchMillefeuille"
-                  ? "French Millefeuille may send only short, complete source-owned French phrases for liaison. "
-                  : "English ARPAbet may send only short, complete source-owned English phrases containing ambiguous words. "}
-              No audio or file metadata are sent; provider retention is unknown. English
-              uses grammatical evidence to choose a local ARPAbet variant. Successful
+                  ? "French Millefeuille may send short, complete source-owned French phrases for pronunciation and liaison. "
+                  : "English ARPAbet may send short, complete source-owned English phrases for pronunciation. "}
+              No audio or file metadata are sent; provider retention is unknown. Compatible
+              phonetic readings are used for pronunciation. Successful
               phrase readings stay with this analysis; failed lookups keep local readings.
               Export never calls Lectura.
             </>
@@ -184,6 +193,7 @@ export function Settings({
               disabled={lecturaRefreshing}
               onClick={onLecturaRefresh}
             >
+              <ReloadIcon aria-hidden="true" className={lecturaRefreshing ? "motion-safe:animate-spin" : undefined} />
               {lecturaRefreshing ? "Refreshing…" : "Refresh status"}
             </Button>
           </div>
@@ -199,8 +209,8 @@ export function Settings({
               <option key={version} value={version}>{version}</option>
             ))}
           </select>
-          <p className={"mt-2 text-xs " + (lectura?.state === "available" ? "text-success" : "text-warning")}>
-            {lecturaStateMessage}
+          <p role="status" aria-live="polite" className={"mt-2 text-xs " + (lectura?.state === "available" ? "text-success" : "text-warning")}>
+            {lecturaRefreshing ? "Checking Lectura service status…" : lecturaStateMessage}
           </p>
           {lectura?.message && <p className="mt-1 text-xs text-muted-foreground">{lectura.message}</p>}
           {lectura?.services.length ? (
@@ -230,8 +240,8 @@ export function Settings({
           {lecturaService && !lecturaService.usageAvailable && lecturaService.usageWarning && (
             <p className="mt-1 text-xs text-warning" role="status">{lecturaService.usageWarning}</p>
           )}
-          <div className="mt-3 border-t pt-2">
-            <p className="mb-1 font-medium text-foreground">Last 7 UTC days</p>
+          <div className="mt-3 border-t pt-2 text-xs">
+            <p className="mb-1 font-medium text-foreground">Local usage · last 7 UTC days</p>
             <p className="mb-1 text-muted-foreground">
               Request totals may include failed sends that reached the request path; connection failures before a connection are excluded.
             </p>

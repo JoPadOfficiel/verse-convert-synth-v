@@ -290,7 +290,9 @@ fn predict_contextual_hints(
                 .is_some_and(|o| o.lyric_conflict)
             && lexical::standalone_word(&note.lyric)
             && keys[index].as_deref().is_some_and(|key| {
-                key.chars().all(|c| c.is_alphabetic() || c == '\'') && lookup(key).is_some()
+                crate::engine::language::safe_for_lectura(key)
+                    && key.chars().all(|c| c.is_alphabetic() || c == '\'')
+                    && lookup(key).is_some()
             })
     };
     let is_target = |index: usize| {
@@ -322,10 +324,27 @@ fn predict_contextual_hints(
             if crate::pronunciation::check_work().is_err() {
                 return (hints, diagnostics);
             }
-            let left = first.saturating_sub(3).max(start);
-            let right = (left + MAX_ENGLISH_CONTEXT_TOKENS).min(cursor);
+            let mut left = first.saturating_sub(3).max(start);
+            let mut right = (left + MAX_ENGLISH_CONTEXT_TOKENS).min(cursor);
+            let fits = |left: usize, right: usize| {
+                let tokens: Vec<_> = keys[left..right].iter().flatten().cloned().collect();
+                tokens.join(" ").chars().count() <= MAX_ENGLISH_CONTEXT_CHARACTERS
+                    && crate::engine::lectura::reading_request_fits(
+                        &tokens,
+                        "en",
+                        predictor.character_limit(),
+                    )
+            };
+            // Keep the target and prefer nearby context. Trim the far edge
+            // first; if necessary, remove the oldest preceding words.
+            while right > first + 1 && !fits(left, right) {
+                right -= 1;
+            }
+            while left < first && !fits(left, right) {
+                left += 1;
+            }
             let tokens: Vec<_> = keys[left..right].iter().flatten().cloned().collect();
-            let result = if tokens.join(" ").chars().count() > MAX_ENGLISH_CONTEXT_CHARACTERS {
+            let result = if !fits(left, right) || tokens.len() < 2 {
                 Err(Failure::Limit)
             } else {
                 predictor.predict_english(&tokens).and_then(|evidence| {
@@ -519,12 +538,54 @@ pub(crate) fn apply_with_predictor(
     automatic: bool,
     predictor: Option<&dyn LiaisonPredictor>,
 ) -> Vec<Diagnostic> {
+    let original = predictor.map(|_| notes.to_vec());
     let (hints, mut lookup_diagnostics) = predictor.map_or_else(
         || (HashMap::new(), Vec::new()),
         |predictor| predict_contextual_hints(notes, note_ids, automatic, predictor),
     );
     let mut diagnostics = apply_inner(notes, note_ids, automatic, &hints);
     diagnostics.append(&mut lookup_diagnostics);
+    if let (Some(predictor), Some(original)) = (predictor, original.as_deref()) {
+        let route = (!automatic).then(|| crate::engine::language::route(original, note_ids));
+        let eligible: Vec<_> = original
+            .iter()
+            .enumerate()
+            .map(|(i, note)| {
+                route
+                    .as_ref()
+                    .map_or(note.pronunciation_language, |r| r.languages[i])
+                    == Some(PronunciationLanguage::English)
+                    && !note
+                        .source_evidence
+                        .as_ref()
+                        .and_then(|e| e.origin.as_ref())
+                        .is_some_and(|o| o.lyric_conflict)
+            })
+            .collect();
+        let provider_diagnostics = lexical::apply_provider_readings(
+            notes,
+            original,
+            note_ids,
+            &eligible,
+            "en",
+            predictor,
+            &mut diagnostics,
+        );
+        diagnostics.extend(provider_diagnostics);
+        // Report the final hints rather than the earlier local readings.
+        diagnostics.retain(|d| d.code != APPLIED);
+        for (index, note) in notes.iter().enumerate() {
+            let rendered = match &note.lyric {
+                ProjectedLyric::Pronounced { text, phonemes, .. } => format!("{text}[{phonemes}]"),
+                ProjectedLyric::PronouncedSplit { .. } => "+".into(),
+                _ => continue,
+            };
+            diagnostics.push(diagnostic(APPLIED, format!(
+                "English ARPAbet: source lyric {:?} is rendered as {rendered}; original lyric evidence and musical identity are preserved.",
+                lexical::source(&note.lyric).map(|source| source.raw.as_str()).unwrap_or_default()
+            ), &note_ids[index]));
+        }
+    }
     diagnostics
 }
 
@@ -616,6 +677,51 @@ mod tests {
             super::contextual_variant("wind", evidence(Other, None)),
             None
         );
+    }
+
+    #[test]
+    fn reduced_service_limit_keeps_homograph_and_nearby_context() {
+        struct Small(Mutex<Vec<Vec<String>>>);
+        impl LiaisonPredictor for Small {
+            fn character_limit(&self) -> usize {
+                10
+            }
+            fn predict(&self, _: &[String]) -> Result<Vec<Label>, Failure> {
+                Err(Failure::Unavailable)
+            }
+            fn predict_english(&self, tokens: &[String]) -> Result<Vec<EnglishEvidence>, Failure> {
+                self.0.lock().unwrap().push(tokens.to_vec());
+                Ok(tokens
+                    .iter()
+                    .map(|word| {
+                        evidence(
+                            if word == "close" {
+                                EnglishPartOfSpeech::Verb
+                            } else {
+                                EnglishPartOfSpeech::Other
+                            },
+                            None,
+                        )
+                    })
+                    .collect())
+            }
+        }
+        let mut notes = english_phrase(&["they", "close", "doors"]);
+        let predictor = Small(Mutex::new(Vec::new()));
+        let diagnostics = apply_with_predictor(
+            &mut notes,
+            &["a".into(), "b".into(), "c".into()],
+            true,
+            Some(&predictor),
+        );
+        assert_eq!(*predictor.0.lock().unwrap(), vec![vec!["they", "close"]]);
+        assert_eq!(
+            rendered(&notes[1]),
+            ("close", super::lookup("close(2)").unwrap())
+        );
+        assert!(!diagnostics
+            .iter()
+            .any(|d| d.code == super::ENGLISH_PHRASE_LIMIT));
     }
 
     #[test]

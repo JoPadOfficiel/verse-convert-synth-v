@@ -1,5 +1,374 @@
-//! Backend-only French liaison and English reading context lookup.
-//! Provider pronunciation data is ignored.
+//! Backend-only pronunciation and contextual reading lookup.
+mod english_clitics;
+mod ipa;
+mod partial;
+mod traffic;
+
+#[cfg(test)]
+mod reading_alignment_tests {
+    use super::*;
+
+    #[test]
+    fn liaison_and_pronunciation_share_one_response_and_validate_independently() {
+        let body = r#"{"resultat":[{"mots":[
+          {"forme":"les","debut":0,"fin":3,"phone":"le.z‿","jonction":"liaison"},
+          {"forme":"yeux","debut":4,"fin":8,"phone":"jø","jonction":"espace"}
+        ]}]}"#
+            .to_owned();
+        let (origin, requests, worker) = tests::response_sequence_server(vec![body]);
+        let mut client = Client::loopback(&origin);
+        let usage = Arc::new(tests::UsageCounts::default());
+        client.set_usage_observer(usage.clone());
+        let words = vec!["les".into(), "yeux".into()];
+        assert_eq!(client.predict(&words).unwrap(), [Label::Lz, Label::None]);
+        assert_eq!(
+            client.predict_pronunciations(&words, "fr").unwrap(),
+            ["fr/l fr/eh", "fr/y fr/ee"]
+        );
+        assert_eq!(usage.lire.load(std::sync::atomic::Ordering::Relaxed), 1);
+        assert!(requests.recv().unwrap().starts_with("POST /v1/lire "));
+        worker.join().unwrap();
+
+        // A valid liaison response can have an unmappable word reading.
+        let invalid = r#"{"resultat":[{"mots":[
+          {"forme":"les","debut":0,"fin":3,"phone":"le.z‿","jonction":"liaison"},
+          {"forme":"yeux","debut":4,"fin":8,"phone":"?","jonction":"espace"}
+        ]}]}"#
+            .to_owned();
+        let (origin, _requests, worker) = tests::response_sequence_server(vec![invalid]);
+        let client = Client::loopback(&origin);
+        assert!(client.predict(&words).is_ok());
+        assert_eq!(
+            client.predict_pronunciations(&words, "fr"),
+            Ok(vec!["fr/l fr/eh".into(), String::new()])
+        );
+        worker.join().unwrap();
+    }
+
+    #[test]
+    fn response_cache_evicts_old_entries_and_caps_bytes() {
+        let client = Client::status_probe();
+        let mut data = Readings {
+            hints: Ok(vec!["fr/ah".into()]),
+            labels: Ok(vec![Label::None]),
+            grammar: Err(Failure::Unavailable),
+        };
+        for i in 0..300 {
+            client.remember("fr", &format!("word{i}"), &data);
+        }
+        let cache = client.responses.lock().unwrap();
+        assert_eq!(cache.len(), 256);
+        assert_eq!(cache.front().unwrap().0 .1, "word44");
+        drop(cache);
+        data.hints = Ok(vec!["x".repeat(4 * 1024 * 1024)]);
+        client.remember("fr", "large", &data);
+        assert_eq!(client.responses.lock().unwrap().len(), 256);
+        data.hints = Ok(vec!["x".repeat(4 * 1024 * 1024 - 256)]);
+        client.remember("fr", "large", &data);
+        assert!(client.responses.lock().unwrap().len() <= 2);
+        {
+            let batch = BudgetedPredictor::new(&client, Duration::from_secs(8));
+            batch.clear_french_phrases();
+            assert!(client.responses.lock().unwrap().is_empty());
+            client.remember("en", "new", &data);
+        }
+        assert!(client.responses.lock().unwrap().is_empty());
+    }
+
+    #[test]
+    fn limits_count_unicode_scalars_and_serialized_bytes() {
+        assert!(reading_request_fits(&["été".into(), "ici".into()], "fr", 7));
+        assert!(!reading_request_fits(
+            &["été".into(), "ici".into()],
+            "fr",
+            6
+        ));
+        assert!(!reading_request_fits(
+            &vec!["a".into(); MAX_TOKENS + 1],
+            "en",
+            MAX_CHARACTERS
+        ));
+    }
+
+    #[test]
+    fn english_contractions_reject_unmarked_splits() {
+        let tokens = vec!["don't".into()];
+        let exact = r#"{"resultat":[{"mots":[{"forme":"don't","debut":0,"fin":5,"phone_mot":"doʊnt","jonction":"espace"}]}]}"#;
+        assert_eq!(
+            validate_pronunciations("don't", &tokens, "en", serde_json::from_str(exact).unwrap())
+                .unwrap(),
+            ["en/d en/ow en/n en/t"]
+        );
+        let split = r#"{"resultat":[{"mots":[{"forme":"do","debut":0,"fin":2,"phone_mot":"du","jonction":"colle"},{"forme":"n't","debut":2,"fin":5,"phone_mot":"nt","jonction":"espace"}]}]}"#;
+        assert!(validate_pronunciations(
+            "don't",
+            &tokens,
+            "en",
+            serde_json::from_str(split).unwrap()
+        )
+        .is_err());
+    }
+
+    #[test]
+    fn french_elision_segments_join_only_inside_the_source_word() {
+        let response = r#"{"resultat":[{"mots":[
+          {"forme":"l'","debut":0,"fin":2,"phone":"l‿","jonction":"elision"},
+          {"forme":"amour","debut":2,"fin":7,"phone":"a.mu.ʁ‿","jonction":"enchainement"},
+          {"forme":"et","debut":8,"fin":10,"phone":"e","jonction":"espace"}
+        ]}]}"#;
+        let tokens = vec!["l'amour".into(), "et".into()];
+        let hints = validate_pronunciations(
+            "l'amour et",
+            &tokens,
+            "fr",
+            serde_json::from_str(response).unwrap(),
+        )
+        .unwrap();
+        assert_eq!(hints, ["fr/l fr/ah fr/m fr/ou fr/r", "fr/eh"]);
+        let malformed = response.replace("\"debut\":2", "\"debut\":1");
+        assert!(validate_pronunciations(
+            "l'amour et",
+            &tokens,
+            "fr",
+            serde_json::from_str(&malformed).unwrap()
+        )
+        .is_err());
+        let merged = r#"{"resultat":[{"mots":[{"forme":"l'amour et","debut":0,"fin":10,"phone":"lamuʁe","jonction":"espace"}]}]}"#;
+        assert!(validate_pronunciations(
+            "l'amour et",
+            &tokens,
+            "fr",
+            serde_json::from_str(merged).unwrap()
+        )
+        .is_err());
+    }
+
+    #[test]
+    fn batch_circuit_stays_open_after_rate_limit() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        struct RateLimited(AtomicUsize);
+        impl LiaisonPredictor for RateLimited {
+            fn predict(&self, _: &[String]) -> Result<Vec<Label>, Failure> {
+                self.0.fetch_add(1, Ordering::Relaxed);
+                Err(Failure::http(429, Some(60)))
+            }
+        }
+        let inner = RateLimited(AtomicUsize::new(0));
+        let batch = BudgetedPredictor::new(&inner, Duration::from_secs(8));
+        let words = vec!["les".into(), "yeux".into()];
+        assert_eq!(batch.predict(&words).unwrap_err().http_status, Some(429));
+        batch.clear_french_phrases(); // Next file in the same batch.
+        assert_eq!(batch.predict(&words), Err(Failure::Unavailable));
+        assert_eq!(inner.0.load(Ordering::Relaxed), 1);
+    }
+}
+
+#[cfg(test)]
+pub(crate) mod test_metrics {
+    use std::{
+        collections::BTreeMap,
+        sync::{Mutex, OnceLock},
+    };
+    static COUNTS: OnceLock<Mutex<BTreeMap<&'static str, usize>>> = OnceLock::new();
+    pub fn record(key: &'static str) {
+        add(key, 1);
+    }
+    pub fn add(key: &'static str, count: usize) {
+        *COUNTS
+            .get_or_init(Default::default)
+            .lock()
+            .unwrap()
+            .entry(key)
+            .or_default() += count;
+    }
+    pub fn snapshot() -> BTreeMap<&'static str, usize> {
+        COUNTS.get_or_init(Default::default).lock().unwrap().clone()
+    }
+}
+
+#[cfg(test)]
+mod private_pronunciation_comparison {
+    use super::*;
+    use crate::engine::{convert, projection::ProjectedLyric, target};
+    use std::collections::BTreeMap;
+    use std::path::{Path, PathBuf};
+
+    fn discover(dir: &Path, paths: &mut Vec<PathBuf>, excluded: &mut usize) {
+        let Ok(entries) = std::fs::read_dir(dir) else {
+            *excluded += 1;
+            return;
+        };
+        for entry in entries.flatten() {
+            let path = entry.path();
+            let name = entry.file_name().to_string_lossy().into_owned();
+            let Ok(kind) = entry.file_type() else {
+                *excluded += 1;
+                continue;
+            };
+            if name.starts_with('.') || kind.is_symlink() || name.ends_with(".versebundle") {
+                *excluded += 1;
+            } else if kind.is_dir() {
+                discover(&path, paths, excluded);
+            } else if kind.is_file() {
+                let extension = path
+                    .extension()
+                    .and_then(|e| e.to_str())
+                    .unwrap_or("")
+                    .to_ascii_lowercase();
+                if matches!(
+                    extension.as_str(),
+                    "mid" | "midi" | "kar" | "xml" | "musicxml" | "mxl" | "mscx" | "mscz"
+                ) {
+                    paths.push(path);
+                } else {
+                    *excluded += 1;
+                }
+            }
+        }
+    }
+
+    /// Opt in with a local directory. Only aggregate counts are printed.
+    #[test]
+    #[ignore = "requires explicit authorization and a local private corpus directory"]
+    fn compare_private_scores_with_validated_lectura() {
+        let dir =
+            std::env::var_os("VERSE_COMPARISON_DIR").expect("private corpus directory required");
+        let mut paths = Vec::new();
+        let mut excluded = 0;
+        discover(Path::new(&dir), &mut paths, &mut excluded);
+        paths.sort();
+        if let Some(extra) = std::env::var_os("VERSE_COMPARISON_REFERENCE") {
+            let extra = PathBuf::from(extra);
+            assert!(
+                extra.is_file() && !extra.is_symlink(),
+                "invalid reference file"
+            );
+            if !paths.contains(&extra) {
+                paths.push(extra);
+            }
+        }
+        let total = paths.len();
+        assert!(total > 0, "private corpus empty");
+        let status = Client::status_probe().status().expect("status unavailable");
+        assert!(status.validated_versions.iter().any(|v| v == "v1") && status.state == "available");
+        let client = Client::production(true, status.max_characters_per_request);
+        // Match the desktop batch: files run in order with one shared budget
+        // and one shared failure circuit. Cached lyric data is cleared per file.
+        let budget = BudgetedPredictor::new(&client, Duration::from_secs(20 * 60));
+        let mut parsed = 0;
+        let mut converted = 0;
+        let mut failed = 0;
+        let mut compared = 0usize;
+        let mut changed = 0usize;
+        let mut diagnostics = BTreeMap::new();
+        let mut added = 0usize;
+        for (index, path) in paths.iter().enumerate() {
+            budget.clear_french_phrases();
+            let before = test_metrics::snapshot();
+            let (prior_compared, prior_changed, prior_added) = (compared, changed, added);
+            let Ok(bytes) = std::fs::read(path) else {
+                failed += 1;
+                continue;
+            };
+            let extension = path
+                .extension()
+                .and_then(|e| e.to_str())
+                .unwrap_or("")
+                .to_ascii_lowercase();
+            let Ok(midi) = crate::parse_source_snapshot(&bytes, &extension) else {
+                failed += 1;
+                continue;
+            };
+            parsed += 1;
+            let local = convert::convert_midi_with_profile(
+                &midi,
+                "english",
+                None,
+                target::ExportTarget::Ustx,
+                target::PronunciationProfile::Automatic,
+            );
+            let remote = convert::convert_midi_with_predictor(
+                &midi,
+                "english",
+                None,
+                target::ExportTarget::Ustx,
+                target::PronunciationProfile::Automatic,
+                Some(&budget),
+            );
+            if !local.ok || !remote.ok {
+                failed += 1;
+                continue;
+            }
+            for diagnostic in remote.tracks.iter().flat_map(|t| &t.warnings) {
+                *diagnostics.entry(diagnostic.code.clone()).or_insert(0usize) += 1;
+            }
+            let local = local.svp.expect("local project missing");
+            let remote = remote.svp.expect("remote project missing");
+            assert_eq!(local.tracks.len(), remote.tracks.len());
+            for (a, b) in local.tracks.iter().zip(&remote.tracks) {
+                assert_eq!(a.notes.len(), b.notes.len());
+                for (a, b) in a.notes.iter().zip(&b.notes) {
+                    assert!(
+                        a.onset_ticks == b.onset_ticks
+                            && a.duration_ticks == b.duration_ticks
+                            && a.pitch == b.pitch
+                            && a.source_evidence == b.source_evidence
+                    );
+                    let sa = crate::engine::target::lexical::source(&a.lyric);
+                    let sb = crate::engine::target::lexical::source(&b.lyric);
+                    assert!(sa.map(|s| (&s.id, &s.raw)) == sb.map(|s| (&s.id, &s.raw)));
+                    if sa.is_some() {
+                        compared += 1;
+                        if matches!(a.lyric, ProjectedLyric::Source(_))
+                            && matches!(b.lyric, ProjectedLyric::Pronounced { .. })
+                        {
+                            added += 1;
+                        }
+                        if let (
+                            ProjectedLyric::Pronounced { phonemes: x, .. },
+                            ProjectedLyric::Pronounced { phonemes: y, .. },
+                        ) = (&a.lyric, &b.lyric)
+                        {
+                            changed += usize::from(x != y);
+                        }
+                    }
+                }
+            }
+            if target::serialize_to(target::ExportTarget::Ustx, &remote).is_err() {
+                failed += 1;
+                continue;
+            }
+            assert!(std::fs::read(path).expect("private score unreadable") == bytes);
+            converted += 1;
+            let after = test_metrics::snapshot();
+            let delta = |k| {
+                after.get(k).copied().unwrap_or_default()
+                    - before.get(k).copied().unwrap_or_default()
+            };
+            eprintln!("file={} notes={} sends={} chars={} hits={} fr_words={} en_words={} accepted={} changed={} added={} rate_limited={} refused_budget={}",
+                index + 1, compared-prior_compared,delta("read_sends"),delta("submitted_characters"),delta("cache_hit"),delta("fr_candidate_words"),delta("en_candidate_words"),delta("accepted_words"),changed-prior_changed,added-prior_added,delta("http_429"),delta("budget_exhausted"));
+            // Never reopen the circuit on the next independent score after a 429.
+            if delta("http_429") != 0 {
+                break;
+            }
+        }
+        eprintln!("eligible={total}, parsed={parsed}, exported={converted}, failed={failed}, excluded entries={excluded}, source notes compared={compared}, changed shared hints={changed}, new hints={added}, diagnostic counts={diagnostics:?}, causes={:?}", test_metrics::snapshot());
+        assert_eq!(converted, total, "comparison incomplete");
+        let counters = test_metrics::snapshot();
+        assert!(
+            !counters.contains_key("http_429"),
+            "service throttled the comparison"
+        );
+        assert!(
+            counters.contains_key("accepted_words"),
+            "no provider words applied"
+        );
+        assert_eq!(
+            failed, 0,
+            "one or more private sources could not be compared"
+        );
+    }
+}
 use serde::{Deserialize, Serialize};
 use std::{
     collections::HashMap,
@@ -20,6 +389,21 @@ pub const MAX_ENGLISH_CONTEXT_TOKENS: usize = 8;
 pub const MAX_ENGLISH_CONTEXT_CHARACTERS: usize = 256;
 const MAX_REQUEST_BYTES: usize = 16 * 1024;
 const MAX_RESPONSE_BYTES: u64 = 256 * 1024;
+pub(crate) fn reading_request_fits(
+    tokens: &[String],
+    language: &'static str,
+    limit: usize,
+) -> bool {
+    let phrase = tokens.join(" ");
+    tokens.len() <= MAX_TOKENS
+        && phrase.chars().count() <= limit.min(MAX_CHARACTERS)
+        && serde_json::to_vec(&Request {
+            texte: phrase,
+            langue: language,
+            options: None,
+        })
+        .is_ok_and(|body| body.len() <= MAX_REQUEST_BYTES)
+}
 const MAX_CACHED_FRENCH_PHRASES: usize = 256;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -48,6 +432,7 @@ impl Label {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FailureKind {
+    BudgetExhausted,
     Unavailable,
     Timeout,
     Network,
@@ -64,6 +449,7 @@ pub struct Failure {
     pub retry_after_seconds: Option<u64>,
 }
 impl Failure {
+    const BUDGET_EXHAUSTED: Self = Self::new(FailureKind::BudgetExhausted);
     #[allow(non_upper_case_globals)]
     pub const Unavailable: Self = Self::new(FailureKind::Unavailable);
     #[allow(non_upper_case_globals)]
@@ -95,26 +481,28 @@ impl Failure {
 
     pub fn message(self) -> String {
         let base = match self.kind {
+            FailureKind::BudgetExhausted => "Lectura reached the analysis time limit. Verse kept local readings for the remaining phrases.".to_owned(),
+            FailureKind::Http if self.http_status == Some(429) => "Lectura limited requests (HTTP 429). Verse paused new readings and kept local pronunciation.".to_owned(),
             FailureKind::Unavailable => {
-                "Lectura liaison service unavailable; local liaison rules retained.".to_owned()
+                "Lectura is unavailable. Verse kept local French pronunciation.".to_owned()
             }
             FailureKind::Timeout => {
-                "Lectura liaison lookup timed out; local liaison rules retained.".to_owned()
+                "Lectura timed out. Verse kept local French pronunciation.".to_owned()
             }
             FailureKind::Network => {
-                "Lectura liaison network lookup failed; local liaison rules retained.".to_owned()
+                "Lectura lookup failed. Verse kept local French pronunciation.".to_owned()
             }
             FailureKind::Http => format!(
-                "Lectura returned HTTP {}; local liaison rules retained.",
+                "Lectura returned HTTP {}; local French pronunciation retained.",
                 self.http_status
                     .map_or_else(|| "error".to_owned(), |status| status.to_string())
             ),
             FailureKind::InvalidResponse => {
-                "Lectura liaison response failed v1 alignment checks; local liaison rules retained."
+                "The Lectura reading did not match the words, available sounds or syllable layout. Verse kept local French pronunciation."
                     .to_owned()
             }
             FailureKind::Limit => {
-                "Lectura liaison phrase exceeds v1 request limits; local liaison rules retained."
+                "Lectura liaison phrase exceeds v1 request limits; local French pronunciation retained."
                     .to_owned()
             }
         };
@@ -125,6 +513,8 @@ impl Failure {
 
     pub fn english_message(self) -> String {
         let base = match self.kind {
+            FailureKind::BudgetExhausted => "Lectura reached the analysis time limit. Verse kept local readings for the remaining phrases.".to_owned(),
+            FailureKind::Http if self.http_status == Some(429) => "Lectura limited requests (HTTP 429). Verse paused new readings and kept local pronunciation.".to_owned(),
             FailureKind::Unavailable => {
                 "Lectura English reading service unavailable; local dictionary readings retained."
                     .to_owned()
@@ -143,7 +533,7 @@ impl Failure {
                     .map_or_else(|| "error".to_owned(), |status| status.to_string())
             ),
             FailureKind::InvalidResponse => {
-                "Lectura English reading response failed v1 alignment checks; local dictionary readings retained."
+                "The Lectura reading did not match the words, available sounds or syllable layout. Verse kept local English pronunciation."
                     .to_owned()
             }
             FailureKind::Limit => {
@@ -180,6 +570,38 @@ pub struct EnglishEvidence {
 }
 
 pub trait LiaisonPredictor: Send + Sync {
+    fn clear_response_cache(&self) {}
+    /// Reading already paid for in this score. Never initiates a request.
+    fn cached_pronunciations(
+        &self,
+        _tokens: &[String],
+        _language: &'static str,
+    ) -> Option<Result<Vec<String>, Failure>> {
+        None
+    }
+    fn character_limit(&self) -> usize {
+        MAX_CHARACTERS
+    }
+    /// Legacy liaison-only test predictors do not supply word readings.
+    fn supports_pronunciations(&self) -> bool {
+        false
+    }
+    /// Return complete, validated OpenUtau hints. A failure applies to the whole phrase.
+    fn predict_pronunciations(
+        &self,
+        _tokens: &[String],
+        _language: &'static str,
+    ) -> Result<Vec<String>, Failure> {
+        Err(Failure::Unavailable)
+    }
+    fn predict_pronunciations_with_timeout(
+        &self,
+        tokens: &[String],
+        language: &'static str,
+        _timeout: Duration,
+    ) -> Result<Vec<String>, Failure> {
+        self.predict_pronunciations(tokens, language)
+    }
     fn predict(&self, tokens: &[String]) -> Result<Vec<Label>, Failure>;
     fn predict_with_timeout(
         &self,
@@ -254,6 +676,7 @@ impl<'a> BudgetedPredictor<'a> {
     }
 
     pub(crate) fn clear_french_phrases(&self) {
+        self.inner.clear_response_cache();
         if let Ok(mut budget) = self.budget.lock() {
             budget.french_phrases.clear();
         }
@@ -265,22 +688,87 @@ impl<'a> BudgetedPredictor<'a> {
         timeout: Duration,
         call: impl FnOnce(&dyn LiaisonPredictor, Duration) -> Result<T, Failure>,
     ) -> Result<T, Failure> {
-        if !budget.available
-            || budget.remaining.is_zero()
-            || crate::pronunciation::check_work().is_err()
-        {
+        #[cfg(test)]
+        if budget.remaining.is_zero() {
+            test_metrics::record("budget_exhausted");
+        } else if !budget.available {
+            test_metrics::record("circuit_open");
+        }
+        if budget.remaining.is_zero() {
+            return Err(Failure::BUDGET_EXHAUSTED);
+        }
+        if !budget.available || crate::pronunciation::check_work().is_err() {
             return Err(Failure::Unavailable);
         }
         let timeout = budget.remaining.min(timeout);
         let started = Instant::now();
         let result = call(self.inner, timeout);
+        #[cfg(test)]
+        if let Err(failure) = &result {
+            match failure.kind {
+                FailureKind::BudgetExhausted => test_metrics::record("budget_exhausted"),
+                FailureKind::Timeout => test_metrics::record("transport_timeout"),
+                FailureKind::Network => test_metrics::record("transport_network"),
+                FailureKind::Http => test_metrics::record(match failure.http_status {
+                    Some(400) => "http_400",
+                    Some(429) => "rate_limited_lookups",
+                    Some(500..=599) => "http_5xx",
+                    _ => "http_other",
+                }),
+                FailureKind::InvalidResponse => test_metrics::record("invalid_response"),
+                FailureKind::Limit => test_metrics::record("request_limit"),
+                FailureKind::Unavailable => test_metrics::record("unavailable"),
+            }
+        }
+        if result
+            .as_ref()
+            .is_err_and(|e| e.kind == FailureKind::BudgetExhausted)
+        {
+            budget.remaining = Duration::ZERO;
+        }
         budget.record(started.elapsed(), &result);
         result
     }
 }
+impl Drop for BudgetedPredictor<'_> {
+    fn drop(&mut self) {
+        self.inner.clear_response_cache();
+    }
+}
 impl LiaisonPredictor for BudgetedPredictor<'_> {
+    fn character_limit(&self) -> usize {
+        self.inner.character_limit()
+    }
+    fn supports_pronunciations(&self) -> bool {
+        self.inner.supports_pronunciations()
+    }
+    fn predict_pronunciations(
+        &self,
+        tokens: &[String],
+        language: &'static str,
+    ) -> Result<Vec<String>, Failure> {
+        self.predict_pronunciations_with_timeout(tokens, language, traffic::MAX_WAIT)
+    }
+
+    fn predict_pronunciations_with_timeout(
+        &self,
+        tokens: &[String],
+        language: &'static str,
+        timeout: Duration,
+    ) -> Result<Vec<String>, Failure> {
+        let mut budget = self.budget.lock().map_err(|_| Failure::Unavailable)?;
+        crate::pronunciation::check_work().map_err(|_| Failure::Unavailable)?;
+        if let Some(hints) = self.inner.cached_pronunciations(tokens, language) {
+            return hints;
+        }
+        self.with_budget(
+            &mut budget,
+            timeout.min(traffic::MAX_WAIT),
+            |inner, timeout| inner.predict_pronunciations_with_timeout(tokens, language, timeout),
+        )
+    }
     fn predict(&self, tokens: &[String]) -> Result<Vec<Label>, Failure> {
-        self.predict_with_timeout(tokens, Duration::from_secs(4))
+        self.predict_with_timeout(tokens, traffic::MAX_WAIT)
     }
 
     fn predict_with_timeout(
@@ -295,7 +783,7 @@ impl LiaisonPredictor for BudgetedPredictor<'_> {
         }
         let labels = self.with_budget(
             &mut budget,
-            timeout.min(Duration::from_secs(4)),
+            timeout.min(traffic::MAX_WAIT),
             |inner, timeout| inner.predict_with_timeout(tokens, timeout),
         )?;
         // The same words often occur in multiple voices and repeat passes.
@@ -318,7 +806,7 @@ impl LiaisonPredictor for BudgetedPredictor<'_> {
     }
 
     fn predict_english(&self, tokens: &[String]) -> Result<Vec<EnglishEvidence>, Failure> {
-        self.predict_english_with_timeout(tokens, Duration::from_secs(4))
+        self.predict_english_with_timeout(tokens, traffic::MAX_WAIT)
     }
 
     fn predict_english_with_timeout(
@@ -329,7 +817,7 @@ impl LiaisonPredictor for BudgetedPredictor<'_> {
         let mut budget = self.budget.lock().map_err(|_| Failure::Unavailable)?;
         self.with_budget(
             &mut budget,
-            timeout.min(Duration::from_secs(4)),
+            timeout.min(traffic::MAX_WAIT),
             |inner, timeout| inner.predict_english_with_timeout(tokens, timeout),
         )
     }
@@ -375,12 +863,41 @@ impl LecturaStatus {
     }
 }
 
+// Cache only validated native hints, liaison labels and grammatical evidence.
+// An invalid reading does not invalidate independent evidence from the same reply.
+#[derive(Clone)]
+struct Readings {
+    hints: Result<Vec<String>, Failure>,
+    labels: Result<Vec<Label>, Failure>,
+    grammar: Result<Vec<EnglishEvidence>, Failure>,
+}
+impl Readings {
+    fn size(&self) -> usize {
+        std::mem::size_of::<Self>()
+            + self.hints.as_ref().map_or(0, |h| {
+                h.capacity() * std::mem::size_of::<String>()
+                    + h.iter().map(String::capacity).sum::<usize>()
+            })
+            + self
+                .labels
+                .as_ref()
+                .map_or(0, |l| l.capacity() * std::mem::size_of::<Label>())
+            + self
+                .grammar
+                .as_ref()
+                .map_or(0, |g| g.capacity() * std::mem::size_of::<EnglishEvidence>())
+    }
+}
+type CachedReading = ((&'static str, String), Readings);
+
 pub struct Client {
     http: Result<reqwest::blocking::Client, Failure>,
     status_endpoint: String,
     read_endpoint: String,
     max_characters: usize,
     usage: Option<Arc<dyn UsageObserver>>,
+    traffic: Option<traffic::Gate>,
+    responses: Mutex<std::collections::VecDeque<CachedReading>>,
 }
 impl Client {
     pub fn status_probe() -> Self {
@@ -389,6 +906,7 @@ impl Client {
 
     pub fn production(version_validated: bool, max_characters: Option<u64>) -> Self {
         let mut client = Self::new("https://api.lectura.world", Duration::from_secs(4));
+        client.traffic = Some(traffic::production_gate());
         if !version_validated || max_characters.is_none_or(|limit| limit == 0) {
             client.http = Err(Failure::Unavailable);
         } else if let Some(limit) = max_characters {
@@ -409,6 +927,7 @@ impl Client {
         let origin = origin.trim_end_matches('/');
         Self {
             http: reqwest::blocking::Client::builder()
+                .http1_only()
                 .connect_timeout(Duration::from_secs(2).min(timeout))
                 .timeout(timeout)
                 .redirect(reqwest::redirect::Policy::none())
@@ -419,7 +938,72 @@ impl Client {
             read_endpoint: format!("{origin}/v1/lire"),
             max_characters: MAX_CHARACTERS,
             usage: None,
+            traffic: None,
+            responses: Mutex::new(std::collections::VecDeque::new()),
         }
+    }
+
+    fn remember(&self, language: &'static str, phrase: &str, value: &Readings) {
+        const MAX_BYTES: usize = 4 * 1024 * 1024;
+        let size = phrase.len() + value.size();
+        if size > MAX_BYTES {
+            return;
+        }
+        if let Ok(mut cache) = self.responses.lock() {
+            let mut used: usize = cache.iter().map(|((_, k), v)| k.len() + v.size()).sum();
+            while cache.len() >= 256 || used + size > MAX_BYTES {
+                let Some(((_, key), old)) = cache.pop_front() else {
+                    break;
+                };
+                used -= key.len() + old.size();
+            }
+            cache.push_back(((language, phrase.to_owned()), value.clone()));
+        }
+    }
+
+    fn cached(&self, phrase: &str, language: &str) -> Option<Readings> {
+        let cache = self.responses.lock().ok()?;
+        let (_, value) = cache
+            .iter()
+            .find(|((lang, key), _)| *lang == language && key == phrase)?;
+        #[cfg(test)]
+        test_metrics::record("cache_hit");
+        Some(value.clone())
+    }
+
+    fn readings(
+        &self,
+        tokens: &[String],
+        language: &'static str,
+        timeout: Option<Duration>,
+    ) -> Result<Readings, Failure> {
+        let phrase = tokens.join(" ");
+        if let Some(value) = self.cached(&phrase, language) {
+            return Ok(value);
+        }
+        let bytes = self.post_read(&phrase, language, timeout)?;
+        let parse =
+            || serde_json::from_slice::<Response>(&bytes).map_err(|_| Failure::InvalidResponse);
+        let hints = parse().and_then(|r| validate_pronunciations(&phrase, tokens, language, r));
+        let labels = if language == "fr" {
+            parse().and_then(|r| validate_alignment(&phrase, tokens, r))
+        } else {
+            Err(Failure::Unavailable)
+        };
+        let grammar = if language == "en" && tokens.len() <= MAX_ENGLISH_CONTEXT_TOKENS {
+            serde_json::from_slice::<EnglishResponse>(&bytes)
+                .map_err(|_| Failure::InvalidResponse)
+                .and_then(|r| validate_english_alignment(&phrase, tokens, r))
+        } else {
+            Err(Failure::Unavailable)
+        };
+        let value = Readings {
+            hints,
+            labels,
+            grammar,
+        };
+        self.remember(language, &phrase, &value);
+        Ok(value)
     }
 
     pub fn set_usage_observer(&mut self, usage: Arc<dyn UsageObserver>) {
@@ -535,38 +1119,79 @@ impl Client {
             return Err(Failure::Limit);
         }
         let http = self.http.as_ref().map_err(|failure| *failure)?;
-        let mut request = http
+        let request = http
             .post(&self.read_endpoint)
             .header(reqwest::header::CONTENT_TYPE, "application/json")
             .body(body);
-        if let Some(timeout) = timeout {
-            request = request.timeout(timeout);
-        }
-        let character_count = phrase.chars().count() as u64;
-        let request_day = current_utc_day();
-        let response = match request.send() {
-            Ok(response) => {
-                if let Some(usage) = &self.usage {
-                    usage.lire_request_submitted(character_count, request_day);
-                }
-                response
+        let started = Instant::now();
+        let deadline = timeout
+            .unwrap_or(Duration::from_secs(4))
+            .min(traffic::MAX_WAIT);
+        for attempt in 0..=1 {
+            crate::pronunciation::check_work().map_err(|_| Failure::Unavailable)?;
+            let remaining = deadline.saturating_sub(started.elapsed());
+            if remaining.is_zero() {
+                return Err(Failure::BUDGET_EXHAUSTED);
             }
-            Err(error) => {
-                if !error.is_connect() {
+            let mut request = request.try_clone().ok_or(Failure::Unavailable)?;
+            let mut permit = None;
+            if let Some(gate) = &self.traffic {
+                let (guard, _) = traffic::admit(gate, remaining)?;
+                permit = Some(guard);
+            }
+            let remaining = deadline.saturating_sub(started.elapsed());
+            if remaining.is_zero() {
+                return Err(Failure::BUDGET_EXHAUSTED);
+            }
+            request = request.timeout(remaining.min(Duration::from_secs(4)));
+            #[cfg(test)]
+            test_metrics::record("read_sends");
+            let character_count = phrase.chars().count() as u64;
+            #[cfg(test)]
+            test_metrics::add("submitted_characters", character_count as usize);
+            let request_day = current_utc_day();
+            let response = match request.send() {
+                Ok(response) => {
                     if let Some(usage) = &self.usage {
                         usage.lire_request_submitted(character_count, request_day);
                     }
+                    response
                 }
-                return Err(Self::transport_failure(error));
+                Err(error) => {
+                    if !error.is_connect() {
+                        if let Some(usage) = &self.usage {
+                            usage.lire_request_submitted(character_count, request_day);
+                        }
+                    }
+                    return Err(Self::transport_failure(error));
+                }
+            };
+            if !response.status().is_success() {
+                let status = response.status().as_u16();
+                let seconds = retry_after(&response);
+                if status == 429 {
+                    if let Some(guard) = permit.as_mut() {
+                        guard.limit(Instant::now(), seconds);
+                    }
+                    #[cfg(test)]
+                    {
+                        test_metrics::record("http_429");
+                        eprintln!(
+                            "Lectura read throttled (HTTP 429), Retry-After seconds: {seconds:?}"
+                        );
+                    }
+                    if permit.is_some() && attempt == 0 {
+                        // Dropping the slot lets the FIFO head observe the cooldown.
+                        // Re-admission waits within the same deadline before one retry.
+                        drop(permit);
+                        continue;
+                    }
+                }
+                return Err(Failure::http(status, seconds));
             }
-        };
-        if !response.status().is_success() {
-            return Err(Failure::http(
-                response.status().as_u16(),
-                retry_after(&response),
-            ));
+            return read_bounded(response);
         }
-        read_bounded(response)
+        Err(Failure::Unavailable)
     }
 }
 
@@ -593,8 +1218,23 @@ struct ReadWord {
     fin: usize,
     jonction: String,
     phone: Option<String>,
-    // Only a supported final liaison suffix is decoded into a local enum. The
-    // full field, IPA, POS, morphology and every other provider field are discarded.
+    phone_mot: Option<String>,
+}
+
+fn rejected_reading(_reason: &'static str) -> Failure {
+    #[cfg(test)]
+    test_metrics::record(_reason);
+    Failure::InvalidResponse
+}
+
+/// Validate phrase alignment before exposing individual word hints.
+fn validate_pronunciations(
+    phrase: &str,
+    tokens: &[String],
+    language: &str,
+    response: Response,
+) -> Result<Vec<String>, Failure> {
+    partial::decode(phrase, tokens, language, response)
 }
 
 #[derive(Deserialize)]
@@ -930,6 +1570,45 @@ fn validate_english_alignment(
 }
 
 impl LiaisonPredictor for Client {
+    fn cached_pronunciations(
+        &self,
+        tokens: &[String],
+        language: &'static str,
+    ) -> Option<Result<Vec<String>, Failure>> {
+        // Match token boundaries as well as spelling. Never let a malformed
+        // single token containing spaces borrow another phrase's hints.
+        if tokens.iter().any(|token| token.contains(' ')) {
+            return None;
+        }
+        self.cached(&tokens.join(" "), language)
+            .map(|value| value.hints)
+    }
+    fn clear_response_cache(&self) {
+        if let Ok(mut cache) = self.responses.lock() {
+            cache.clear();
+        }
+    }
+    fn character_limit(&self) -> usize {
+        self.max_characters
+    }
+    fn supports_pronunciations(&self) -> bool {
+        true
+    }
+    fn predict_pronunciations(
+        &self,
+        tokens: &[String],
+        language: &'static str,
+    ) -> Result<Vec<String>, Failure> {
+        self.pronunciations(tokens, language, None)
+    }
+    fn predict_pronunciations_with_timeout(
+        &self,
+        tokens: &[String],
+        language: &'static str,
+        timeout: Duration,
+    ) -> Result<Vec<String>, Failure> {
+        self.pronunciations(tokens, language, Some(timeout))
+    }
     fn predict(&self, tokens: &[String]) -> Result<Vec<Label>, Failure> {
         self.lookup(tokens, None)
     }
@@ -952,6 +1631,32 @@ impl LiaisonPredictor for Client {
     }
 }
 impl Client {
+    fn pronunciations(
+        &self,
+        tokens: &[String],
+        language: &'static str,
+        timeout: Option<Duration>,
+    ) -> Result<Vec<String>, Failure> {
+        if !matches!(language, "fr" | "en")
+            || tokens.is_empty()
+            || tokens.len() > MAX_TOKENS
+            || tokens.iter().any(|token| {
+                token.is_empty()
+                    || !token.chars().any(char::is_alphabetic)
+                    || !token
+                        .chars()
+                        .all(|ch| ch.is_alphabetic() || "'’ʼ-‐‑".contains(ch))
+            })
+        {
+            return Err(Failure::Limit);
+        }
+        let result = self.readings(tokens, language, timeout)?.hints;
+        #[cfg(test)]
+        if result.is_err() {
+            test_metrics::record("pronunciation_validation_failure");
+        }
+        result
+    }
     fn lookup(&self, tokens: &[String], timeout: Option<Duration>) -> Result<Vec<Label>, Failure> {
         if tokens.len() < 2
             || tokens.len() > MAX_TOKENS
@@ -966,11 +1671,12 @@ impl Client {
         {
             return Err(Failure::Limit);
         }
-        let phrase = tokens.join(" ");
-        let bytes = self.post_read(&phrase, "fr", timeout)?;
-        let response: Response =
-            serde_json::from_slice(&bytes).map_err(|_| Failure::InvalidResponse)?;
-        validate_alignment(&phrase, tokens, response)
+        let result = self.readings(tokens, "fr", timeout)?.labels;
+        #[cfg(test)]
+        if result.is_err() {
+            test_metrics::record("liaison_alignment_failure");
+        }
+        result
     }
 
     fn lookup_english(
@@ -995,10 +1701,7 @@ impl Client {
         if phrase.chars().count() > MAX_ENGLISH_CONTEXT_CHARACTERS {
             return Err(Failure::Limit);
         }
-        let bytes = self.post_read(&phrase, "en", timeout)?;
-        let response: EnglishResponse =
-            serde_json::from_slice(&bytes).map_err(|_| Failure::InvalidResponse)?;
-        validate_english_alignment(&phrase, tokens, response)
+        self.readings(tokens, "en", timeout)?.grammar
     }
 }
 
@@ -1015,10 +1718,67 @@ pub(crate) mod tests {
         thread,
     };
 
+    #[test]
+    fn pronunciation_alignment_and_liaison_are_strict() {
+        let tokens = vec!["Les".to_owned(), "amis".to_owned()];
+        let response = || {
+            serde_json::from_value::<Response>(serde_json::json!({
+                "resultat": [{"mots": [
+                    {"forme":"Les","debut":0,"fin":3,"jonction":"liaison","phone":"le.z‿"},
+                    {"forme":"amis","debut":4,"fin":8,"jonction":"espace","phone":"a.mi"}
+                ]}]
+            }))
+            .unwrap()
+        };
+        assert_eq!(
+            validate_pronunciations("Les amis", &tokens, "fr", response()).unwrap(),
+            vec!["fr/l fr/eh", "fr/ah fr/m fr/ih"]
+        );
+        let mut bad = response();
+        bad.resultat[0].mots[1].debut = 3;
+        assert_eq!(
+            validate_pronunciations("Les amis", &tokens, "fr", bad),
+            Err(Failure::InvalidResponse)
+        );
+        for right in ["chats", "héros"] {
+            let phrase = format!("Les {right}");
+            let words = vec!["Les".into(), right.into()];
+            let mut bad = response();
+            bad.resultat[0].mots[1].forme = right.into();
+            bad.resultat[0].mots[1].fin = phrase.chars().count();
+            assert_eq!(
+                validate_pronunciations(&phrase, &words, "fr", bad),
+                Err(Failure::InvalidResponse)
+            );
+        }
+        let mut bad = response();
+        bad.resultat[0].mots[0].phone = Some("le.t‿".into());
+        assert_eq!(
+            validate_pronunciations("Les amis", &tokens, "fr", bad),
+            Err(Failure::InvalidResponse)
+        );
+    }
+
+    #[test]
+    fn english_pronunciation_prefers_word_phone() {
+        let tokens = vec!["children".to_owned()];
+        let response = serde_json::from_value::<Response>(serde_json::json!({
+            "resultat": [{"mots": [
+                {"forme":"children","debut":0,"fin":8,"jonction":"enchainement",
+                 "phone":"ˈtʃɪl.dɹə.n", "phone_mot":"ˈtʃɪl.dɹən"}
+            ]}]
+        }))
+        .unwrap();
+        assert_eq!(
+            validate_pronunciations("children", &tokens, "en", response).unwrap(),
+            vec!["en/ch en/ih en/l en/d en/r en/ah en/n"]
+        );
+    }
+
     #[derive(Default)]
-    struct UsageCounts {
+    pub(crate) struct UsageCounts {
         status: AtomicUsize,
-        lire: AtomicUsize,
+        pub(crate) lire: AtomicUsize,
         characters: AtomicUsize,
     }
     impl UsageObserver for UsageCounts {
@@ -1437,6 +2197,73 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn throttled_client_blocks_following_batch_without_submitting_more_text() {
+        let (endpoint, request, worker) = server(
+            "/v1/lire",
+            "429 Too Many Requests",
+            "Retry-After: 30\r\n",
+            "private",
+            Duration::ZERO,
+        );
+        let gate = traffic::Gate::default();
+        let usage = Arc::new(UsageCounts::default());
+        for _ in 0..2 {
+            let mut client = Client::loopback(endpoint.strip_suffix("/v1/lire").unwrap());
+            client.traffic = Some(gate.clone());
+            client.set_usage_observer(usage.clone());
+            let batch = BudgetedPredictor::new(&client, Duration::from_secs(8));
+            assert_eq!(batch.predict(&tokens()).unwrap_err().http_status, Some(429));
+        }
+        worker.join().unwrap();
+        assert_eq!(request.iter().count(), 1);
+        assert_eq!(usage.lire.load(Ordering::Relaxed), 1);
+    }
+
+    #[test]
+    fn exact_english_reading_is_reused_but_never_shared_with_french() {
+        let english = r#"{"resultat":[{"ortho":"love","mots":[{"forme":"love","debut":0,"fin":4,"jonction":"espace","phone_mot":"lʌv"}]}]}"#;
+        let french = english.replace("phone_mot", "phone").replace("lʌv", "lov");
+        let (origin, requests, worker) = response_sequence_server(vec![english.to_owned(), french]);
+        let client = Client::loopback(&origin);
+        for _ in 0..2 {
+            assert_eq!(
+                client
+                    .predict_pronunciations(&["love".into()], "en")
+                    .unwrap(),
+                ["en/l en/ah en/v"]
+            );
+        }
+        assert_eq!(
+            client
+                .predict_pronunciations(&["love".into()], "fr")
+                .unwrap(),
+            ["fr/l fr/oh fr/v"]
+        );
+        worker.join().unwrap();
+        assert_eq!(requests.iter().count(), 2);
+    }
+
+    #[test]
+    fn cached_readings_survive_network_exhaustion_but_not_file_change() {
+        let body = r#"{"resultat":[{"mots":[{"forme":"love","debut":0,"fin":4,"jonction":"espace","phone_mot":"lʌv"}]}]}"#;
+        let (origin, requests, worker) = response_sequence_server(vec![body.into()]);
+        let client = Client::loopback(&origin);
+        let batch = BudgetedPredictor::new(&client, Duration::from_secs(8));
+        let words = ["love".into()];
+        let first = batch.predict_pronunciations(&words, "en").unwrap();
+        batch.budget.lock().unwrap().remaining = Duration::ZERO;
+        assert_eq!(batch.predict_pronunciations(&words, "en").unwrap(), first);
+        assert_eq!(
+            batch.predict_pronunciations(&words, "fr"),
+            Err(Failure::BUDGET_EXHAUSTED)
+        );
+        batch.clear_french_phrases();
+        assert!(batch.predict_pronunciations(&words, "en").is_err());
+        worker.join().unwrap();
+        assert_eq!(requests.iter().count(), 1);
+    }
+
+    #[test]
     fn errors_keep_only_status_and_server_retry_after() {
         let (endpoint, request, worker) = server(
             "/v1/lire",
@@ -1619,7 +2446,7 @@ pub(crate) mod tests {
         assert_eq!(predictor.predict(&tokens()), Ok(vec![Label::None; 2]));
         assert_eq!(
             predictor.predict(&["les".into(), "amis".into()]),
-            Err(Failure::Unavailable)
+            Err(Failure::BUDGET_EXHAUSTED)
         );
         assert_eq!(inner.calls.load(Ordering::Relaxed), 1);
         for failure in [

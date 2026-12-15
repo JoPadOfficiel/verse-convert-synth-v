@@ -51,6 +51,13 @@ test("registered conversion and export RPCs expose only frozen-snapshot adapters
   }
 });
 
+test("cancel action invokes the registered cancellation command without source data", async () => {
+  calls.length = 0;
+  await api.cancelPronunciation();
+  assert.deepEqual(calls, [{ command: "pronunciation_cancel", payload: undefined }]);
+  assert.ok(registeredCommands.includes("pronunciation_cancel"));
+});
+
 test("German correction language is represented in the frontend DTO and review label", () => {
   assert.ok(
     tauriTypes.includes('language: "fr" | "en" | "es" | "pt" | "de" | null'),
@@ -121,7 +128,7 @@ test("frontend direct, batch and bundle exports use registered RPCs with the ana
 });
 
 test("analysis, direct and bundle adapters carry one explicit pronunciation selection", async () => {
-  for (const profile of ["default", "automatic", "frenchMillefeuille", "englishArpabet", "spanishDiffSinger", "portugueseDiffSinger"]) {
+  for (const profile of ["default", "automatic", "frenchMillefeuille", "englishArpabet", "spanishDiffSinger", "portugueseDiffSinger", "germanDiffSinger"]) {
     calls.length = 0;
     await api.convertFiles(["/tmp/song.mscz"], false, "english", undefined, undefined, "ustx", profile);
     await api.exportVocalsWithDialog({ path: "/tmp/song.mscz" }, "english", undefined, "ustx", profile);
@@ -179,6 +186,7 @@ for (const [profile, unsupported] of [
   ["englishArpabet", "ENGLISH_PRONUNCIATION_UNSUPPORTED"],
   ["spanishDiffSinger", "DIFFSINGER_PRONUNCIATION_INCOMPLETE_WORD"],
   ["portugueseDiffSinger", "DIFFSINGER_PRONUNCIATION_INCOMPLETE_WORD"],
+  ["germanDiffSinger", "GERMAN_DUPLICATE_LYRIC_CONFLICT"],
 ]) {
 test(`${profile}: same-target pronunciation change waits for reanalysis and adopts returned per-file verdicts`, async () => {
   let resolve;
@@ -228,7 +236,7 @@ test(`${profile}: unchanged selection or the active busy guard prevents another 
 }
 
 test("choosing a profile before import is remembered without running an analysis", async () => {
-  for (const profile of ["automatic", "frenchMillefeuille", "englishArpabet", "spanishDiffSinger", "portugueseDiffSinger", "default"]) {
+  for (const profile of ["automatic", "frenchMillefeuille", "englishArpabet", "spanishDiffSinger", "portugueseDiffSinger", "germanDiffSinger", "default"]) {
     const previous = profile === "default" ? "frenchMillefeuille" : "default";
     const { state, change } = reanalysisHarness(async () => assert.fail("no files to analyse"), previous);
     state.items.length = 0;
@@ -266,7 +274,7 @@ test("pronunciation preference survives restart, rejects stale values and tolera
     } });
     const preference = await load("../src/lib/pronunciation-preference.ts");
     assert.equal(preference.storedPronunciationProfile(), "automatic");
-    for (const profile of ["automatic", "frenchMillefeuille", "englishArpabet", "spanishDiffSinger", "portugueseDiffSinger", "default"]) {
+    for (const profile of ["automatic", "frenchMillefeuille", "englishArpabet", "spanishDiffSinger", "portugueseDiffSinger", "germanDiffSinger", "default"]) {
       preference.storePronunciationProfile(profile);
       const restarted = await load("../src/lib/pronunciation-preference.ts");
       assert.equal(restarted.storedPronunciationProfile(), profile);

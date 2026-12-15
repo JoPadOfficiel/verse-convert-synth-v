@@ -535,13 +535,44 @@ fn automatic_anchor(key: &str) -> Option<PronunciationLanguage> {
     if matches!(key, "bonjour" | "bonsoir" | "merci") {
         return Some(PronunciationLanguage::French);
     }
-    if german_core_anchor(key)
+    if key == "liebe"
+        || german_core_anchor(key)
         || (has_german_specific_letter(key)
             && !lexical_membership(key).into_iter().any(|known| known))
     {
         return Some(PronunciationLanguage::German);
     }
     function_word_anchor(key)
+}
+
+/// A second, conservative transfer gate for words whose spelling provides
+/// evidence of another language even when the passage decoder is uncertain.
+/// This does not change the local rendering decision.
+pub(crate) fn safe_for_lectura(key: &str) -> bool {
+    if matches!(
+        automatic_anchor(key),
+        Some(
+            PronunciationLanguage::Spanish
+                | PronunciationLanguage::Portuguese
+                | PronunciationLanguage::German
+        )
+    ) {
+        return false;
+    }
+    !matches!(
+        key,
+        "liebe"
+            | "lieben"
+            | "liebst"
+            | "lieb"
+            | "wunderschön"
+            | "singen"
+            | "singe"
+            | "singt"
+            | "freund"
+            | "freunde"
+            | "wiedersehen"
+    )
 }
 
 fn phrase_anchor(
@@ -1103,6 +1134,7 @@ fn function_word_anchor(key: &str) -> Option<PronunciationLanguage> {
             | "no"
             | "sir"
             | "yeah"
+            | "always"
     ) {
         return Some(PronunciationLanguage::English);
     }

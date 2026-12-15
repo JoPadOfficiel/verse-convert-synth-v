@@ -678,12 +678,26 @@ fn assert_french_english_french(midi: &Midi) {
 }
 
 fn musicxml_score(words: &[&str]) -> String {
+    musicxml_lyrics(
+        &words
+            .iter()
+            .map(|&word| (word, "single"))
+            .collect::<Vec<_>>(),
+    )
+}
+
+fn musicxml_lyrics(words: &[(&str, &str)]) -> String {
     let notes: String = words
         .iter()
-        .map(|word| {
+        .map(|(word, marker)| {
+            let tag = if marker.is_empty() {
+                String::new()
+            } else {
+                format!("<syllabic>{marker}</syllabic>")
+            };
             format!(
                 "<note><pitch><step>C</step><octave>4</octave></pitch><duration>1</duration>\
-                 <type>quarter</type><lyric><syllabic>single</syllabic><text>{word}</text></lyric></note>"
+                 <type>quarter</type><lyric>{tag}<text>{word}</text></lyric></note>"
             )
         })
         .collect();
@@ -1725,6 +1739,122 @@ fn french_liaison_cannot_cross_into_an_english_word() {
 }
 
 #[test]
+fn sung_plural_liaisons_are_consistent_across_source_adapters() {
+    let words = ["Nous", "irons", "encore."];
+    for source in [
+        midi::parse(&midi_score(&words, false)).unwrap(),
+        midi::parse_with_karaoke_profile(&midi_score(&words, true)).unwrap(),
+        musicxml::parse(musicxml_score(&words).as_bytes()).unwrap(),
+        musescore::parse(musescore_score(&words).as_bytes()).unwrap(),
+    ] {
+        let result = convert(&source, ExportTarget::Ustx);
+        let native = ustx::serialize(result.svp.as_ref().unwrap()).unwrap();
+        let notes = &native.voice_parts[0].notes;
+        assert_eq!(
+            notes.iter().map(|n| n.lyric.as_str()).collect::<Vec<_>>(),
+            [
+                "nous[fr/n fr/ou]",
+                "irons[fr/z fr/ih fr/r fr/on]",
+                "encore[fr/z fr/en fr/k fr/oo fr/r]"
+            ]
+        );
+    }
+}
+
+#[test]
+fn automatic_sung_french_keeps_both_links_and_silent_endings_on_source_attacks() {
+    for (words, expected) in [
+        (
+            vec![("nous", ""), ("chan", ""), ("tons", ""), ("encore", "")],
+            vec![
+                "nous[fr/n fr/ou]",
+                "chan[fr/sh fr/en]",
+                "tons[fr/t fr/on]",
+                "encore[fr/z fr/en fr/k fr/oo fr/r]",
+            ],
+        ),
+        (
+            vec![
+                ("he", "single"),
+                ("irons", "single"),
+                ("his", "single"),
+                ("shirts", "single"),
+            ],
+            vec![
+                "he[en/hh en/iy]",
+                "irons[en/ay en/er en/n en/z]",
+                "his[en/hh en/ih en/z]",
+                "shirts[en/sh en/er en/t en/s]",
+            ],
+        ),
+        (
+            vec![
+                ("nous", "single"),
+                ("i", "begin"),
+                ("rons", "end"),
+                ("en", "begin"),
+                ("core", "end"),
+            ],
+            vec![
+                "nous[fr/n fr/ou]",
+                "irons[fr/z fr/ih fr/r fr/on]",
+                "+",
+                "encore[fr/z fr/en fr/k fr/oo fr/r]",
+                "+",
+            ],
+        ),
+        (
+            vec![
+                ("nous", ""),
+                ("i", ""),
+                ("rons", ""),
+                ("en", ""),
+                ("core", ""),
+            ],
+            vec![
+                "nous[fr/n fr/ou]",
+                "i[fr/z fr/ih]",
+                "rons[fr/r fr/on]",
+                "en[fr/z fr/en]",
+                "core[fr/k fr/oo fr/r]",
+            ],
+        ),
+        (
+            vec![("tu", "single"), ("chan", "begin"), ("tes", "end")],
+            vec!["tu[fr/t fr/uh]", "chantes[fr/sh fr/en fr/t fr/ee]", "+"],
+        ),
+        (
+            vec![
+                ("nous", "single"),
+                ("chan", "begin"),
+                ("tons", "end"),
+                ("ensemble", "single"),
+            ],
+            vec![
+                "nous[fr/n fr/ou]",
+                "chantons[fr/sh fr/en fr/t fr/on]",
+                "+",
+                "ensemble[fr/z fr/en fr/s fr/en fr/b fr/l]",
+            ],
+        ),
+    ] {
+        let xml = musicxml_lyrics(&words);
+        let midi = musicxml::parse(xml.as_bytes()).unwrap();
+        let result = convert(&midi, ExportTarget::Ustx);
+        let native = ustx::serialize(result.svp.as_ref().unwrap()).unwrap();
+        let notes = &native.voice_parts[0].notes;
+        assert_eq!(
+            notes.iter().map(|n| n.lyric.as_str()).collect::<Vec<_>>(),
+            expected
+        );
+        assert!(notes
+            .iter()
+            .enumerate()
+            .all(|(i, n)| n.position as usize == i * 480 && n.duration == 480 && n.tone == 60));
+    }
+}
+
+#[test]
 fn offline_liaison_rules_respect_grammar_onset_silence_and_spelling() {
     for (words, expected, present) in [
         (vec!["on", "entend"], "fr/n", true),
@@ -1796,6 +1926,34 @@ fn lectura_receives_only_contiguous_automatic_french_spans() {
     );
     assert!(result.ok, "{:?}", result.msg);
     assert_eq!(*predictor.0.lock().unwrap(), vec![vec!["tes", "yeux"]]);
+    predictor.0.lock().unwrap().clear();
+    let mixed = musicxml::parse(
+        musicxml_score(&[
+            "tes",
+            "yeux",
+            "always",
+            "beautiful",
+            "les",
+            "enfants,",
+            "bonjour",
+            "merci",
+        ])
+        .as_bytes(),
+    )
+    .unwrap();
+    let second = verse_lib::engine::convert::convert_midi_with_predictor(
+        &mixed,
+        "english",
+        None,
+        ExportTarget::Ustx,
+        AUTO,
+        Some(&predictor),
+    );
+    assert!(second.ok);
+    assert_eq!(
+        *predictor.0.lock().unwrap(),
+        vec![vec!["tes", "yeux"], vec!["les", "enfants"]]
+    );
     let notes = &result.svp.unwrap().tracks[0].notes;
     for index in [2, 3] {
         assert_eq!(
@@ -1808,6 +1966,148 @@ fn lectura_receives_only_contiguous_automatic_french_spans() {
             assert!(!phonemes.contains("fr/"));
         }
     }
+}
+
+#[test]
+fn lectura_never_receives_other_language_passages() {
+    use verse_lib::engine::lectura::{Failure, Label, LiaisonPredictor};
+    struct Capture(std::sync::Mutex<Vec<(String, Vec<String>)>>);
+    impl LiaisonPredictor for Capture {
+        fn supports_pronunciations(&self) -> bool {
+            true
+        }
+        fn predict(&self, words: &[String]) -> Result<Vec<Label>, Failure> {
+            Ok(vec![Label::None; words.len()])
+        }
+        fn predict_pronunciations(
+            &self,
+            words: &[String],
+            language: &'static str,
+        ) -> Result<Vec<String>, Failure> {
+            self.0
+                .lock()
+                .unwrap()
+                .push((language.into(), words.to_vec()));
+            Err(Failure::InvalidResponse)
+        }
+    }
+    let words = [
+        "bonjour,",
+        "merci,",
+        "enfants,",
+        "shining,",
+        "stars,",
+        "beautiful,",
+        "corazón,",
+        "guitarra,",
+        "alegría,",
+        "Liebe,",
+        "wunderschön,",
+        "singen,",
+        "obrigado,",
+        "você,",
+        "saudade,",
+    ];
+    let midi = musicxml::parse(musicxml_score(&words).as_bytes()).unwrap();
+    let predictor = Capture(Default::default());
+    let result = verse_lib::engine::convert::convert_midi_with_predictor(
+        &midi,
+        "english",
+        None,
+        ExportTarget::Ustx,
+        AUTO,
+        Some(&predictor),
+    );
+    assert!(result.ok, "{:?}", result.msg);
+    let calls = predictor.0.lock().unwrap();
+    assert!(calls.iter().any(|(lang, _)| lang == "fr"));
+    assert!(calls.iter().any(|(lang, _)| lang == "en"));
+    for (language, tokens) in calls.iter() {
+        for token in tokens {
+            let index = words
+                .iter()
+                .position(|word| word.trim_end_matches(',').to_lowercase() == *token)
+                .unwrap();
+            assert!(
+                match language.as_str() {
+                    "fr" => index < 3,
+                    "en" => (3..6).contains(&index),
+                    _ => false,
+                },
+                "unsafe transfer: {language} {token}"
+            );
+        }
+    }
+    let project = result.svp.unwrap();
+    let owners = head_languages(&project);
+    assert_eq!(owners.len(), words.len());
+    for (index, expected) in [
+        (0, PronunciationLanguage::French),
+        (3, PronunciationLanguage::English),
+        (6, PronunciationLanguage::Spanish),
+        (9, PronunciationLanguage::German),
+        (12, PronunciationLanguage::Portuguese),
+    ] {
+        assert_eq!(owners[index], expected, "{}", words[index]);
+    }
+}
+
+#[test]
+fn lectura_word_readings_use_phrase_context_and_keep_liaison_on_next_attack() {
+    use verse_lib::engine::lectura::{Failure, Label, LiaisonPredictor};
+    struct Readings(std::sync::Mutex<Vec<(String, Vec<String>)>>);
+    impl LiaisonPredictor for Readings {
+        fn supports_pronunciations(&self) -> bool {
+            true
+        }
+        fn predict(&self, words: &[String]) -> Result<Vec<Label>, Failure> {
+            assert_eq!(words, ["les", "yeux"]);
+            Ok(vec![Label::Lz, Label::None])
+        }
+        fn predict_pronunciations(
+            &self,
+            words: &[String],
+            lang: &'static str,
+        ) -> Result<Vec<String>, Failure> {
+            self.0.lock().unwrap().push((lang.into(), words.to_vec()));
+            let hints = match (
+                lang,
+                words
+                    .iter()
+                    .map(String::as_str)
+                    .collect::<Vec<_>>()
+                    .as_slice(),
+            ) {
+                ("fr", ["les", "yeux"]) => vec!["fr/l fr/eh", "fr/y fr/oe"],
+                ("en", ["close", "the", "door"]) => {
+                    vec!["en/k en/l en/ow en/z", "en/dh en/ah", "en/d en/ao en/r"]
+                }
+                _ => return Err(Failure::InvalidResponse),
+            };
+            Ok(hints.into_iter().map(str::to_owned).collect())
+        }
+    }
+    let midi =
+        musicxml::parse(musicxml_score(&["les", "yeux,", "close", "the", "door"]).as_bytes())
+            .unwrap();
+    let predictor = Readings(Default::default());
+    let result = verse_lib::engine::convert::convert_midi_with_predictor(
+        &midi,
+        "english",
+        None,
+        ExportTarget::Ustx,
+        AUTO,
+        Some(&predictor),
+    );
+    assert!(result.ok, "{:?}", result.msg);
+    let project = result.svp.unwrap();
+    let native = ustx::serialize(&project).unwrap();
+    let notes = &native.voice_parts[0].notes;
+    assert_eq!(notes[0].lyric, "les[fr/l fr/eh]");
+    assert_eq!(notes[1].lyric, "yeux[fr/z fr/y fr/oe]");
+    assert_eq!(notes[2].lyric, "close[en/k en/l en/ow en/z]");
+    assert_eq!(notes[4].lyric, "door[en/d en/ao en/r]");
+    assert_eq!(predictor.0.lock().unwrap().len(), 2);
 }
 
 #[test]

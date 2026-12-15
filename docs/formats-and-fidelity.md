@@ -214,7 +214,19 @@ An isolated `rê` receives only `fr/r fr/ae`, without inventing a missing
 `v` or final schwa.
 
 Known word readings remove verified silent endings without a general
-consonant-deletion rule. Lookup normalizes case, whitespace and edge
+consonant-deletion rule. Reviewed plurals such as `jardins` and `pieds` use
+the singular pronunciation. Lookup also checks the dictionary's `oe` spelling
+for `œ`. For missing regular `-es` and `-ons` readings, Verse checks the
+present stem against an infinitive or a matching `-ez` form. Future readings
+can use a matching `-ront` form corroborated by the infinitive or singular
+future. For regular `-erons` forms, the infinitive and the corresponding
+`-era` form can also supply the stem.
+These derived readings apply after language selection. An explicitly linked
+final syllable can carry a schwa in `chan/tes` or `en/co/re` when a dictionary
+variant matches the base phones plus that vowel. Lexical consonants in
+`ours`, `danses` and `roses` remain audible.
+
+Lookup normalizes case, whitespace and edge
 punctuation and canonical Unicode while preserving accents and internal elisions. Closing
 apostrophes in `rêves',` or `rêves’,` are punctuation; the internal
 apostrophe in `d'un` is retained. `un` receives `[fr/in]`; `d'un` includes
@@ -223,6 +235,13 @@ Supported touching pairs include `tout au/à`, `est un`, selected plural
 determiners (including `ces`) before `ami(s)`, `amours`, `enfant(s)`, `homme(s)`
 or `yeux`, and `un/mon/ton/son` before `ami` or `enfant`. Local rules also
 provide /t/ in `petit enfant` and `petit ami`, and /z/ in their plurals.
+French and Automatic use a sung reading for supported plural pronouns before
+verbs and selected first-person plural verb boundaries. In `nous irons encore`
+the first /z/ starts `irons` and the optional second /z/ starts `encore`.
+These local rules take precedence over a spoken space returned by Lectura.
+For unmarked `i/rons` and `chan/tons`, recovery requires a touching independent
+`nous` on the same row. The recovered pair stays local. A plural noun ending in
+`-ons` alone supplies no verb evidence.
 Liaison is placed on
 the next attack. A contiguous source-proven hold chain belonging to the preceding
 word can carry its boundary, as in held `tes` followed by `yeux`; every link must
@@ -321,13 +340,20 @@ The request contains only `texte` and `langue` for one language. Language
 selection and pronunciation dictionaries stay local. Provider lyric retention
 is unknown.
 
-- French (`fr`) uses aligned liaison labels to place a consonant at a word boundary.
-- English (`en`) uses grammatical evidence around an unresolved homograph to
-  choose a supported CMU reading. For example, *close* as a verb selects the
+- French (`fr`) and English (`en`) prefer aligned provider readings when
+  every phone maps to the native inventory and the vowel count fits the
+  source attacks. Unsupported phrases retain the local result with a warning.
+  French liaison is placed on the following attack without duplicating its
+  consonant. English grammatical evidence can also select a supported local
+  CMU reading. For example, *close* as a verb selects the
   local `en/z` ending. The adjective takes `en/s`. Uncertain readings retain
   their source spelling and warning. [Lectura NLP-EN](https://huggingface.co/lecturaworld/lectura-nlp-en-v1)
 
-English windows contain at most eight dictionary words and 256 characters.
+English grammatical context windows contain at most eight dictionary words
+and 256 characters. Full pronunciation requests use the general limits below.
+When Lectura splits an English contraction, Verse accepts the two segments
+only when their spans cover the source word exactly and the clitic marker,
+suffix and sounds agree.
 Local routing checks the language even with an explicit English rendering profile.
 Conflicting lyric records, manual hints, split words, pauses and row changes
 bound each window. Confirmed English readings take priority. Verse ignores
@@ -350,20 +376,32 @@ at boundaries inside the group. An aligned `enchainement` adds no liaison
 phone because the consonant already belongs to the preceding word. For
 `liaison`, Verse decodes one final aligned consonant suffix, converts it to a
 local label (`Lz`, `Lt`, `Ln`, `Lr` or `Lp`), checks it against the source
-spelling, then discards the provider value. Only Verse's existing Millefeuille
-phones reach USTX. Full provider phones, IPA, POS and morphology never replace
-Verse readings or enter diagnostics. A form, offset, boundary, count, order,
+spelling. A strict mapping converts recognized IPA into native hint symbols;
+raw provider fields never enter USTX or diagnostics. A form, offset, boundary, count, order,
 suffix or `jonction` mismatch rejects the entire phrase.
 
 One blocking client is reused per analysis batch. Connect timeout is two seconds,
-request timeout four seconds, with no retries or redirects. Phrases are bounded
-by an eight-second aggregate network budget per batch, 128 tokens, the current
+request timeout four seconds, with no redirects. Phrases are bounded
+by a twenty-minute analysis and network budget per batch, 128 tokens, the current
 published v1 request character limit and 16 KiB serialized bodies; responses
 are capped at 256 KiB. Service unavailability stops later calls in the batch.
-Verse queries only French phrases that contain a possible liaison boundary.
-Identical French phrases within one score reuse a bounded in-memory cache of
-successful responses during analysis. Each use respects the source voice and
-local pronunciation checks. HTTP failures retain only the supplied status code
+Pronunciation requests use contiguous, locally identified French or English
+words. Phrase boundaries include punctuation, silence, source row and voice
+changes, manual hints and language switches. Source-proven touching syllables
+can form one word; unsupported note allocations retain local treatment.
+Verse spaces public read submissions at least 350 ms apart within the running
+app. This local precaution counts toward the batch budget. Reads enter a
+cancellable FIFO, with one active request. On HTTP 429, the queue waits for
+numeric `Retry-After` or 60 seconds when it is absent, then retries once.
+Status checks cannot clear the pause. A rate limit alone does not establish
+daily quota exhaustion.
+
+The client caches converted hints, labels, grammatical evidence and validation
+outcomes by exact phrase and language for one score (256 entries, 4 MiB).
+It discards the raw response. Repeated voices can reuse hints after the
+network budget expires. Each use rechecks the note allocation. File changes
+and batch completion clear the cache.
+HTTP failures retain only the supplied status code
 and numeric `Retry-After` when present. `FRENCH_LIAISON_LOOKUP_FAILED` and `ENGLISH_READING_LOOKUP_FAILED`
 messages exclude request and response text. Both languages share the same
 budget and `lire` counters.
@@ -376,7 +414,7 @@ addition to the 128-snapshot limit. Their identity includes the actual ordered
 engine inputs and diagnostics, so matching output bytes cannot substitute an
 older warning outcome. Releasing snapshots clears the retained observer references.
 Reanalysis may obtain a different provider result. SVP, Default,
-Spanish and Portuguese profiles never call Lectura. Library/test callers use
+Spanish, Portuguese and German profiles never call Lectura. Library/test callers use
 an explicit injectable seam; the existing conversion API remains offline.
 
 Automatic FR+EN+ES+PT+DE classifies full source-owned words locally. French local
@@ -436,7 +474,7 @@ export, including in a batch.
 
 | Resource | Published terms | Relevance to Verse |
 | --- | --- | --- |
-| Public v1 API | Free, keyless access with service quotas. Lectura offers commercial terms separately. | French liaison analysis and English grammatical context. [API terms](https://www.lectura.world/developpement/api/) |
+| Public v1 API | Free, keyless access with service quotas. Lectura offers commercial terms separately. | French and English pronunciation, French liaison and English grammatical context. [API terms](https://www.lectura.world/developpement/api/) |
 | NLP-FR and NLP-EN v1 | Module code under AGPL-3.0-or-later. Published rule tables under CC BY-SA 4.0. Local v1 weights and ready-to-use databases supplied under commercial terms. | Verse uses the hosted service. Redistributing local models requires separate rights. [NLP-FR terms](https://github.com/maxcarriere/lectura-modules-v1/tree/main/NLP-FR#licence) · [NLP-EN terms](https://huggingface.co/lecturaworld/lectura-nlp-en-v1) |
 | French G2P v0 | Public weights under CC BY-NC 4.0 or a commercial license. | Candidate for separate evaluation. [Model license](https://huggingface.co/lecturaworld/lectura-g2p-v0/blob/main/MODEL_LICENCE.md) |
 | LeXiK | French phonetic and grammatical data under CC BY-SA 4.0. Commercial reuse is permitted with attribution and applicable share-alike obligations for adapted data. | Candidate lexical resource. Preserve attribution to Maxime Carrière and the dataset version and license if distributed. [Dataset and citation](https://huggingface.co/datasets/lecturaworld/lexik) |
@@ -1329,6 +1367,10 @@ strict mapping gate as Automatic. When no exact unique mapping exists, Verse
 keeps the complete source word instead of inventing a pronunciation. None of
 these profiles selects a singer or modifies source text, role or ownership. No
 profile translates lyrics.
+
+The manual German profile selects OpenUtau's native DiffSinger German
+phonemizer. Verse joins source-proven syllables into words and supplies no
+German phone hints. Assign a compatible German singer in OpenUtau.
 
 The English profile uses `OpenUtau.Core.DiffSinger.DiffSingerEnglishPhonemizer`
 (DIFFS EN) and `en/` CMU ARPAbet symbols. Its pinned corpus has 135,166 keys,

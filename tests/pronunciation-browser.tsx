@@ -393,8 +393,11 @@ async function run() {
       const startupStatus = calls.filter((call) => call.command === "pronunciation_lectura_status");
       check(startupStatus.length === 1, "Fresh startup must request Lectura status once");
       check(Object.keys(startupStatus[0].payload ?? {}).length === 0, "Lectura status must carry no lyrics, paths or source IDs");
+      check([...document.querySelectorAll('[role="status"]')].some((node) =>
+        node.textContent?.includes("Lectura: Checking status…")),
+        "Startup must announce the Lectura status check");
       await choose("englishArpabet");
-      check(document.querySelector('[aria-label="Lectura transfer disclosure"]')?.textContent?.includes("English phrases containing ambiguous words"),
+      check(document.querySelector('[aria-label="Lectura transfer disclosure"]')?.textContent?.includes("English phrases for pronunciation"),
         "The main export screen must disclose English phrase transfer before export");
       const importsBeforeStatus = calls.filter((call) => call.command === "pronunciation_convert_files").length;
       await drop(["/test/english-status-wait.mscz"]);
@@ -420,8 +423,8 @@ async function run() {
         document.getElementById("root")!.textContent!.includes("300 characters / request") &&
         document.getElementById("root")!.textContent!.includes("Recognition · open") &&
         document.getElementById("root")!.textContent!.includes("status 1 · lire 2 / 14 chars") &&
-        document.getElementById("root")!.textContent!.includes("English phrases containing ambiguous words") &&
-        document.getElementById("root")!.textContent!.includes("grammatical evidence to choose a local ARPAbet variant") &&
+        document.getElementById("root")!.textContent!.includes("English phrases for pronunciation") &&
+        document.getElementById("root")!.textContent!.includes("phonetic readings are used for pronunciation") &&
         document.getElementById("root")!.textContent!.includes("Remaining server quota is unknown") &&
         calls.filter((call) => call.command === "pronunciation_usage_history").length === readsBeforeSettings + 1 &&
         Object.keys(last("pronunciation_usage_history") ?? {}).length === 0,
@@ -448,7 +451,7 @@ async function run() {
         fileCard("fallback.mscz").textContent?.includes("FRENCH_LIAISON_LOOKUP_FAILED" ) === false,
         "Affected rows must show only safe lookup cause and retry timing");
       check(fileCard("fallback.mscz").textContent?.includes("HTTP 429"), "Fallback row must display the safe service cause");
-      check(fileCard("fallback.mscz").textContent?.includes("English phrases containing ambiguous words") &&
+      check(fileCard("fallback.mscz").textContent?.includes("English phrases for pronunciation") &&
         fileCard("fallback.mscz").textContent?.includes("No audio or file metadata are sent") &&
         fileCard("fallback.mscz").textContent?.includes("provider retention is unknown"),
         "Convert anyway must show the English and French transfer disclosure before export");
@@ -531,7 +534,7 @@ async function run() {
       const cardName = "Accepted englishArpabet";
       const card = fileCard(cardName);
       const cardText = card.textContent ?? "";
-      check(cardText.includes("HTTP 429") && cardText.includes("English phrases containing ambiguous words") &&
+      check(cardText.includes("HTTP 429") && cardText.includes("English phrases for pronunciation") &&
         [...card.querySelectorAll("button")].some((candidate) => candidate.textContent?.trim() === "Retry analysis"),
         "English lookup failures must show safe context and a retry action");
       const statusBeforeEnglishExport = calls.filter((call) => call.command === "pronunciation_lectura_status").length;

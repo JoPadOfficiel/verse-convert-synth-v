@@ -57,6 +57,8 @@ struct Operation {
     id: u64,
     work: Work,
 }
+const PRONUNCIATION_TIMEOUT: Duration = Duration::from_secs(30);
+const LECTURA_ANALYSIS_TIMEOUT: Duration = Duration::from_secs(20 * 60);
 #[derive(Default)]
 struct UsageAccumulator(Mutex<BTreeMap<i64, UsageDelta>>);
 const USAGE_PERSISTENCE_WARNING: &str =
@@ -165,8 +167,11 @@ impl AppState {
         }
     }
     fn operation(self: &Arc<Self>) -> Result<Operation, Error> {
+        self.operation_with_timeout(PRONUNCIATION_TIMEOUT)
+    }
+    fn operation_with_timeout(self: &Arc<Self>, timeout: Duration) -> Result<Operation, Error> {
         let id = self.next_operation.fetch_add(1, Ordering::Relaxed);
-        let work = Work::new(Duration::from_secs(30));
+        let work = Work::new(timeout);
         self.active
             .lock()
             .map_err(|_| Error::new("PRONUNCIATION_STATE", "Cancellation registry unavailable"))?
@@ -179,13 +184,18 @@ impl AppState {
     }
     fn set_lectura_status(
         &self,
-        status: &crate::engine::lectura::LecturaStatus,
+        status: &mut crate::engine::lectura::LecturaStatus,
     ) -> Result<(), Error> {
         let mut lectura = self
             .lectura
             .lock()
             .map_err(|_| Error::new("PRONUNCIATION_STATE", "Lectura state unavailable"))?;
-        lectura.validated_versions = status.validated_versions.iter().cloned().collect();
+        if status.version.is_none() && status.state == "unavailable" {
+            // A failed probe does not revoke a previously validated contract.
+            status.validated_versions = lectura.validated_versions.iter().cloned().collect();
+        } else {
+            lectura.validated_versions = status.validated_versions.iter().cloned().collect();
+        }
         if lectura.preference != "auto" && !lectura.validated_versions.contains(&lectura.preference)
         {
             lectura.preference = "auto".into();
@@ -597,15 +607,19 @@ fn convert_batch_mode(
             "Too many files in one analysis batch",
         ));
     }
-    let operation = state.operation()?;
-    let corrections = Memory::open(&state.root)?.trusted_snapshot()?;
-    let mut results = Vec::new();
-    let usage_observer = Arc::new(UsageAccumulator::default());
     let use_lectura = lectura_enabled(
         write,
         export_target.unwrap_or_default(),
         pronunciation_profile.unwrap_or_default(),
     );
+    let operation = if use_lectura {
+        state.operation_with_timeout(LECTURA_ANALYSIS_TIMEOUT)?
+    } else {
+        state.operation()?
+    };
+    let corrections = Memory::open(&state.root)?.trusted_snapshot()?;
+    let mut results = Vec::new();
+    let usage_observer = Arc::new(UsageAccumulator::default());
     #[cfg(not(test))]
     let mut lectura = use_lectura.then(|| {
         let (validated, max_characters) = state.lectura_client_config("v1");
@@ -625,8 +639,10 @@ fn convert_batch_mode(
         .map(|c| c as &dyn crate::engine::lectura::LiaisonPredictor);
     #[cfg(test)]
     let predictor = predictor.or(state.test_liaison.as_deref().filter(|_| use_lectura));
+    // One circuit and network budget for the entire ordered batch. The work
+    // deadline also includes local processing and time spent waiting for reads.
     let budgeted = predictor
-        .map(|p| crate::engine::lectura::BudgetedPredictor::new(p, Duration::from_secs(8)));
+        .map(|p| crate::engine::lectura::BudgetedPredictor::new(p, LECTURA_ANALYSIS_TIMEOUT));
     let predictor = budgeted
         .as_ref()
         .map(|p| p as &dyn crate::engine::lectura::LiaisonPredictor);
@@ -644,6 +660,7 @@ fn convert_batch_mode(
         let signature =
             AppState::signature(&path, &language, &ov, export_target, pronunciation_profile)?;
         let attempt = (|| -> Result<FileResult, Error> {
+            operation.work.check()?;
             let replacement = if retry {
                 Some(
                     state.export_plan(
@@ -1032,14 +1049,14 @@ pub async fn pronunciation_lectura_status(
         let usage_observer = Arc::new(UsageAccumulator::default());
         let mut client = crate::engine::lectura::Client::status_probe();
         client.set_usage_observer(usage_observer.clone());
-        let status = client.status().unwrap_or_else(|failure| {
+        let mut status = client.status().unwrap_or_else(|failure| {
             crate::engine::lectura::LecturaStatus::unavailable(failure.message())
         });
         let usage_saved = usage_observer.persist(&state.root);
         state.note_usage_persistence(usage_saved);
         let mut usage_available =
             usage_saved && !state.usage_persistence_failed.load(Ordering::Relaxed);
-        state.set_lectura_status(&status)?;
+        state.set_lectura_status(&mut status)?;
         let usage = match Memory::open(&state.root).and_then(|memory| memory.usage_history()) {
             Ok(history) => history,
             Err(_) => {
@@ -1198,6 +1215,30 @@ pub fn pronunciation_cancel(state: State<'_, Arc<AppState>>) -> Result<(), Comma
 mod tests {
     use super::super::memory::Correction;
     use super::*;
+
+    #[test]
+    fn malformed_status_preserves_contract_but_disables_reads() {
+        use crate::engine::lectura::LecturaStatus;
+        let state = AppState::new(PathBuf::new());
+        let mut valid = LecturaStatus::unavailable(String::new());
+        valid.state = "available".into();
+        valid.version = Some("v1".into());
+        valid.validated_versions = vec!["v1".into()];
+        valid.max_characters_per_request = Some(2000);
+        state.set_lectura_status(&mut valid).unwrap();
+        state.set_lectura_preference("v1").unwrap();
+        let mut failed = LecturaStatus::unavailable("Invalid response".into());
+        state.set_lectura_status(&mut failed).unwrap();
+        assert_eq!(failed.validated_versions, ["v1"]);
+        assert_eq!(state.lectura.lock().unwrap().preference, "v1");
+        assert!(!state.lectura.lock().unwrap().available);
+        let mut unknown = LecturaStatus::unavailable("Unknown version".into());
+        unknown.state = "unvalidated".into();
+        unknown.version = Some("v99".into());
+        state.set_lectura_status(&mut unknown).unwrap();
+        assert!(unknown.validated_versions.is_empty());
+        assert_eq!(state.lectura.lock().unwrap().preference, "auto");
+    }
     use tauri::Manager;
 
     #[test]
@@ -1261,6 +1302,52 @@ mod tests {
     }
 
     #[test]
+    fn lectura_analysis_has_long_deadline_and_remains_cancellable() {
+        use crate::engine::lectura::{Failure, Label, LiaisonPredictor};
+        struct CheckDeadline(AtomicBool);
+        impl LiaisonPredictor for CheckDeadline {
+            fn predict(&self, tokens: &[String]) -> Result<Vec<Label>, Failure> {
+                let work = super::super::current_snapshot().unwrap().work.clone();
+                let remaining = work
+                    .deadline
+                    .saturating_duration_since(std::time::Instant::now());
+                assert!(remaining > PRONUNCIATION_TIMEOUT);
+                assert!(remaining <= LECTURA_ANALYSIS_TIMEOUT);
+                self.0.store(true, Ordering::Relaxed);
+                Ok(vec![Label::None; tokens.len()])
+            }
+        }
+        let (root, mut state, path, _) = french_state();
+        let predictor = Arc::new(CheckDeadline(AtomicBool::new(false)));
+        Arc::get_mut(&mut state).unwrap().test_liaison = Some(predictor.clone());
+        let result = convert_batch(
+            state.clone(),
+            vec![path],
+            false,
+            None,
+            None,
+            None,
+            Some(ExportTarget::Ustx),
+            Some(PronunciationProfile::FrenchMillefeuille),
+            None,
+        )
+        .unwrap()
+        .remove(0);
+        assert!(result.ok, "{:?}", result.msg);
+        assert!(predictor.0.load(Ordering::Relaxed));
+        let operation = state
+            .operation_with_timeout(LECTURA_ANALYSIS_TIMEOUT)
+            .unwrap();
+        state.cancel_running().unwrap();
+        assert_eq!(
+            operation.work.check().unwrap_err().code,
+            "PRONUNCIATION_CANCELLED"
+        );
+        drop(operation);
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
     fn english_lookup_failure_is_retryable_ahead_of_mixed_phrase_limits() {
         use crate::engine::convert::{Diagnostic, DiagnosticSeverity};
 
@@ -1318,7 +1405,7 @@ mod tests {
             .replace("<text>tes</text>", "<text>on</text>")
             .replace("<text>yeux</text>", "<text>entend</text>");
         std::fs::write(&path, xml).unwrap();
-        let body = r#"{"resultat":[{"mots":[{"forme":"on","debut":0,"fin":2,"jonction":"espace"},{"forme":"entend","debut":3,"fin":9,"jonction":"espace"}]}]}"#;
+        let body = r#"{"resultat":[{"mots":[{"forme":"on","debut":0,"fin":2,"jonction":"espace","phone":"ɔ̃"},{"forme":"entend","debut":3,"fin":9,"jonction":"espace","phone":"ɑ̃"}]}]}"#;
         let (origin, requests, worker) =
             crate::engine::lectura::tests::response_sequence_server(vec![body.into()]);
         Arc::get_mut(&mut state).unwrap().test_lire_origin = Some(origin);
@@ -2190,7 +2277,23 @@ mod tests {
                 response.replace("bonne année", "bonne annee"),
                 response.to_owned(),
             ]);
-        Arc::get_mut(&mut state).unwrap().test_lire_origin = Some(origin);
+        // Qualify liaison alignment independently of word readings.
+        struct LiaisonOnly(crate::engine::lectura::Client);
+        impl crate::engine::lectura::LiaisonPredictor for LiaisonOnly {
+            fn clear_response_cache(&self) {
+                self.0.clear_response_cache();
+            }
+            fn predict(
+                &self,
+                words: &[String],
+            ) -> Result<Vec<crate::engine::lectura::Label>, crate::engine::lectura::Failure>
+            {
+                self.0.predict(words)
+            }
+        }
+        Arc::get_mut(&mut state).unwrap().test_liaison = Some(Arc::new(LiaisonOnly(
+            crate::engine::lectura::Client::loopback(&origin),
+        )));
         let profile = PronunciationProfile::FrenchMillefeuille;
         let analyse = |retry, id: Option<String>| {
             convert_batch_mode(
@@ -2243,7 +2346,8 @@ mod tests {
         assert!(ustx.contains("ami[fr/r fr/ah fr/m fr/ih]"));
         assert!(!ustx.contains("ignored"));
         let history = Memory::open(&state.root).unwrap().usage_history().unwrap();
-        assert_eq!(history.iter().map(|day| day.lire_requests).sum::<u64>(), 2);
+        // The liaison-only test wrapper has no usage observer.
+        assert_eq!(history.iter().map(|day| day.lire_requests).sum::<u64>(), 0);
         std::fs::remove_dir_all(root).unwrap();
     }
 
