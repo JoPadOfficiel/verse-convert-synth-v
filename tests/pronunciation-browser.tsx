@@ -80,7 +80,7 @@ function fixture(
   liaisonFailed = lookupFailure,
   snapshot = `browser-frozen:${path}`,
 ): FileResult {
-  const lookupWarnings = path.endsWith("limit.mscz")
+  const lookupWarnings = liaisonFailed && path.endsWith("limit.mscz")
     ? [{ code: "ENGLISH_READING_PHRASE_LIMIT", severity: "warning" as const, message: "Reading phrase exceeds the request limit.", sourceId: "note" }]
     : liaisonFailed
     ? path.endsWith("retry.mscz")
@@ -226,7 +226,7 @@ Object.assign(window, {
           if (mode === "reject") throw new Error("Injected reanalysis rejection");
           if (mode === "pending") await new Promise<void>((resolve) => { finishPending = resolve; });
           return ((payload.paths as string[] | undefined) ?? ["/test/song.mscz"])
-            .map((path) => fixture(payload.pronunciationProfile, path));
+            .map((path) => fixture(payload.pronunciationProfile, path, payload.useLectura !== false && lookupFailure));
         default: throw new Error(`Unexpected native command: ${command}`);
       }
     },
@@ -445,20 +445,27 @@ async function run() {
       lookupFailure = true;
       await drop(["/test/retry.mscz", "/test/fallback.mscz"]);
       check(last("pronunciation_convert_files").pronunciationProfile === "automatic" &&
+        last("pronunciation_convert_files").useLectura === false &&
         Object.keys(last("pronunciation_usage_history") ?? {}).length === 0,
-        "First import needs no manual language selection and usage refresh stays local-only");
+        "Import must analyze locally, make no Lectura lookup and refresh usage locally");
+      check(!fileCard("retry.mscz").textContent?.includes("Retry analysis") &&
+        !fileCard("fallback.mscz").textContent?.includes("HTTP 429"),
+        "Lectura failure must not appear before the user requests export");
+      const statusBeforeFallback = calls.filter((call) => call.command === "pronunciation_lectura_status").length;
+      const retriesBeforeFallback = calls.filter((call) => call.command === "pronunciation_retry_analysis").length;
+      retryReturnsClean = false;
+      await clickInFile("retry.mscz", "Complete project");
       check(fileCard("retry.mscz").textContent?.includes("Retry after 12 seconds") &&
-        fileCard("fallback.mscz").textContent?.includes("FRENCH_LIAISON_LOOKUP_FAILED" ) === false,
-        "Affected rows must show only safe lookup cause and retry timing");
+        !calls.some((call) => call.command === "pronunciation_export_bundle"),
+        "Complete project must run Lectura first and stop with the local fallback choice after lookup failure");
+      await clickInFile("fallback.mscz", "Complete project");
+      check(fileCard("fallback.mscz").textContent?.includes("FRENCH_LIAISON_LOOKUP_FAILED") === false,
+        "UI must show the safe provider error without exposing diagnostic codes");
       check(fileCard("fallback.mscz").textContent?.includes("HTTP 429"), "Fallback row must display the safe service cause");
       check(fileCard("fallback.mscz").textContent?.includes("English phrases for pronunciation") &&
         fileCard("fallback.mscz").textContent?.includes("No audio or file metadata are sent") &&
         fileCard("fallback.mscz").textContent?.includes("provider retention is unknown"),
         "Convert anyway must show the English and French transfer disclosure before export");
-      const statusBeforeFallback = calls.filter((call) => call.command === "pronunciation_lectura_status").length;
-      const retriesBeforeFallback = calls.filter((call) => call.command === "pronunciation_retry_analysis").length;
-      retryReturnsClean = false;
-      await clickInFile("retry.mscz", "Complete project");
       await clickInFile("retry.mscz", "Retry analysis");
       const failedCard = fileCard("retry.mscz");
       check(failedCard.querySelector('[role="status"]')?.textContent?.includes("Retry failed. Lectura liaison response failed v1 alignment checks") &&
@@ -479,13 +486,18 @@ async function run() {
         bundlesBeforeFallback[0].payload.path === "/test/retry.mscz" &&
         bundlesBeforeFallback[0].payload.snapshotId === "browser-retry:/test/retry.mscz",
         "Export all must skip the pending lookup-failure and export only the ready retried snapshot");
+      const beforeConvertAnyway = calls.filter((call) => call.command === "pronunciation_export_bundle").length;
       await clickInFile("fallback.mscz", "Convert anyway");
+      check(calls.filter((call) => call.command === "pronunciation_export_bundle").length === beforeConvertAnyway + 1 &&
+        last("pronunciation_export_bundle").path === "/test/fallback.mscz",
+        "Convert anyway must immediately export the approved local fallback");
       await clickAndFlush("Export all complete projects");
       const bundleSnapshots = calls
         .filter((call) => call.command === "pronunciation_export_bundle")
         .map((call) => [call.payload.path, call.payload.snapshotId]);
       check(JSON.stringify(bundleSnapshots) === JSON.stringify([
         ["/test/retry.mscz", "browser-retry:/test/retry.mscz"],
+        ["/test/fallback.mscz", "browser-frozen:/test/fallback.mscz"],
         ["/test/retry.mscz", "browser-retry:/test/retry.mscz"],
         ["/test/fallback.mscz", "browser-frozen:/test/fallback.mscz"],
       ]), "After Convert anyway, Export all must use only the retried and approved snapshots");
@@ -502,8 +514,13 @@ async function run() {
       await click("Clear");
       lookupFailure = false;
       await drop(["/test/limit.mscz"]);
+      check(last("pronunciation_convert_files").useLectura === false,
+        "A size-limit lookup must not run while importing");
       check(!fileCard("limit.mscz").textContent?.includes("Retry analysis"), "A permanent limit cannot be retried");
-      await clickInFile("limit.mscz", "Convert anyway");
+      lookupFailure = true;
+      await clickInFile("limit.mscz", "Complete project");
+      check(fileCard("limit.mscz").textContent?.includes("request limit"),
+        "Lectura size limits should appear only after export analysis starts");
       await clickInFile("limit.mscz", "Vocals only");
       check(last("pronunciation_export_svp").snapshotId === "browser-frozen:/test/limit.mscz",
         "A limit-only file exports its approved snapshot");
@@ -529,9 +546,12 @@ async function run() {
     record(`${profile}: full page restart restores preference`);
     lookupFailure = profile === "englishArpabet";
     await click("Drop your files, or click to choose");
-    check(last("pronunciation_convert_files").pronunciationProfile === profile, "Next import must use saved profile");
+    check(last("pronunciation_convert_files").pronunciationProfile === profile &&
+      last("pronunciation_convert_files").useLectura === false,
+      "Next import must use the saved profile without querying Lectura");
     if (profile === "englishArpabet") {
       const cardName = "Accepted englishArpabet";
+      await clickInFile(cardName, "Complete project");
       const card = fileCard(cardName);
       const cardText = card.textContent ?? "";
       check(cardText.includes("HTTP 429") && cardText.includes("English phrases for pronunciation") &&
@@ -658,7 +678,7 @@ async function run() {
       record("Storage read failure preserves startup and current-session usability");
     } finally { Storage.prototype.getItem = getItem; }
     await click("Drop your files, or click to choose");
-    await click("Pronunciation corrections");
+    await click("Corrections");
     const panel = document.querySelector('[aria-label="Pronunciation correction memory"]');
     check(panel, "Correction review must render after loading native memory");
     check(panel.textContent!.includes("Baseline: verse-lingua-lexical-context-v1."), "Correction memory must show the deterministic baseline without optional resources");
@@ -710,7 +730,7 @@ async function run() {
     comparisonMode = "pending";
     await click("Compare files");
     check(button(browseLabel).disabled && referenceSelector.disabled && finishComparison, "Pending comparison must disable both inputs");
-    check(button("Pronunciation corrections").disabled && header().disabled, "Header must not close or change the profile during correction operations");
+    check(button("Corrections").disabled && header().disabled, "Header must not close or change the profile during correction operations");
     await drop(["/test/ignored.ustx"]);
     check(panel.textContent!.includes("Selected project: /test/replaced.USTX"), "Busy comparison must ignore replacement drops");
     comparisonMode = "accept";
@@ -821,7 +841,7 @@ async function run() {
     await mount();
     check(pendingListenerCompletions.length > 0, "Delayed listener regression must leave native registration unresolved");
     delayListenerCompletion = false;
-    await click("Pronunciation corrections");
+    await click("Corrections");
     const analysesBeforeDelayedDrop = calls.filter((call) => call.command === "pronunciation_convert_files").length;
     await drop(["/test/source.mscz"]);
     check(calls.filter((call) => call.command === "pronunciation_convert_files").length === analysesBeforeDelayedDrop,

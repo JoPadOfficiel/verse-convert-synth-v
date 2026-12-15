@@ -102,6 +102,7 @@ export default function App() {
   const [overrides, setOverrides] = useState<Overrides>({});
   const [exportErrors, setExportErrors] = useState<Record<string, FileOperationError>>({});
   const [lecturaFallbackApprovals, setLecturaFallbackApprovals] = useState<Record<string, string>>({});
+  const lecturaAnalysedSnapshots = useRef(new Map<string, string>());
   const [exportProgress, setExportProgress] = useState<
     Record<string, FileExportProgress>
   >({});
@@ -438,6 +439,19 @@ export default function App() {
       (!item.pronunciationSnapshotId || lecturaFallbackApprovals[item.path] !== item.pronunciationSnapshotId);
   }
 
+  function rememberLecturaAnalysis(item: FileResult) {
+    if (item.ok && item.pronunciationSnapshotId) {
+      lecturaAnalysedSnapshots.current.set(item.path, item.pronunciationSnapshotId);
+    }
+  }
+
+  function hasLecturaAnalysis(item: FileResult): boolean {
+    return Boolean(
+      item.pronunciationSnapshotId &&
+      lecturaAnalysedSnapshots.current.get(item.path) === item.pronunciationSnapshotId,
+    );
+  }
+
   function approveLocalFallback(item: FileResult) {
     if (!item.pronunciationSnapshotId) return;
     setLecturaFallbackApprovals((previous) => ({
@@ -465,6 +479,7 @@ export default function App() {
         pronunciationProfile,
       );
       if (result.ok) {
+        rememberLecturaAnalysis(result);
         setItems((previous) => previous.map((candidate) => candidate.path === item.path ? result : candidate));
         setLecturaFallbackApprovals((previous) => {
           const next = { ...previous };
@@ -597,27 +612,41 @@ export default function App() {
         ? defaultBundlePath(item.path, outDir)
         : await chooseBundleTarget(item.path);
       if (target) {
-        setExportProgress((previous) => ({
-          ...previous,
-          [item.path]: {
-            phase: "preparing",
-            completed: 0,
-            total: 1,
-            message: "Analyzing pronunciation before export",
-            stemId: null,
-            stemName: null,
-          },
-        }));
-        const [analysed] = await convertFiles(
-          [item.path], false, language, undefined, overrides,
-          exportTarget, pronunciationProfile, true,
-        );
-        if (!analysed?.ok) throw new Error("Source analysis failed before export");
-        setItems((previous) => previous.map((candidate) =>
-          candidate.path === item.path ? analysed : candidate,
-        ));
-        if (lecturaExportIssue(analysed)) approveLocalFallback(analysed);
-        await runBundleExport(analysed, target);
+        let exportItem = item;
+        if (!allowLocalFallback && !hasLecturaAnalysis(item)) {
+          setExportProgress((previous) => ({
+            ...previous,
+            [item.path]: {
+              phase: "preparing",
+              completed: 0,
+              total: 1,
+              message: "Analyzing pronunciation before export",
+              stemId: null,
+              stemName: null,
+            },
+          }));
+          const pending = pendingLecturaCheck(exportTarget, pronunciationProfile);
+          if (pending) await pending;
+          const [analysed] = await convertFiles(
+            [item.path], false, language, undefined, overrides,
+            exportTarget, pronunciationProfile, true,
+          );
+          if (!analysed?.ok) throw new Error("Source analysis failed before export");
+          exportItem = analysed;
+          rememberLecturaAnalysis(analysed);
+          setItems((previous) => previous.map((candidate) =>
+            candidate.path === item.path ? analysed : candidate,
+          ));
+          if (needsLecturaChoice(analysed)) {
+            setExportProgress((previous) => {
+              const next = { ...previous };
+              delete next[item.path];
+              return next;
+            });
+            return;
+          }
+        }
+        await runBundleExport(exportItem, target);
       }
     } catch (error) {
       setGlobalError(commandErrorMessage(error));
@@ -654,30 +683,48 @@ export default function App() {
       for (const path of exportablePaths) {
         const item = items.find((candidate) => candidate.path === path);
         if (!item?.ok) continue;
-        setExportProgress((previous) => ({
-          ...previous,
-          [path]: {
-            phase: "preparing",
-            completed: 0,
-            total: 1,
-            message: "Analyzing pronunciation before export",
-            stemId: null,
-            stemName: null,
-          },
-        }));
-        const [analysed] = await convertFiles(
-          [path], false, language, undefined, overrides,
-          exportTarget, pronunciationProfile, true,
-        );
-        if (!analysed?.ok) throw new Error(`Source analysis failed for ${item.name}`);
-        setItems((previous) => previous.map((candidate) =>
-          candidate.path === path ? analysed : candidate,
-        ));
-        if (lecturaExportIssue(analysed)) approveLocalFallback(analysed);
+        let exportItem = item;
+        if (!hasLecturaAnalysis(item)) {
+          setExportProgress((previous) => ({
+            ...previous,
+            [path]: {
+              phase: "preparing",
+              completed: 0,
+              total: 1,
+              message: "Analyzing pronunciation before export",
+              stemId: null,
+              stemName: null,
+            },
+          }));
+          const pending = pendingLecturaCheck(exportTarget, pronunciationProfile);
+          if (pending) await pending;
+          const [analysed] = await convertFiles(
+            [path], false, language, undefined, overrides,
+            exportTarget, pronunciationProfile, true,
+          );
+          if (!analysed?.ok) throw new Error(`Source analysis failed for ${item.name}`);
+          exportItem = analysed;
+          rememberLecturaAnalysis(analysed);
+          setItems((previous) => previous.map((candidate) =>
+            candidate.path === path ? analysed : candidate,
+          ));
+          if (needsLecturaChoice(analysed)) {
+            unresolved.push(path);
+            setExportProgress((previous) => {
+              const next = { ...previous };
+              delete next[path];
+              return next;
+            });
+            continue;
+          }
+        }
         await runBundleExport(
-          analysed,
+          exportItem,
           bundlePaths.get(path) ?? defaultBundlePath(path, outDir),
         );
+      }
+      if (unresolved.length) {
+        setGlobalError("Files with unresolved pronunciation lookups were skipped. Resolve each affected file before exporting.");
       }
     } catch (error) {
       setGlobalError(commandErrorMessage(error));
@@ -693,6 +740,7 @@ export default function App() {
       const pending = pendingLecturaCheck(exportTarget, pronunciationProfile);
       if (pending) await pending;
       const results = await convertFiles(items.map((item) => item.path), false, language, undefined, overrides, exportTarget, pronunciationProfile);
+      results.forEach(rememberLecturaAnalysis);
       setItems(results);
       setExportErrors({});
       setExportProgress({});
@@ -715,28 +763,42 @@ export default function App() {
     if (!beginBusy()) return;
     setGlobalError(null);
     try {
-      setExportProgress((previous) => ({
-        ...previous,
-        [item.path]: {
-          phase: "preparing",
-          completed: 0,
-          total: 1,
-          message: "Analyzing pronunciation before export",
-          stemId: null,
-          stemName: null,
-        },
-      }));
-      const [analysed] = await convertFiles(
-        [item.path], false, language, undefined, overrides,
-        exportTarget, pronunciationProfile, true,
-      );
-      if (!analysed?.ok) throw new Error("Source analysis failed before export");
-      setItems((previous) => previous.map((candidate) =>
-        candidate.path === item.path ? analysed : candidate,
-      ));
-      if (lecturaExportIssue(analysed)) approveLocalFallback(analysed);
+      let exportItem = item;
+      if (!hasLecturaAnalysis(item)) {
+        setExportProgress((previous) => ({
+          ...previous,
+          [item.path]: {
+            phase: "preparing",
+            completed: 0,
+            total: 1,
+            message: "Analyzing pronunciation before export",
+            stemId: null,
+            stemName: null,
+          },
+        }));
+        const pending = pendingLecturaCheck(exportTarget, pronunciationProfile);
+        if (pending) await pending;
+        const [analysed] = await convertFiles(
+          [item.path], false, language, undefined, overrides,
+          exportTarget, pronunciationProfile, true,
+        );
+        if (!analysed?.ok) throw new Error("Source analysis failed before export");
+        exportItem = analysed;
+        rememberLecturaAnalysis(analysed);
+        setItems((previous) => previous.map((candidate) =>
+          candidate.path === item.path ? analysed : candidate,
+        ));
+        if (needsLecturaChoice(analysed)) {
+          setExportProgress((previous) => {
+            const next = { ...previous };
+            delete next[item.path];
+            return next;
+          });
+          return;
+        }
+      }
       const saved = await exportVocalsWithDialog(
-        analysed,
+        exportItem,
         language,
         overrides[item.path],
         exportTarget,
