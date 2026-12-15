@@ -460,10 +460,11 @@ pub async fn pronunciation_convert_files(
     export_target: Option<ExportTarget>,
     pronunciation_profile: Option<PronunciationProfile>,
     snapshot_ids: Option<HashMap<String, String>>,
+    use_lectura: Option<bool>,
 ) -> Result<Vec<FileResult>, CommandErrorDto> {
     let state = state.inner().clone();
     tauri::async_runtime::spawn_blocking(move || {
-        convert_batch(
+        convert_batch_mode_with_lectura(
             state,
             paths,
             write,
@@ -473,6 +474,8 @@ pub async fn pronunciation_convert_files(
             export_target,
             pronunciation_profile,
             snapshot_ids,
+            false,
+            use_lectura.unwrap_or(true),
         )
     })
     .await
@@ -563,6 +566,7 @@ fn lectura_enabled(write: bool, target: ExportTarget, profile: PronunciationProf
         )
 }
 #[allow(clippy::too_many_arguments)]
+#[cfg(test)]
 fn convert_batch(
     state: Arc<AppState>,
     paths: Vec<String>,
@@ -601,17 +605,47 @@ fn convert_batch_mode(
     snapshot_ids: Option<HashMap<String, String>>,
     retry: bool,
 ) -> Result<Vec<FileResult>, Error> {
+    convert_batch_mode_with_lectura(
+        state,
+        paths,
+        write,
+        out_dir,
+        language,
+        overrides,
+        export_target,
+        pronunciation_profile,
+        snapshot_ids,
+        retry,
+        true,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn convert_batch_mode_with_lectura(
+    state: Arc<AppState>,
+    paths: Vec<String>,
+    write: bool,
+    out_dir: Option<String>,
+    language: Option<String>,
+    overrides: Option<HashMap<String, HashMap<String, bool>>>,
+    export_target: Option<ExportTarget>,
+    pronunciation_profile: Option<PronunciationProfile>,
+    snapshot_ids: Option<HashMap<String, String>>,
+    retry: bool,
+    allow_lectura: bool,
+) -> Result<Vec<FileResult>, Error> {
     if paths.len() > 128 {
         return Err(Error::new(
             "PRONUNCIATION_FILE_LIMIT",
             "Too many files in one analysis batch",
         ));
     }
-    let use_lectura = lectura_enabled(
-        write,
-        export_target.unwrap_or_default(),
-        pronunciation_profile.unwrap_or_default(),
-    );
+    let use_lectura = allow_lectura
+        && lectura_enabled(
+            write,
+            export_target.unwrap_or_default(),
+            pronunciation_profile.unwrap_or_default(),
+        );
     let operation = if use_lectura {
         state.operation_with_timeout(LECTURA_ANALYSIS_TIMEOUT)?
     } else {
@@ -2866,6 +2900,7 @@ mod tests {
                 Some(ExportTarget::Ustx),
                 Some(PronunciationProfile::Automatic),
                 ids,
+                None,
             ))
         };
         let result = run(false, None, None).unwrap();
@@ -3005,6 +3040,7 @@ mod tests {
             None,
             Some(ExportTarget::Ustx),
             Some(PronunciationProfile::Automatic),
+            None,
             None,
         ))
         .unwrap()

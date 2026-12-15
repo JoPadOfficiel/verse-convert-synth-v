@@ -386,6 +386,11 @@ pub const READ_ENDPOINT: &str = "https://api.lectura.world/v1/lire";
 pub const MAX_TOKENS: usize = 128;
 pub const MAX_CHARACTERS: usize = 2_000;
 pub const MAX_ENGLISH_CONTEXT_TOKENS: usize = 8;
+fn valid_reading_token_char(ch: char) -> bool {
+    ch.is_alphabetic()
+        || "'’ʼ".contains(ch)
+        || crate::engine::syllable::SYLLABLE_HYPHENS.contains(&ch)
+}
 pub const MAX_ENGLISH_CONTEXT_CHARACTERS: usize = 256;
 const MAX_REQUEST_BYTES: usize = 16 * 1024;
 const MAX_RESPONSE_BYTES: u64 = 256 * 1024;
@@ -1107,6 +1112,8 @@ impl Client {
         timeout: Option<Duration>,
     ) -> Result<Vec<u8>, Failure> {
         if phrase.chars().count() > self.max_characters {
+            #[cfg(test)]
+            test_metrics::record("request_character_limit");
             return Err(Failure::Limit);
         }
         let body = serde_json::to_vec(&Request {
@@ -1116,6 +1123,8 @@ impl Client {
         })
         .map_err(|_| Failure::Limit)?;
         if body.len() > MAX_REQUEST_BYTES {
+            #[cfg(test)]
+            test_metrics::record("request_body_limit");
             return Err(Failure::Limit);
         }
         let http = self.http.as_ref().map_err(|failure| *failure)?;
@@ -1637,17 +1646,18 @@ impl Client {
         language: &'static str,
         timeout: Option<Duration>,
     ) -> Result<Vec<String>, Failure> {
-        if !matches!(language, "fr" | "en")
-            || tokens.is_empty()
-            || tokens.len() > MAX_TOKENS
-            || tokens.iter().any(|token| {
-                token.is_empty()
-                    || !token.chars().any(char::is_alphabetic)
-                    || !token
-                        .chars()
-                        .all(|ch| ch.is_alphabetic() || "'’ʼ-‐‑".contains(ch))
-            })
-        {
+        if !matches!(language, "fr" | "en") || tokens.is_empty() || tokens.len() > MAX_TOKENS {
+            #[cfg(test)]
+            test_metrics::record("pronunciation_token_count_limit");
+            return Err(Failure::Limit);
+        }
+        if tokens.iter().any(|token| {
+            token.is_empty()
+                || !token.chars().any(char::is_alphabetic)
+                || !token.chars().all(valid_reading_token_char)
+        }) {
+            #[cfg(test)]
+            test_metrics::record("pronunciation_token_character_limit");
             return Err(Failure::Limit);
         }
         let result = self.readings(tokens, language, timeout)?.hints;
@@ -1658,17 +1668,19 @@ impl Client {
         result
     }
     fn lookup(&self, tokens: &[String], timeout: Option<Duration>) -> Result<Vec<Label>, Failure> {
-        if tokens.len() < 2
-            || tokens.len() > MAX_TOKENS
-            || tokens.iter().any(|token| {
-                token.trim() != token
-                    || token.is_empty()
-                    || !token.chars().any(char::is_alphabetic)
-                    || !token
-                        .chars()
-                        .all(|ch| ch.is_alphabetic() || "'’ʼ-‐‑‒–—".contains(ch))
-            })
-        {
+        if tokens.len() < 2 || tokens.len() > MAX_TOKENS {
+            #[cfg(test)]
+            test_metrics::record("liaison_token_count_limit");
+            return Err(Failure::Limit);
+        }
+        if tokens.iter().any(|token| {
+            token.trim() != token
+                || token.is_empty()
+                || !token.chars().any(char::is_alphabetic)
+                || !token.chars().all(valid_reading_token_char)
+        }) {
+            #[cfg(test)]
+            test_metrics::record("liaison_token_character_limit");
             return Err(Failure::Limit);
         }
         let result = self.readings(tokens, "fr", timeout)?.labels;
@@ -1684,21 +1696,25 @@ impl Client {
         tokens: &[String],
         timeout: Option<Duration>,
     ) -> Result<Vec<EnglishEvidence>, Failure> {
-        if tokens.len() < 2
-            || tokens.len() > MAX_ENGLISH_CONTEXT_TOKENS
-            || tokens.iter().any(|token| {
-                token.trim() != token
-                    || token.is_empty()
-                    || !token.chars().any(char::is_alphabetic)
-                    || !token
-                        .chars()
-                        .all(|ch| ch.is_alphabetic() || "'’".contains(ch))
-            })
-        {
+        if tokens.len() < 2 || tokens.len() > MAX_ENGLISH_CONTEXT_TOKENS {
+            #[cfg(test)]
+            test_metrics::record("english_context_token_count_limit");
+            return Err(Failure::Limit);
+        }
+        if tokens.iter().any(|token| {
+            token.trim() != token
+                || token.is_empty()
+                || !token.chars().any(char::is_alphabetic)
+                || !token.chars().all(valid_reading_token_char)
+        }) {
+            #[cfg(test)]
+            test_metrics::record("english_context_token_character_limit");
             return Err(Failure::Limit);
         }
         let phrase = tokens.join(" ");
         if phrase.chars().count() > MAX_ENGLISH_CONTEXT_CHARACTERS {
+            #[cfg(test)]
+            test_metrics::record("english_context_character_limit");
             return Err(Failure::Limit);
         }
         self.readings(tokens, "en", timeout)?.grammar
