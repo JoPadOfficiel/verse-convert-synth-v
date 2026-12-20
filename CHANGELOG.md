@@ -5,6 +5,14 @@ All notable changes to Verse are documented in this file.
 The project follows [Semantic Versioning](https://semver.org/), and release
 entries are maintained by Release Please from Conventional Commits.
 
+## [0.10.7](https://github.com/JoPadOfficiel/verse-convert-synth-v/compare/v0.10.6...v0.10.7) (2026-12-20)
+
+
+### Bug Fixes
+
+* preserve French sung words and allow export after individual Lectura fallbacks ([d411873](https://github.com/JoPadOfficiel/verse-convert-synth-v/commit/d411873b5d9fed5e68908f4d7c000ad08cbb71b7))
+* preserve French sung words and allow Lectura fallback exports ([fa07e80](https://github.com/JoPadOfficiel/verse-convert-synth-v/commit/fa07e80dc5390cfebddc1cbba5e958671be95d02))
+
 ## [0.10.6](https://github.com/JoPadOfficiel/verse-convert-synth-v/compare/v0.10.4...v0.10.6) (2026-12-15)
 
 
