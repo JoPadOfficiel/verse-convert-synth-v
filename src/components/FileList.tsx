@@ -15,7 +15,7 @@ import type {
   PartInfo,
   SourceRole,
 } from "@/lib/tauri";
-import { isLecturaLookupFailure, lecturaExportIssue } from "@/lib/tauri";
+import { isLecturaLookupFailure, isLecturaWordFallback, lecturaExportIssue } from "@/lib/tauri";
 import {
   exportProgressPercent,
   type FileExportProgress,
@@ -254,6 +254,14 @@ function Row({
   const noteCount = grouped.length - warningCount;
   const lecturaIssue = lecturaExportIssue(item);
   const lecturaServiceFailure = isLecturaLookupFailure(lecturaIssue?.code);
+  const lecturaFallbacks = item.warnings.concat(
+    item.parts.flatMap((part) => part.warnings),
+    item.tracks.flatMap((track) => track.warnings),
+  ).filter((warning) => isLecturaWordFallback(warning.code));
+  const lecturaFallbackCount = new Set(lecturaFallbacks.map((warning) =>
+    `${warning.code}\0${warning.sourceId ?? ""}`,
+  )).size;
+  const firstLocation = lecturaIssue?.sourceId?.match(/:staff:(\d+):measure:(\d+):/);
   const retryMessage = typeof exportError === "object" ? exportError.lecturaRetryMessage : undefined;
   const fallbackApproved = Boolean(
     item.pronunciationSnapshotId &&
@@ -425,20 +433,22 @@ function Row({
         <div className="flex flex-wrap items-center gap-2 border-t px-3 py-2 text-xs">
           <span className="min-w-0 flex-1 text-warning" role="status">
             {retryMessage ? `Retry failed. ${retryMessage}` : lecturaIssue.message}
+            {lecturaFallbackCount > 0 && ` ${lecturaFallbackCount} ${lecturaFallbackCount === 1 ? "word needs" : "words need"} review.`}
+            {firstLocation && ` First reported at staff ${firstLocation[1]}, measure ${Number(firstLocation[2]) + 1}.`}
           </span>
           {lecturaServiceFailure && (
             <Button size="sm" variant="outline" disabled={busy} onClick={() => onRetryLectura(item)}>
               Retry analysis
             </Button>
           )}
-          <Button
+          {lecturaServiceFailure && <Button
             size="sm"
             variant={fallbackApproved ? "secondary" : "outline"}
             disabled={busy || fallbackApproved || !item.pronunciationSnapshotId}
             onClick={() => onConvertAnyway(item)}
           >
             {fallbackApproved ? "Convert anyway selected" : "Convert anyway"}
-          </Button>
+          </Button>}
           <span className="w-full text-muted-foreground">
             During analysis, Lectura may receive short, complete, source-owned French or English phrases for pronunciation and liaison. No audio or file metadata are sent; provider retention is unknown. Successful phrase readings stay in this analysis; failed lookups use local pronunciation. Export makes no Lectura calls.
             {fallbackApproved && " Convert anyway is approved for this analysis snapshot."}

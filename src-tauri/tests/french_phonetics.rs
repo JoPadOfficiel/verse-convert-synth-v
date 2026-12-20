@@ -3879,3 +3879,62 @@ fn unlinked_word_recovery_needs_attested_french_context_and_keeps_source_text() 
         }
     }
 }
+
+#[test]
+fn repeated_french_repairs_survive_each_voice_and_preserve_holds() {
+    use Syllabic::{Begin, End, Middle};
+    let mut midi = sab_with_extension(
+        &[
+            "la", "prin", "ces", "se,", "autre", "au", "ma", "rais", "", "bru", "me,",
+        ],
+        true,
+        true,
+        Some(7),
+    );
+    for track in &mut midi.tracks {
+        for event in &mut track.events {
+            if let Kind::NoteOn(note) = &mut event.kind {
+                for lyric in &mut note.lyrics {
+                    lyric.syllabic = match lyric.raw.as_str() {
+                        "prin" | "bru" => Some(Begin),
+                        "ces" | "ma" => Some(Middle),
+                        "autre" | "rais" | "me," => Some(End),
+                        _ => None,
+                    };
+                }
+            }
+        }
+    }
+    let original = format!("{midi:?}");
+    let baseline = model(&convert_midi_with_target(
+        &midi,
+        "english",
+        None,
+        ExportTarget::Ustx,
+    ));
+    for profile in [FR, PronunciationProfile::Automatic] {
+        let result = convert_midi_with_profile(&midi, "english", None, ExportTarget::Ustx, profile);
+        let project = model(&result);
+        assert_eq!(project.voice_parts.len(), 3);
+        for (part, before) in project.voice_parts.iter().zip(&baseline.voice_parts) {
+            assert_eq!(part.notes.len(), 22);
+            for (note, source) in part.notes.iter().zip(&before.notes) {
+                assert_eq!(
+                    (note.position, note.duration, note.tone),
+                    (source.position, source.duration, source.tone)
+                );
+            }
+            for pass in part.notes.chunks_exact(11) {
+                let text: Vec<_> = pass.iter().map(|n| n.lyric.as_str()).collect();
+                assert_eq!(
+                    &text[1..4],
+                    ["princesse[fr/p fr/r fr/in fr/s fr/ae fr/s fr/ee]", "+", "+"]
+                );
+                assert!(text[4].starts_with("autre"));
+                assert_eq!(&text[6..9], ["marais[fr/m fr/ah fr/r fr/ae]", "+", "+~"]);
+                assert_eq!(&text[9..11], ["brume[fr/b fr/r fr/uh fr/m fr/ee]", "+"]);
+            }
+        }
+        assert_eq!(format!("{midi:?}"), original);
+    }
+}

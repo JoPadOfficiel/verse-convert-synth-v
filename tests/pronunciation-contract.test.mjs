@@ -90,8 +90,9 @@ test("Lectura status is lyric-free and retry names only its prior analysis snaps
 test("Lectura lookup failures outrank permanent phrase limits across mixed-language results", () => {
   const phraseLimit = { code: "FRENCH_LIAISON_PHRASE_LIMIT", severity: "warning", message: "French phrase limit", sourceId: "fr" };
   const englishFailure = { code: "ENGLISH_READING_LOOKUP_FAILED", severity: "warning", message: "English lookup failed", sourceId: "en" };
+  const wordFallback = { code: "FRENCH_READING_WORD_FALLBACK", severity: "warning", message: "Local reading retained", sourceId: "word" };
   const file = {
-    warnings: [phraseLimit],
+    warnings: [wordFallback, phraseLimit],
     parts: [{ warnings: [englishFailure] }],
     tracks: [{ warnings: [{ code: "ENGLISH_READING_PHRASE_LIMIT", severity: "warning", message: "English phrase limit", sourceId: "en-limit" }] }],
   };

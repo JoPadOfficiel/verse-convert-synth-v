@@ -58,6 +58,9 @@ struct Operation {
     work: Work,
 }
 const PRONUNCIATION_TIMEOUT: Duration = Duration::from_secs(30);
+// A sealed bundle also validates its preservation ledger and probes the
+// renderer before audio starts. Keep this admission budget independent.
+const BUNDLE_PREPARATION_TIMEOUT: Duration = Duration::from_secs(120);
 const LECTURA_ANALYSIS_TIMEOUT: Duration = Duration::from_secs(20 * 60);
 #[derive(Default)]
 struct UsageAccumulator(Mutex<BTreeMap<i64, UsageDelta>>);
@@ -973,7 +976,7 @@ fn export_bundle_service(
     on_progress: tauri::ipc::Channel<crate::bundle::BundleProgressEvent>,
     #[cfg(test)] test_renderer: Option<Arc<dyn crate::renderer::AudioRenderer>>,
 ) -> Result<crate::bundle::BundleResult, CommandErrorDto> {
-    let operation = state.operation()?;
+    let operation = state.operation_with_timeout(BUNDLE_PREPARATION_TIMEOUT)?;
     let signature = AppState::signature(
         &path,
         &language,
@@ -1402,6 +1405,12 @@ mod tests {
             requires_voice_assignment: false,
             bundle_ready: false,
             warnings: vec![
+                Diagnostic {
+                    code: crate::engine::lectura::FRENCH_WORD_FALLBACK.into(),
+                    severity: DiagnosticSeverity::Warning,
+                    message: "Incompatible word".into(),
+                    source_id: None,
+                },
                 Diagnostic {
                     code: crate::engine::lectura::PHRASE_LIMIT.into(),
                     severity: DiagnosticSeverity::Warning,
@@ -2593,7 +2602,7 @@ mod tests {
             let events = events.lock().unwrap();
             assert_eq!(events.last().unwrap()["phase"], "finished");
             assert_eq!(events.last().unwrap()["completed"], 10);
-            let receipt = serde_json::json!({"target":target.extension(),"sourceSha256":before_hash,"elapsedSeconds":elapsed,"pronunciationDeadlineSeconds":30,"completedAfterPronunciationDeadline":elapsed>30.0,"aggregateRendererLimitSeconds":crate::renderer::DEFAULT_RENDER_TIMEOUT.as_secs(),"sourceParts":6,"vocalTracks":4,"projectedLyrics":analysis.placed,"stems":6,"completeSnapshotBoundExport":true,"vocalContentAndTempoPreserved":true,"sourceUnchanged":true,"events":*events,"bundle":destination});
+            let receipt = serde_json::json!({"target":target.extension(),"sourceSha256":before_hash,"elapsedSeconds":elapsed,"pronunciationDeadlineSeconds":BUNDLE_PREPARATION_TIMEOUT.as_secs(),"completedAfterPronunciationDeadline":elapsed>BUNDLE_PREPARATION_TIMEOUT.as_secs_f64(),"aggregateRendererLimitSeconds":crate::renderer::DEFAULT_RENDER_TIMEOUT.as_secs(),"sourceParts":6,"vocalTracks":4,"projectedLyrics":analysis.placed,"stems":6,"completeSnapshotBoundExport":true,"vocalContentAndTempoPreserved":true,"sourceUnchanged":true,"events":*events,"bundle":destination});
             std::fs::write(
                 root.join(format!("verification-{}.json", target.extension())),
                 serde_json::to_vec_pretty(&receipt).unwrap(),

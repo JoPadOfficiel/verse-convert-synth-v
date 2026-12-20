@@ -95,7 +95,7 @@ fn playback_segment(note: &ProjectedNote) -> Option<u32> {
         .map(|continuity| continuity.playback_segment)
 }
 
-fn same_continuation_domain(head: &ProjectedNote, tail: &ProjectedNote) -> bool {
+pub(crate) fn same_continuation_domain(head: &ProjectedNote, tail: &ProjectedNote) -> bool {
     let domain = |note: &ProjectedNote| {
         note.source_evidence
             .as_ref()
@@ -198,7 +198,7 @@ fn lexical_membership(key: &str) -> [bool; 4] {
     ]
 }
 
-fn known_lexeme(key: &str) -> bool {
+pub(crate) fn known_lexeme(key: &str) -> bool {
     lexical_membership(key).into_iter().any(|known| known)
 }
 
@@ -3614,6 +3614,43 @@ mod tests {
             .collect();
         let ids: Vec<_> = (0..notes.len()).map(|i| format!("n{i}")).collect();
         route(&notes, &ids)
+    }
+
+    #[test]
+    fn recovered_shared_spelling_follows_clear_english_passage() {
+        for fragments in [["ma", "rais"], ["lo", "ve"]] {
+            let mut notes: Vec<_> = [
+                "the",
+                fragments[0],
+                fragments[1],
+                "is",
+                "beautiful",
+                "and",
+                "bright",
+            ]
+            .iter()
+            .enumerate()
+            .map(|(i, word)| note(i as u32 * 480, word))
+            .collect();
+            if let ProjectedLyric::Source(lyric) = &mut notes[1].lyric {
+                lyric.syllabic = Some(Syllabic::Middle);
+            }
+            if let ProjectedLyric::Source(lyric) = &mut notes[2].lyric {
+                lyric.syllabic = Some(Syllabic::End);
+            }
+            let ids: Vec<_> = (0..notes.len()).map(|i| format!("n{i}")).collect();
+            let result = route(&notes, &ids);
+            assert_eq!(
+                result.languages[1],
+                Some(PronunciationLanguage::English),
+                "{fragments:?}"
+            );
+            assert_eq!(
+                result.languages[2],
+                Some(PronunciationLanguage::English),
+                "{fragments:?}"
+            );
+        }
     }
 
     #[test]

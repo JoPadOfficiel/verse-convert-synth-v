@@ -28,6 +28,8 @@ let comparisonProposals: ImportedCorrection[] = [];
 let savedCorrection: ImportedCorrection | undefined;
 const correctionStatuses: Record<string, string> = {};
 let cancelSaveDialog = false;
+let saveDestination = "/test/export.ustx";
+let chosenDirectory = "/test/folder-a";
 let failNextMemoryRead = false;
 let receivedCorrection: ImportedCorrection | undefined;
 let statusMode: "accept" | "pending" = "accept";
@@ -82,9 +84,12 @@ function fixture(
 ): FileResult {
   const lookupWarnings = liaisonFailed && path.endsWith("limit.mscz")
     ? [{ code: "ENGLISH_READING_PHRASE_LIMIT", severity: "warning" as const, message: "Reading phrase exceeds the request limit.", sourceId: "note" }]
+    : liaisonFailed && path.endsWith("word.mscz")
+    ? [{ code: "FRENCH_READING_WORD_FALLBACK", severity: "warning" as const, message: "The local pronunciation was retained.", sourceId: "note:mscx:staff:2:measure:18:voice:0" }]
     : liaisonFailed
     ? path.endsWith("retry.mscz")
       ? [
+          { code: "FRENCH_READING_WORD_FALLBACK", severity: "warning" as const, message: "Local reading retained.", sourceId: "word" },
           { code: "ENGLISH_READING_LOOKUP_FAILED", severity: "warning" as const, message: "Lectura returned HTTP 429; local English reading retained. Retry after 12 seconds.", sourceId: "note" },
           { code: "FRENCH_LIAISON_PHRASE_LIMIT", severity: "warning" as const, message: "Lectura French phrase exceeds v1 request limits; local pronunciation retained.", sourceId: "note" },
         ]
@@ -193,8 +198,8 @@ Object.assign(window, {
             throw new Error("Unvalidated Lectura version");
           }
           return null;
-        case "plugin:dialog|open": return (payload.options as { multiple: boolean }).multiple ? ["/test/song.mscz"] : correctedDialogPath;
-        case "plugin:dialog|save": return cancelSaveDialog ? null : (payload.options as { defaultPath?: string }).defaultPath === "pronunciation-corrections.json" ? "/test/developer-corrections.json" : "/test/export.ustx";
+        case "plugin:dialog|open": return (payload.options as { directory?: boolean }).directory ? chosenDirectory : (payload.options as { multiple: boolean }).multiple ? ["/test/song.mscz"] : correctedDialogPath;
+        case "plugin:dialog|save": return cancelSaveDialog ? null : (payload.options as { defaultPath?: string }).defaultPath === "pronunciation-corrections.json" ? "/test/developer-corrections.json" : saveDestination;
         case "pronunciation_export_svp": return "/test/export.ustx";
         case "pronunciation_export_bundle": return {
           bundlePath: payload.target as string,
@@ -487,9 +492,12 @@ async function run() {
         bundlesBeforeFallback[0].payload.snapshotId === "browser-retry:/test/retry.mscz",
         "Export all must skip the pending lookup-failure and export only the ready retried snapshot");
       const beforeConvertAnyway = calls.filter((call) => call.command === "pronunciation_export_bundle").length;
+      const dialogsBeforeConvertAnyway = calls.filter((call) => call.command === "plugin:dialog|save").length;
       await clickInFile("fallback.mscz", "Convert anyway");
       check(calls.filter((call) => call.command === "pronunciation_export_bundle").length === beforeConvertAnyway + 1 &&
-        last("pronunciation_export_bundle").path === "/test/fallback.mscz",
+        last("pronunciation_export_bundle").path === "/test/fallback.mscz" &&
+        last("pronunciation_export_bundle").target === "/test/fallback.versebundle" &&
+        calls.filter((call) => call.command === "plugin:dialog|save").length === dialogsBeforeConvertAnyway,
         "Convert anyway must immediately export the approved local fallback");
       await clickAndFlush("Export all complete projects");
       const bundleSnapshots = calls
@@ -512,6 +520,53 @@ async function run() {
         "The retried file must export from its newly sealed snapshot");
       record("Retry and Convert anyway act on one file each and export without extra lookups");
       await click("Clear");
+      await click("Settings");
+      chosenDirectory = "/test/folder-a";
+      await click("Choose");
+      await click("Back");
+      lookupFailure = false;
+      await drop(["/test/folder-change.mscz"]);
+      lookupFailure = true;
+      await clickInFile("folder-change.mscz", "Complete project");
+      await click("Settings");
+      chosenDirectory = "/test/folder-b";
+      await click("Choose");
+      await click("Back");
+      await clickInFile("folder-change.mscz", "Convert anyway");
+      check(last("pronunciation_export_bundle").target === "/test/folder-b/folder-change.versebundle",
+        "A blocked request must use the latest output folder");
+      await click("Clear");
+      await click("Settings");
+      await click("Reset");
+      await click("Back");
+      lookupFailure = false;
+      await drop(["/test/stale.mscz"]);
+      lookupFailure = true;
+      saveDestination = "/test/first.versebundle";
+      await clickInFile("stale.mscz", "Complete project");
+      await click("Clear");
+      lookupFailure = false;
+      await drop(["/test/stale.mscz"]);
+      lookupFailure = true;
+      saveDestination = "/test/second.versebundle";
+      await clickInFile("stale.mscz", "Complete project");
+      const beforeDirectApprovalDialogs = calls.filter((call) => call.command === "plugin:dialog|save").length;
+      await clickInFile("stale.mscz", "Convert anyway");
+      check(last("pronunciation_export_bundle").target === "/test/second.versebundle" &&
+        calls.filter((call) => call.command === "plugin:dialog|save").length === beforeDirectApprovalDialogs,
+        "A new export after Clear must retain its new destination");
+      await click("Clear");
+      saveDestination = "/test/export.ustx";
+      lookupFailure = false;
+      await drop(["/test/stale.mscz"]);
+      lookupFailure = true;
+      await clickAndFlush("Export all complete projects");
+      const beforeBatchApprovalDialogs = calls.filter((call) => call.command === "plugin:dialog|save").length;
+      await clickInFile("stale.mscz", "Convert anyway");
+      check(last("pronunciation_export_bundle").target === "/test/stale.versebundle" &&
+        calls.filter((call) => call.command === "plugin:dialog|save").length === beforeBatchApprovalDialogs,
+        "Batch failure must retain its destination after Clear without reopening the save dialog");
+      await click("Clear");
       lookupFailure = false;
       await drop(["/test/limit.mscz"]);
       check(last("pronunciation_convert_files").useLectura === false,
@@ -524,6 +579,40 @@ async function run() {
       await clickInFile("limit.mscz", "Vocals only");
       check(last("pronunciation_export_svp").snapshotId === "browser-frozen:/test/limit.mscz",
         "A limit-only file exports its approved snapshot");
+      await click("Clear");
+      lookupFailure = false;
+      await drop(["/test/word.mscz"]);
+      lookupFailure = true;
+      await clickInFile("word.mscz", "Vocals only");
+      check(last("pronunciation_export_svp").snapshotId === "browser-frozen:/test/word.mscz",
+        "A word-level fallback must export vocals immediately");
+      check(!fileCard("word.mscz").textContent?.includes("Retry analysis") &&
+        !fileCard("word.mscz").textContent?.includes("Convert anyway"),
+        "A word-level fallback must not ask for a retry or approval");
+      check(fileCard("word.mscz").textContent?.includes("1 word needs review. First reported at staff 2, measure 19."),
+        "Word fallbacks show a deduplicated count and a readable location");
+      for (const action of ["Complete project", "Export all complete projects"]) {
+        await click("Clear");
+        lookupFailure = false;
+        await drop(["/test/word.mscz"]);
+        lookupFailure = true;
+        const before = calls.filter((c) => c.command === "pronunciation_export_bundle").length;
+        if (action === "Complete project") await clickInFile("word.mscz", action);
+        else await clickAndFlush(action);
+        check(calls.filter((c) => c.command === "pronunciation_export_bundle").length === before + 1 &&
+          last("pronunciation_export_bundle").snapshotId === "browser-frozen:/test/word.mscz",
+          "A word fallback must allow immediate single and batch bundle export");
+      }
+      await click("Clear");
+      lookupFailure = false;
+      await drop(["/test/vocalsfail.mscz"]);
+      lookupFailure = true;
+      await clickInFile("vocalsfail.mscz", "Vocals only");
+      const bundlesBeforeChoice = calls.filter((call) => call.command === "pronunciation_export_bundle").length;
+      await clickInFile("vocalsfail.mscz", "Convert anyway");
+      check(last("pronunciation_export_svp").snapshotId === "browser-frozen:/test/vocalsfail.mscz" &&
+        calls.filter((call) => call.command === "pronunciation_export_bundle").length === bundlesBeforeChoice,
+        "Convert anyway resumes the requested vocal export");
       await click("Clear");
       calls.length = 0;
       await choose("default");

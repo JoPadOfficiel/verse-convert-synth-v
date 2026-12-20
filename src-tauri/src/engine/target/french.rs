@@ -2025,6 +2025,28 @@ fn pronounce(note: &mut ProjectedNote, hint: &str) {
 fn bound_reading(notes: &[ProjectedNote], members: &[usize], key: &str) -> Option<String> {
     let hint = audited_lexical(key)?;
     let vowels = shared::vowel_count(&hint);
+    // Accept only dictionary-attested nasal variants that correspond to a
+    // written in/im attack, optionally followed by an explicitly sung e/es.
+    let nasal_written = candidate(&notes[members[0]].lyric)
+        .is_some_and(|part| part.ends_with("in") || part.ends_with("im"));
+    let nasal_prefix = hint.split_once("fr/ih fr/n").map(|(prefix, _)| prefix);
+    if nasal_written
+        && hint.matches("fr/ih fr/n").count() == 1
+        && nasal_prefix.is_some_and(|prefix| shared::vowel_count(prefix) == 0)
+    {
+        let nasal = hint.replace("fr/ih fr/n", "fr/in");
+        let ending = source(&notes[*members.last()?].lyric).map(|s| normalize(&s.raw))?;
+        for variant in 2..=8 {
+            let Some(reading) = lexical(&format!("{key}({variant})")) else {
+                continue;
+            };
+            let sung = reading == format!("{nasal} fr/ee")
+                && (ending.ends_with('e') || ending.ends_with("es"));
+            if (reading == nasal || sung) && shared::vowel_count(&reading) == members.len() {
+                return Some(reading);
+            }
+        }
+    }
     if matches_french_attack_count(key, vowels, members.len()) {
         return Some(hint);
     }
@@ -2033,7 +2055,21 @@ fn bound_reading(notes: &[ProjectedNote], members: &[usize], key: &str) -> Optio
         return None;
     }
     let ending = normalize(&tail.raw);
-    let base = if key == "encore" && matches!(ending.as_str(), "re" | "e") {
+    // A separate written consonant + e can carry a documented schwa.
+    // Require the exact final consonant and the attested extended reading.
+    let consonant = match ending.as_str() {
+        "me" => Some("fr/m"),
+        "ne" => Some("fr/n"),
+        "le" => Some("fr/l"),
+        "se" => Some("fr/s"),
+        "te" => Some("fr/t"),
+        "re" => Some("fr/r"),
+        _ => None,
+    };
+    let base = if (key == "encore" && matches!(ending.as_str(), "re" | "e"))
+        || (key.ends_with(&ending)
+            && consonant.is_some_and(|c| hint.split_whitespace().last() == Some(c)))
+    {
         key
     } else if ending.ends_with("es") && ending.chars().count() > 2 {
         key.strip_suffix('s')?
@@ -2162,11 +2198,7 @@ fn apply_inner(
     }
     // Curated sung layouts take priority. Other complete source words use the
     // native phonemizer's syllable allocation only when every attack has a vowel.
-    let complete_words = if automatic_recovery {
-        shared::automatic_words(notes)
-    } else {
-        shared::words(notes)
-    };
+    let complete_words = shared::automatic_words(notes);
     for members in complete_words {
         if !members
             .iter()
@@ -2755,6 +2787,62 @@ mod local_attack_layout_tests {
             ProjectedLyric::Source(source) => source.as_mut(),
             _ => panic!("expected a source lyric"),
         }
+    }
+
+    #[test]
+    fn dictionary_nasal_and_sung_schwa_follow_written_attacks() {
+        let mut notes = vec![
+            attack(0, "prin", None),
+            attack(1, "ces", None),
+            attack(2, "se,", None),
+        ];
+        source_mut(&mut notes[0]).syllabic = Some(Syllabic::Begin);
+        source_mut(&mut notes[1]).syllabic = Some(Syllabic::Middle);
+        let groups = shared::automatic_words(&notes);
+        assert_eq!(groups, vec![vec![0, 1, 2]]);
+        assert_eq!(
+            bound_reading(&notes, &groups[0], "princesse").as_deref(),
+            Some("fr/p fr/r fr/in fr/s fr/ae fr/s fr/ee")
+        );
+        let ids = vec!["a".into(), "b".into(), "c".into()];
+        apply_with_predictor(&mut notes, &ids, false, None);
+        assert!(
+            matches!(&notes[0].lyric, ProjectedLyric::Pronounced { text, phonemes, .. }
+            if text == "princesse" && phonemes.contains("fr/in") && phonemes.ends_with("fr/ee"))
+        );
+    }
+
+    #[test]
+    fn middle_end_recovery_preserves_the_complete_word() {
+        let mut notes = vec![
+            attack(0, "au", None),
+            attack(1, "ma", None),
+            attack(2, "rais", None),
+        ];
+        source_mut(&mut notes[0]).syllabic = Some(Syllabic::Single);
+        source_mut(&mut notes[1]).syllabic = Some(Syllabic::Middle);
+        source_mut(&mut notes[2]).syllabic = Some(Syllabic::End);
+        assert_eq!(shared::recovered_french_words(&notes), vec![vec![1, 2]]);
+        let ids = vec!["a".into(), "b".into(), "c".into()];
+        apply_with_predictor(&mut notes, &ids, false, None);
+        assert!(
+            matches!(&notes[1].lyric, ProjectedLyric::Pronounced { text, phonemes, .. }
+            if text == "marais" && phonemes == "fr/m fr/ah fr/r fr/ae")
+        );
+    }
+
+    #[test]
+    fn middle_end_recovery_refuses_an_interruption() {
+        let mut notes = vec![
+            attack(0, "au", None),
+            attack(1, "ma", None),
+            attack(2, "rais", None),
+        ];
+        source_mut(&mut notes[0]).syllabic = Some(Syllabic::Single);
+        source_mut(&mut notes[1]).syllabic = Some(Syllabic::Middle);
+        source_mut(&mut notes[2]).syllabic = Some(Syllabic::End);
+        notes[0].duration_ticks = 240;
+        assert!(shared::recovered_french_words(&notes).is_empty());
     }
 
     fn assert_not_recovered(mut notes: Vec<ProjectedNote>, word: &str) {
