@@ -142,6 +142,14 @@ const LECTURA_PHRASE_LIMITS = new Set([
   "FRENCH_LIAISON_PHRASE_LIMIT",
   "ENGLISH_READING_PHRASE_LIMIT",
 ]);
+const LECTURA_WORD_FALLBACKS = new Set([
+  "FRENCH_READING_WORD_FALLBACK",
+  "ENGLISH_READING_WORD_FALLBACK",
+]);
+
+export function isLecturaWordFallback(code: string): boolean {
+  return LECTURA_WORD_FALLBACKS.has(code);
+}
 
 export function isLecturaLookupFailure(code: string | undefined): boolean {
   return code !== undefined && LECTURA_LOOKUP_FAILURES.has(code);
@@ -153,7 +161,8 @@ export function lecturaExportIssue(file: FileResult) {
     .concat(file.tracks.flatMap((track) => track.warnings));
   return (
     diagnostics.find((warning) => isLecturaLookupFailure(warning.code)) ??
-    diagnostics.find((warning) => LECTURA_PHRASE_LIMITS.has(warning.code))
+    diagnostics.find((warning) => LECTURA_PHRASE_LIMITS.has(warning.code)) ??
+    diagnostics.find((warning) => isLecturaWordFallback(warning.code))
   );
 }
 

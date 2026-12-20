@@ -103,6 +103,7 @@ export default function App() {
   const [exportErrors, setExportErrors] = useState<Record<string, FileOperationError>>({});
   const [lecturaFallbackApprovals, setLecturaFallbackApprovals] = useState<Record<string, string>>({});
   const lecturaAnalysedSnapshots = useRef(new Map<string, string>());
+  const pendingLecturaExports = useRef(new Map<string, { kind: "bundle" | "vocals"; target?: string; outDir?: string }>());
   const [exportProgress, setExportProgress] = useState<
     Record<string, FileExportProgress>
   >({});
@@ -597,8 +598,12 @@ export default function App() {
     }
   }
 
-  async function exportOneBundle(item: FileResult, allowLocalFallback = false) {
+  async function exportOneBundle(item: FileResult, allowLocalFallback = false, savedTarget?: string) {
     if (!allowLocalFallback && needsLecturaChoice(item)) {
+      const previous = pendingLecturaExports.current.get(item.path);
+      if (previous?.kind !== "bundle" || previous.outDir !== outDir) {
+        pendingLecturaExports.current.set(item.path, { kind: "bundle", outDir, target: outDir ? defaultBundlePath(item.path, outDir) : undefined });
+      }
       setExportErrors((previous) => ({
         ...previous,
         [item.path]: "Resolve the pronunciation lookup warning before exporting this file.",
@@ -606,11 +611,12 @@ export default function App() {
       return;
     }
     if (!beginBusy()) return;
+    if (!allowLocalFallback) pendingLecturaExports.current.delete(item.path);
     setGlobalError(null);
     try {
-      const target = outDir
+      const target = savedTarget ?? (outDir
         ? defaultBundlePath(item.path, outDir)
-        : await chooseBundleTarget(item.path);
+        : await chooseBundleTarget(item.path));
       if (target) {
         let exportItem = item;
         if (!allowLocalFallback && !hasLecturaAnalysis(item)) {
@@ -638,6 +644,7 @@ export default function App() {
             candidate.path === item.path ? analysed : candidate,
           ));
           if (needsLecturaChoice(analysed)) {
+            pendingLecturaExports.current.set(item.path, { kind: "bundle", target, outDir });
             setExportProgress((previous) => {
               const next = { ...previous };
               delete next[item.path];
@@ -656,11 +663,15 @@ export default function App() {
   }
 
   async function exportManyBundles(paths: string[]) {
+    const bundlePaths = batchBundlePaths(paths, outDir);
     const unresolved = paths.filter((path) => {
       const item = items.find((candidate) => candidate.path === path);
       return item?.ok && needsLecturaChoice(item);
     });
     const exportablePaths = paths.filter((path) => !unresolved.includes(path));
+    for (const path of unresolved) {
+      pendingLecturaExports.current.set(path, { kind: "bundle", outDir, target: bundlePaths.get(path) ?? defaultBundlePath(path, outDir) });
+    }
     if (!exportablePaths.length) {
       setGlobalError("Resolve the pronunciation lookup warning for each affected file before exporting.");
       return;
@@ -679,7 +690,6 @@ export default function App() {
       return next;
     });
     try {
-      const bundlePaths = batchBundlePaths(exportablePaths, outDir);
       for (const path of exportablePaths) {
         const item = items.find((candidate) => candidate.path === path);
         if (!item?.ok) continue;
@@ -710,6 +720,7 @@ export default function App() {
           ));
           if (needsLecturaChoice(analysed)) {
             unresolved.push(path);
+            pendingLecturaExports.current.set(path, { kind: "bundle", outDir, target: bundlePaths.get(path) ?? defaultBundlePath(path, outDir) });
             setExportProgress((previous) => {
               const next = { ...previous };
               delete next[path];
@@ -752,8 +763,9 @@ export default function App() {
     } finally { void refreshLocalUsage(); endBusy(); }
   }
 
-  async function exportVocals(item: FileResult) {
-    if (needsLecturaChoice(item)) {
+  async function exportVocals(item: FileResult, allowLocalFallback = false) {
+    if (!allowLocalFallback && needsLecturaChoice(item)) {
+      pendingLecturaExports.current.set(item.path, { kind: "vocals" });
       setExportErrors((previous) => ({
         ...previous,
         [item.path]: "Resolve the pronunciation lookup warning before exporting this file.",
@@ -764,7 +776,7 @@ export default function App() {
     setGlobalError(null);
     try {
       let exportItem = item;
-      if (!hasLecturaAnalysis(item)) {
+      if (!allowLocalFallback && !hasLecturaAnalysis(item)) {
         setExportProgress((previous) => ({
           ...previous,
           [item.path]: {
@@ -789,6 +801,7 @@ export default function App() {
           candidate.path === item.path ? analysed : candidate,
         ));
         if (needsLecturaChoice(analysed)) {
+          pendingLecturaExports.current.set(item.path, { kind: "vocals" });
           setExportProgress((previous) => {
             const next = { ...previous };
             delete next[item.path];
@@ -1052,6 +1065,8 @@ export default function App() {
                   setExportErrors({});
                   setExportProgress({});
                   setLecturaFallbackApprovals({});
+                  pendingLecturaExports.current.clear();
+                  lecturaAnalysedSnapshots.current.clear();
                   setGlobalError(null);
                 }}
               >
@@ -1097,7 +1112,10 @@ export default function App() {
             onRetryLectura={(item) => void retryLiaisonAnalysis(item)}
             onConvertAnyway={(item) => {
               approveLocalFallback(item);
-              void exportOneBundle(item, true);
+              const pending = pendingLecturaExports.current.get(item.path);
+              pendingLecturaExports.current.delete(item.path);
+              if (pending?.kind === "vocals") void exportVocals(item, true);
+              else void exportOneBundle(item, true, pending?.outDir === outDir ? pending?.target : undefined);
             }}
             selected={selected}
             onToggleSelect={toggleSelect}

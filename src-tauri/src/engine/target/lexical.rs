@@ -165,6 +165,18 @@ fn same_source_row(left: &Lyric, right: &Lyric) -> bool {
         && right.line_break.is_none()
 }
 
+fn same_recovery_domain(left: &ProjectedNote, right: &ProjectedNote) -> bool {
+    let conflicted = |note: &ProjectedNote| {
+        note.source_evidence
+            .as_ref()
+            .and_then(|e| e.origin.as_ref())
+            .is_some_and(|origin| origin.lyric_conflict)
+    };
+    !conflicted(left)
+        && !conflicted(right)
+        && crate::engine::language::same_continuation_domain(left, right)
+}
+
 fn encoded_word_continues(left: &ProjectedLyric, right: &ProjectedLyric) -> bool {
     let (Some(left_source), Some(right_source)) = (encoded_lyric(left), encoded_lyric(right))
     else {
@@ -284,6 +296,10 @@ pub(crate) fn fragments(notes: &[ProjectedNote]) -> Vec<bool> {
             };
             let first = source(&notes[head].lyric).unwrap();
             let second = source(&notes[next].lyric).unwrap();
+            if right && second.syllabic.is_none() && same_source_row(first, second) {
+                result[head] = true;
+                result[next] = true;
+            }
             let dashed_pair = first.syllabic != Some(Syllabic::Single)
                 && second.syllabic != Some(Syllabic::Single)
                 && ((first.syllabic.is_none() && right) || (second.syllabic.is_none() && left));
@@ -412,6 +428,12 @@ fn words_impl(notes: &[ProjectedNote], allow_unmarked_tail: bool) -> Vec<Vec<usi
             if candidate(&notes[next].lyric).is_none() {
                 break;
             }
+            if !source(&notes[current].lyric)
+                .zip(source(&notes[next].lyric))
+                .is_some_and(|(left, right)| same_source_row(left, right))
+            {
+                break;
+            }
             match binding(&notes[next].lyric) {
                 Some((true, continues)) => {
                     members.push(next);
@@ -423,15 +445,22 @@ fn words_impl(notes: &[ProjectedNote], allow_unmarked_tail: bool) -> Vec<Vec<usi
                 }
                 Some((false, false))
                     if allow_unmarked_tail
+                        && same_recovery_domain(&notes[head], &notes[next])
+                        && members
+                            .iter()
+                            .all(|&member| same_recovery_domain(&notes[head], &notes[member]))
                         && source(&notes[next].lyric)
                             .is_some_and(|lyric| lyric.syllabic.is_none())
                         && source(&notes[current].lyric).is_some_and(|lyric| {
                             matches!(lyric.syllabic, Some(Syllabic::Begin | Syllabic::Middle))
                         }) =>
                 {
-                    if next_attack(notes, next).is_some_and(|after| {
-                        binding(&notes[after].lyric).is_some_and(|(left, _)| left)
-                    }) {
+                    if !ends_source_phrase(&notes[next].lyric)
+                        && next_attack(notes, next).is_some_and(|after| {
+                            same_recovery_domain(&notes[head], &notes[after])
+                                && binding(&notes[after].lyric).is_some_and(|(left, _)| left)
+                        })
+                    {
                         // The unmarked token is inside a still-bound fragment run,
                         // so it is not safe to treat it as the terminal syllable.
                         break;
@@ -442,7 +471,14 @@ fn words_impl(notes: &[ProjectedNote], allow_unmarked_tail: bool) -> Vec<Vec<usi
                     // routing may recover that terminal fragment without
                     // changing the source lyric objects themselves.
                     members.push(next);
-                    result.push(members);
+                    let key = preferred_joined_key(
+                        notes,
+                        &members,
+                        crate::engine::language::known_lexeme,
+                    );
+                    if crate::engine::language::known_lexeme(&key) {
+                        result.push(members);
+                    }
                     break;
                 }
                 _ => break,
@@ -458,11 +494,11 @@ pub(crate) fn words(notes: &[ProjectedNote]) -> Vec<Vec<usize>> {
     words_impl(notes, false)
 }
 
-/// Automatic bilingual routing accepts one narrowly recoverable malformed word:
-/// an explicit Begin/Middle followed immediately by an unmarked touching tail.
-/// Existing explicit monolingual profile behavior keeps the stricter `words`.
+/// Local routing and French rendering share attested repairs. Remote
+/// pronunciation still requires the stricter source bindings in `words`.
 pub(crate) fn automatic_words(notes: &[ProjectedNote]) -> Vec<Vec<usize>> {
     let mut groups = words_impl(notes, true);
+    groups.extend(recovered_french_words(notes));
     for members in encoded_word_groups(notes) {
         if members
             .windows(2)
@@ -474,6 +510,60 @@ pub(crate) fn automatic_words(notes: &[ProjectedNote]) -> Vec<Vec<usize>> {
         }
     }
     groups.sort_by_key(|members| members[0]);
+    groups
+}
+
+/// A malformed Middle/End pair is locally recoverable only after an
+/// independent preceding word and when the complete spelling is attested.
+/// This evidence is not sufficient for transfer to a provider.
+pub(crate) fn recovered_french_words(notes: &[ProjectedNote]) -> Vec<Vec<usize>> {
+    let mut groups = Vec::new();
+    for head in 1..notes.len() {
+        let Some(first) = source(&notes[head].lyric) else {
+            continue;
+        };
+        if first.syllabic != Some(Syllabic::Middle) || ends_source_phrase(&notes[head].lyric) {
+            continue;
+        }
+        let mut previous = head - 1;
+        while notes[previous].lyric.continues_previous_note() {
+            if previous == 0
+                || !touches(&notes[previous - 1], &notes[previous])
+                || !same_recovery_domain(&notes[head], &notes[previous])
+            {
+                break;
+            }
+            previous -= 1;
+        }
+        if !standalone_word(&notes[previous].lyric)
+            || !touches(&notes[head - 1], &notes[head])
+            || !same_recovery_domain(&notes[previous], &notes[head])
+            || !source(&notes[previous].lyric)
+                .is_some_and(|previous| same_source_row(previous, first))
+            || candidate(&notes[head].lyric).is_none()
+        {
+            continue;
+        }
+        let Some(tail) = next_attack(notes, head) else {
+            continue;
+        };
+        if !source(&notes[tail].lyric).is_some_and(|last| {
+            last.syllabic == Some(Syllabic::End) && same_source_row(first, last)
+        }) || !same_recovery_domain(&notes[head], &notes[tail])
+            || candidate(&notes[tail].lyric).is_none()
+            || raw_text(&notes[tail].lyric).is_some_and(|t| {
+                t.trim_start()
+                    .starts_with([',', '.', ';', ':', '!', '?', '…'])
+            })
+            || (head + 1..tail).any(|i| !same_recovery_domain(&notes[head], &notes[i]))
+        {
+            continue;
+        }
+        let members = vec![head, tail];
+        if super::french::lexical(&joined_key(notes, &members)).is_some() {
+            groups.push(members);
+        }
+    }
     groups
 }
 
@@ -764,12 +854,16 @@ pub(super) fn apply_provider_readings(
                         );
                         diagnostics.push(Diagnostic {
                             code: if language == "fr" {
-                                crate::engine::lectura::LOOKUP_FAILED
+                                crate::engine::lectura::FRENCH_WORD_FALLBACK
                             } else {
-                                crate::engine::lectura::ENGLISH_LOOKUP_FAILED
+                                crate::engine::lectura::ENGLISH_WORD_FALLBACK
                             }.into(),
                             severity: DiagnosticSeverity::Warning,
-                            message: "The Lectura reading was unavailable or incompatible with the syllable layout. Verse kept the local pronunciation.".into(),
+                            message: if hint.is_empty() {
+                                "Lectura did not provide a usable phonetic reading. The existing note text and pronunciation were retained."
+                            } else {
+                                "The Lectura reading does not fit the sung syllables. The existing note text and pronunciation were retained."
+                            }.into(),
                             source_id: Some(note_ids[members[0]].clone()),
                         });
                         continue;
@@ -805,7 +899,11 @@ pub(super) fn apply_provider_readings(
                 }
                 let error = failure.err().unwrap_or(Failure::InvalidResponse);
                 diagnostics.push(Diagnostic {
-                    code: if language == "fr" {
+                    code: if error == Failure::Limit && language == "fr" {
+                        crate::engine::lectura::PHRASE_LIMIT
+                    } else if error == Failure::Limit {
+                        crate::engine::lectura::ENGLISH_PHRASE_LIMIT
+                    } else if language == "fr" {
                         crate::engine::lectura::LOOKUP_FAILED
                     } else {
                         crate::engine::lectura::ENGLISH_LOOKUP_FAILED
@@ -885,7 +983,59 @@ mod tests {
         assert_eq!(output[1], notes[1]);
         assert_eq!(local.len(), 1);
         assert_eq!(warnings.len(), 1);
+        assert_eq!(
+            warnings[0].code,
+            crate::engine::lectura::ENGLISH_WORD_FALLBACK
+        );
         assert_eq!(warnings[0].source_id.as_deref(), Some("two"));
+    }
+
+    #[test]
+    fn two_provider_vowels_do_not_replace_three_sung_attacks() {
+        use crate::engine::lectura::{Failure, Label, LiaisonPredictor};
+        struct Spoken;
+        impl LiaisonPredictor for Spoken {
+            fn supports_pronunciations(&self) -> bool {
+                true
+            }
+            fn predict(&self, _: &[String]) -> Result<Vec<Label>, Failure> {
+                Err(Failure::Unavailable)
+            }
+            fn predict_pronunciations(
+                &self,
+                _: &[String],
+                _: &'static str,
+            ) -> Result<Vec<String>, Failure> {
+                Ok(vec!["fr/p fr/r fr/in fr/s fr/ae fr/s".into()])
+            }
+        }
+        let notes = vec![
+            source_note(0, "prin", Some(Syllabic::Begin)),
+            source_note(480, "ces", Some(Syllabic::Middle)),
+            source_note(960, "se", Some(Syllabic::End)),
+        ];
+        let mut output = notes.clone();
+        pronounce_word(
+            &mut output,
+            &[0, 1, 2],
+            "princesse",
+            "fr/p fr/r fr/in fr/s fr/ae fr/s fr/ee",
+        );
+        let expected = output.clone();
+        let warnings = apply_provider_readings(
+            &mut output,
+            &notes,
+            &["a".into(), "b".into(), "c".into()],
+            &[true; 3],
+            "fr",
+            &Spoken,
+            &mut vec![],
+        );
+        assert_eq!(output, expected);
+        assert_eq!(
+            warnings[0].code,
+            crate::engine::lectura::FRENCH_WORD_FALLBACK
+        );
     }
 
     #[test]
@@ -1077,6 +1227,84 @@ mod tests {
     }
 
     #[test]
+    fn unrelated_verse_fragment_does_not_block_recovered_tail() {
+        let mut notes = [
+            source_note(0, "At", Some(Syllabic::Begin)),
+            source_note(480, "tlas", None),
+            source_note(960, "s", Some(Syllabic::End)),
+        ];
+        if let ProjectedLyric::Source(lyric) = &mut notes[2].lyric {
+            lyric.verse = 2;
+        }
+        assert_eq!(automatic_words(&notes), vec![vec![0, 1]]);
+    }
+
+    #[test]
+    fn middle_end_recovery_follows_a_touching_proven_hold() {
+        let mut hold = source_note(480, "unused", None);
+        hold.lyric = ProjectedLyric::Extension;
+        let mut notes = [
+            source_note(0, "au", Some(Syllabic::Single)),
+            hold,
+            source_note(960, "ma", Some(Syllabic::Middle)),
+            source_note(1440, "rais", Some(Syllabic::End)),
+        ];
+        assert_eq!(recovered_french_words(&notes), vec![vec![2, 3]]);
+        notes[0].duration_ticks = 240;
+        assert!(recovered_french_words(&notes).is_empty());
+    }
+
+    #[test]
+    fn middle_end_recovery_respects_punctuation_inside_the_pair() {
+        for (start, end) in [("ma,", "rais"), ("ma", ".rais")] {
+            let notes = [
+                source_note(0, "au", Some(Syllabic::Single)),
+                source_note(480, start, Some(Syllabic::Middle)),
+                source_note(960, end, Some(Syllabic::End)),
+            ];
+            assert!(recovered_french_words(&notes).is_empty());
+        }
+    }
+
+    #[test]
+    fn recovered_unmarked_tail_never_transfers_as_a_word() {
+        use crate::engine::lectura::{Failure, Label, LiaisonPredictor};
+        struct Never;
+        impl LiaisonPredictor for Never {
+            fn supports_pronunciations(&self) -> bool {
+                true
+            }
+            fn predict(&self, _: &[String]) -> Result<Vec<Label>, Failure> {
+                panic!("unexpected lookup")
+            }
+            fn predict_pronunciations(
+                &self,
+                _: &[String],
+                _: &'static str,
+            ) -> Result<Vec<String>, Failure> {
+                panic!("recovered fragments must not be sent")
+            }
+        }
+        let notes = vec![
+            source_note(0, "prin", Some(Syllabic::Begin)),
+            source_note(480, "ces", Some(Syllabic::Middle)),
+            source_note(960, "se,", None),
+            source_note(1440, "autre", Some(Syllabic::End)),
+        ];
+        assert_eq!(automatic_words(&notes), vec![vec![0, 1, 2]]);
+        let mut output = notes.clone();
+        apply_provider_readings(
+            &mut output,
+            &notes,
+            &["a".into(), "b".into(), "c".into(), "d".into()],
+            &[true; 4],
+            "fr",
+            &Never,
+            &mut vec![],
+        );
+    }
+
+    #[test]
     fn automatic_words_do_not_stop_before_a_bound_fragment_tail() {
         let notes = [
             source_note(0, "At", Some(Syllabic::Begin)),
@@ -1084,6 +1312,16 @@ mod tests {
             source_note(960, "s", Some(Syllabic::End)),
         ];
         assert!(automatic_words(&notes).is_empty());
+    }
+
+    #[test]
+    fn unmarked_tail_requires_an_attested_complete_spelling() {
+        let notes = [
+            source_note(0, "zzqq", Some(Syllabic::Begin)),
+            source_note(480, "xyz,", None),
+        ];
+        assert!(automatic_words(&notes).is_empty());
+        assert!(fragments(&notes).iter().all(|fragment| *fragment));
     }
 
     #[test]

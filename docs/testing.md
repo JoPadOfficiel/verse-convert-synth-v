@@ -576,6 +576,11 @@ broaden an allowlist merely to make a corpus total green.
 
 ## Lectura reading verification
 
+Word-level fallback warnings must not block export or mask a simultaneous
+service failure. Check both profiles with repeated source-owned split words,
+and verify that uncertain recovered fragments are never transferred. A sung
+schwa must be present in the pinned dictionary and have a written attack.
+
 The ignored private comparison requires explicit authorization to transfer
 eligible French and English phrases to Lectura. Run it with:
 

@@ -182,6 +182,20 @@ singer/database configuration.
 
 ### French DiffSinger Millefeuille
 
+An incompatible individual Lectura word reading retains the local reading and
+emits `FRENCH_READING_WORD_FALLBACK` or `ENGLISH_READING_WORD_FALLBACK`.
+It does not require export approval or another lookup. A service failure still
+uses the corresponding lookup-failure code and requires an explicit choice.
+Source-attested malformed word boundaries may be recovered locally when the
+written evidence and dictionary support them; recovery alone does not permit
+transferring those fragments to Lectura. French sung variants require a
+dictionary-attested reading and a matching written attack layout. For example,
+the three written attacks of `prin/ces/se` can select an attested nasal
+reading with a final schwa. A two-vowel spoken reading cannot replace it.
+For a separate final `me`, `ne`, `le`, `se`, `te` or `re` attack, the
+consonant must match the end of the base reading and the dictionary must
+attest the exact extension with `fr/ee`. A held note adds no vowel.
+
 Choose **Settings → Pronunciation → French DiffSinger Millefeuille**
 for French lyrics intended for a compatible DiffSinger bank. Every vocal lane,
 including Bass and additional voices, selects
@@ -407,6 +421,9 @@ messages exclude request and response text. Both languages share the same
 budget and `lire` counters.
 
 The sealed in-memory analysis retains its complete projection and warnings.
+Preparing a complete project from that analysis has a separate 120-second
+budget for validation, project preparation and renderer discovery. Audio
+rendering has its own aggregate limit. Cancellation remains active throughout.
 Direct, batch and bundle exports reuse it without remote calls, while source,
 settings, memory, digest, cancellation and deadline checks remain authoritative.
 Retained analysis outcomes have a 256 MiB aggregate fingerprint-size budget in
