@@ -201,6 +201,8 @@ Neither option opens or changes the installed consumer or private projects.
 `--fixtures-only` runs the existing pronunciation lifecycle tests without Cargo
 when both `VERSE_OPENUTAU_EXACT_HINT_FIXTURE` (Verse-generated TSV) and
 `VERSE_OPENUTAU_PRONUNCIATION_FIXTURE` (Verse-generated USTX) already exist.
+It uses the five committed synthetic multilingual USTX fixtures; a Rust test
+checks those fixtures against current Verse exports.
 The default full mode retains their existing Cargo generation and untrained
 timing scaffolds. These are separate from the model-free native sidecar; passing
 the latter does not establish DiffSinger acoustic quality or beta real-bank

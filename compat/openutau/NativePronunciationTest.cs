@@ -101,6 +101,17 @@ namespace OpenUtau.App {
         }
 
         [Theory]
+        [InlineData("es", "jodí'o", "x o D i o")]
+        [InlineData("pt", "brigado", "b r i g a d u")]
+        public void LocalEditionHintsReachNativeLifecycle(string language, string word, string hint) {
+            using var bank = new SyntheticSinger(language, word, true);
+            var actual = RunNative(CreateConsumer(language), bank, word + "[" + hint + "]");
+            Assert.Equal(hint.Split(' ').Select(bank.Alias), actual.phonemes.Select(p => p.phoneme));
+            Assert.Equal(hint.Split(' ').Select(p => bank.Token(bank.Alias(p))),
+                actual.phonemes.Select(p => bank.Singer.PhonemeTokenize(p.phoneme)));
+        }
+
+        [Theory]
         [InlineData("ciel", "fr/s fr/y fr/ae fr/l")]
         [InlineData("yeux", "fr/y fr/ee")]
         [InlineData("yeux", "fr/z fr/y fr/ee")]
@@ -112,6 +123,12 @@ namespace OpenUtau.App {
         [InlineData("chantons", "fr/sh fr/en fr/t fr/on")]
         [InlineData("princesse", "fr/p fr/r fr/in fr/s fr/ae fr/s fr/ee")]
         [InlineData("marais", "fr/m fr/ah fr/r fr/ae")]
+        [InlineData("p'tit", "fr/p fr/t fr/ih")]
+        [InlineData("maint'", "fr/m fr/in fr/t")]
+        [InlineData("nant", "fr/n fr/en")]
+        [InlineData("j'vais", "fr/j fr/v fr/ae")]
+        [InlineData("j'peux", "fr/sh fr/p fr/ee")]
+        [InlineData("r'garde", "fr/r fr/g fr/ah fr/r fr/d")]
         public void FrenchWholeWordHintSurvivesNativeLifecycle(string word, string hint) {
             using var bank = new SyntheticSinger("fr", word, true);
             var result = RunNative(CreateConsumer("fr"), bank, word + "[" + hint + "]");
@@ -145,6 +162,7 @@ namespace OpenUtau.App {
             "en" => new DiffSingerEnglishPhonemizer(),
             "es" => new DiffSingerSpanishPhonemizer(),
             "pt" => new DiffSingerPortuguesePhonemizer(),
+            "de" => new DiffSingerGermanPhonemizer(),
             _ => throw new ArgumentException("Unexpected fixture language", nameof(language)),
         };
 
@@ -191,7 +209,7 @@ namespace OpenUtau.App {
                 string missingDuration = null, string missingAcoustic = null) {
                 Root = Path.Combine(Path.GetTempPath(), "verse-synthetic-singer-" + Guid.NewGuid());
                 prefix = prefixed ? language + "/" : "";
-                var symbols = (language == "fr" ? "SP AP s y ae l ee b en in n oo z sh t on ih r ou k p m ah" : language == "en" ? "SP AP r iy d" : "SP AP a e i o u b B d D g G s k l m t S").Split(' ');
+                var symbols = (language == "fr" ? "SP AP s y ae l ee b en in n oo z sh t on ih r ou k p m ah j v g d" : language == "en" ? "SP AP r iy d g ow ah n" : language == "de" ? "SP AP g ee ts" : "SP AP a e i o u b B d D g G s k l m t S p x r").Split(' ');
                 inventory = symbols.Select(Alias).ToArray();
                 Directory.CreateDirectory(Root);
                 try {
@@ -205,8 +223,8 @@ namespace OpenUtau.App {
                     File.WriteAllLines(Path.Combine(durationRoot, "phonemes.txt"),
                         inventory.Where(p => missingDuration == null || p != Alias(missingDuration)));
                     var dictionary = "symbols:\n" + string.Concat(symbols.Select(symbol =>
-                        $"  - {{symbol: '{Alias(symbol)}', type: {((symbol is "SP" or "AP" or "a" or "e" or "i" or "o" or "u" or "ae" or "ee" or "en" or "in" or "ah" or "oo" or "on" or "ih" or "ou" or "iy") ? "vowel" : "consonant")}}}\n"));
-                    dictionary += $"entries:\n  - grapheme: '{word}'\n    phonemes: [SP]\n";
+                        $"  - {{symbol: '{Alias(symbol)}', type: {((symbol is "SP" or "AP" or "ow" or "a" or "e" or "i" or "o" or "u" or "ae" or "ee" or "en" or "in" or "ah" or "oo" or "on" or "ih" or "ou" or "iy") ? "vowel" : "consonant")}}}\n"));
+                    dictionary += $"entries:\n  - grapheme: '{word.Replace("'", "''")}'\n    phonemes: [SP]\n";
                     File.WriteAllText(Path.Combine(durationRoot, "dsdict-" + language + (language == "fr" ? "-millefeuille" : "") + ".yaml"), dictionary);
                     File.WriteAllBytes(Path.Combine(durationRoot, "linguistic.onnx"), Convert.FromBase64String(LinguisticModel));
                     File.WriteAllBytes(Path.Combine(durationRoot, "duration.onnx"), Convert.FromBase64String(DurationModel));
@@ -285,6 +303,10 @@ namespace OpenUtau.App {
         [InlineData("fr", "ciel", "fr/s fr/y fr/ae fr/l", "DiffSinger French Millefeuille Phonemizer")]
         [InlineData("pt", "acho", "a S u", "DiffSinger Portuguese Phonemizer")]
         [InlineData("en", "read", "en/r en/iy en/d", "DiffSinger English Phonemizer")]
+        [InlineData("en", "goin'", "en/g en/ow en/ah en/n", "DiffSinger English Phonemizer")]
+        [InlineData("es", "pa'l", "p a l", "DiffSinger Spanish Phonemizer")]
+        [InlineData("pt", "d'ocê", "d o s e", "DiffSinger Portuguese Phonemizer")]
+        [InlineData("de", "geht's", "g ee ts", "DiffSinger German Phonemizer")]
         public void ConfirmedReadingRoundTripPreservesNativeSymbolsAndMusicalFields(
             string language, string word, string hint, string phonemizer) {
             using var bank = new SyntheticSinger(language, word, language is "fr" or "en");
@@ -300,6 +322,33 @@ namespace OpenUtau.App {
             Assert.Equal(hint.Split(' ').Select(phone => phone.Contains('/') ? phone : bank.Alias(phone)),
                 RunNative(CreateConsumer(language), bank, restored.lyric).phonemes.Select(p => p.phoneme));
             // This proves native consumption/round-trip, never listening approval.
+        }
+
+        [Fact]
+        public void VerseMultilingualExportsReachNativeConsumers() {
+            string root = Environment.GetEnvironmentVariable("VERSE_MULTILINGUAL_FIXTURES")!;
+            Assert.False(string.IsNullOrEmpty(root));
+            foreach (var (language, word, hint) in new[] {
+                ("fr", "j'peux", "fr/sh fr/p fr/ee"),
+                ("en", "goin’", "en/g en/ow en/ah en/n"),
+                ("es", "pa'l", "p a l"),
+                ("pt", "d'ocê", "d o s e"),
+                ("de", "geht's", ""),
+            }) {
+                var project = Yaml.DefaultDeserializer.Deserialize<UProject>(
+                    File.ReadAllText(Path.Combine(root, language + ".ustx")));
+                var note = Assert.Single(Assert.Single(project.voiceParts!).notes);
+                var consumer = CreateConsumer(language);
+                Assert.Equal(consumer.GetType().FullName, Assert.Single(project.tracks).phonemizer);
+                Assert.Equal(0, note.position);
+                Assert.Equal(480, note.duration);
+                Assert.Equal(60, note.tone);
+                Assert.Equal(hint.Length == 0 ? word : word + "[" + hint + "]", note.lyric);
+                if (hint.Length == 0) continue; // German remains native G2P fallback.
+                using var bank = new SyntheticSinger(language, word, language is "fr" or "en");
+                var actual = RunNative(consumer, bank, note.lyric).phonemes.Select(p => p.phoneme);
+                Assert.Equal(hint.Split(' ').Select(p => p.Contains('/') ? p : bank.Alias(p)), actual);
+            }
         }
 
         [Fact]

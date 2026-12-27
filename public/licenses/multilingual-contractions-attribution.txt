@@ -1,0 +1,26 @@
+Written contraction data
+
+Adapted from English Wiktionary contributors through Kaikki:
+https://kaikki.org/dictionary/Spanish/
+https://kaikki.org/dictionary/Portuguese/
+https://kaikki.org/dictionary/German/
+
+The exact source page links, transcriptions, modifications and exclusions are
+recorded in docs/multilingual-contractions/evidence-*.jsonl and audit.json.
+The adapted indexes and evidence are distributed under CC BY-SA 4.0:
+https://creativecommons.org/licenses/by-sa/4.0/
+The license text is included in cc-by-sa-4.0.txt.
+
+OpenUtau 0.1.569 was inspected for native symbol compatibility. Its G2P packs
+and voicebank data are not included in the adapted indexes.
+
+Additional local editions: Spanish, Portuguese and German Wiktionary
+contributors through Kaikki:
+https://kaikki.org/eswiktionary/
+https://kaikki.org/ptwiktionary/
+https://kaikki.org/dewiktionary/
+Adaptations, source links and exclusions: docs/local-contractions/ and
+docs/local-contractions.md. These adapted indexes use CC BY-SA 4.0.
+Independent corroboration was inspected in:
+https://github.com/devio-at/german-ipa-dict (CC BY-SA, version unspecified)
+https://github.com/msamribeiro/pt-lex (MIT; notice in the source snapshot)

@@ -73,6 +73,10 @@ if [[ "$MODE" == fixtures-only ]]; then
   cp "$VERSE_OPENUTAU_PRONUNCIATION_FIXTURE" "$WORK/verse-four-languages.ustx"
   export VERSE_OPENUTAU_EXACT_HINT_FIXTURE="$WORK/verse-exact-mfa-hints.tsv"
   export VERSE_OPENUTAU_PRONUNCIATION_FIXTURE="$WORK/verse-four-languages.ustx"
+  # These synthetic Verse exports let the native consumer run without Cargo.
+  export VERSE_MULTILINGUAL_FIXTURES="$WORK/verse-multilingual-fixtures"
+  mkdir "$VERSE_MULTILINGUAL_FIXTURES"
+  cp "$ROOT/compat/openutau/fixtures/multilingual/"*.ustx "$VERSE_MULTILINGUAL_FIXTURES/"
 fi
 
 git -C "$WORK" init -q
@@ -108,6 +112,10 @@ if [[ "$MODE" != native-only ]]; then
   FILTER="$FILTER|FullyQualifiedName~NativePronunciationTest"
 fi
 if [[ "$MODE" == full ]]; then
+  export VERSE_MULTILINGUAL_FIXTURES="$WORK/verse-multilingual-fixtures"
+  VERSE_SYNTH_RENDER_DIR="$VERSE_MULTILINGUAL_FIXTURES" cargo test \
+    --manifest-path "$ROOT/src-tauri/Cargo.toml" --locked --test multilingual_contractions \
+    export_native_render_fixtures -- --ignored
   export VERSE_OPENUTAU_EXACT_HINT_FIXTURE="$WORK/verse-exact-mfa-hints.tsv"
   # Rust applies the pinned lexical evidence; native tests consume those results
   # with a synthetic singer and embedded, untrained ONNX timing scaffolds.
@@ -149,6 +157,9 @@ if [[ -n "$RESULTS" ]]; then
       echo "pronunciation_tests_blob=$(git -C "$WORK" hash-object "$WORK/OpenUtau.Test/App/NativePronunciationTest.cs")"
       echo "hint_fixture_blob=$(git -C "$WORK" hash-object "$VERSE_OPENUTAU_EXACT_HINT_FIXTURE")"
       echo "project_fixture_blob=$(git -C "$WORK" hash-object "$VERSE_OPENUTAU_PRONUNCIATION_FIXTURE")"
+      for lang in fr en es pt de; do
+        echo "multilingual_${lang}_fixture_blob=$(git -C "$WORK" hash-object "$VERSE_MULTILINGUAL_FIXTURES/$lang.ustx")"
+      done
     fi
     echo "installed_application_used=false"
     echo "acoustic_render=false"
@@ -190,7 +201,7 @@ if sys.argv[3] != "native-only":
     prefix = "OpenUtau.App.NativePronunciationTest."
     expected = set()
     def case(method, **arguments):
-        values = [key + ": " + (str(value) if isinstance(value, bool) else json.dumps(value))
+        values = [key + ": " + (str(value) if isinstance(value, bool) else json.dumps(value, ensure_ascii=False))
                   for key, value in arguments.items()]
         expected.add(prefix + method + ("(" + ", ".join(values) + ")" if values else ""))
     hints = (
@@ -213,23 +224,33 @@ if sys.argv[3] != "native-only":
                        ("encore", "fr/z fr/en fr/k fr/oo fr/r"), ("chantons", "fr/sh fr/en fr/t fr/on"),
                        ("blancs", "fr/b fr/l fr/en"), ("noel", "fr/n fr/oo fr/ae fr/l"),
                        ("princesse", "fr/p fr/r fr/in fr/s fr/ae fr/s fr/ee"),
-                       ("marais", "fr/m fr/ah fr/r fr/ae")):
+                       ("marais", "fr/m fr/ah fr/r fr/ae"), ("p'tit", "fr/p fr/t fr/ih"),
+                       ("maint'", "fr/m fr/in fr/t"), ("nant", "fr/n fr/en"),
+                       ("j'vais", "fr/j fr/v fr/ae"), ("j'peux", "fr/sh fr/p fr/ee"),
+                       ("r'garde", "fr/r fr/g fr/ah fr/r fr/d")):
         case("FrenchWholeWordHintSurvivesNativeLifecycle", word=word, hint=hint)
     for word, reading in (("yeux", "y ee"), ("jeu", "j ee")):
         case("FrenchEmbeddedDictionaryAttestsTheVowelBeforeContextualLiaison", word=word, expected=reading)
     for alias in ("fr/i", "fr/el"):
         case("InvalidFrenchAliasIsRefused", alias=alias)
+    for language, word, hint in (("es", "jodí'o", "x o D i o"), ("pt", "brigado", "b r i g a d u")):
+        case("LocalEditionHintsReachNativeLifecycle", language=language, word=word, hint=hint)
     for language, word, hint, phonemizer in (
         ("fr", "ciel", "fr/s fr/y fr/ae fr/l", "DiffSinger French Millefeuille Phonemizer"),
         ("pt", "acho", "a S u", "DiffSinger Portuguese Phonemizer"),
         ("en", "read", "en/r en/iy en/d", "DiffSinger English Phonemizer"),
+        ("en", "goin'", "en/g en/ow en/ah en/n", "DiffSinger English Phonemizer"),
+        ("es", "pa'l", "p a l", "DiffSinger Spanish Phonemizer"),
+        ("pt", "d'ocê", "d o s e", "DiffSinger Portuguese Phonemizer"),
+        ("de", "geht's", "g ee ts", "DiffSinger German Phonemizer"),
     ):
         case("ConfirmedReadingRoundTripPreservesNativeSymbolsAndMusicalFields",
              language=language, word=word, hint=hint, phonemizer=phonemizer)
     case("PortugueseExactHintSurvivesNativeParsingAndRoundTrip")
     case("VerseExportResolvesEveryNativeWordOverride")
+    case("VerseMultilingualExportsReachNativeConsumers")
     pronunciation_names = [name for name in names if name.startswith(prefix)]
-    assert len(expected) == 52
+    assert len(expected) == 65
     assert len(pronunciation_names) == len(expected) and set(pronunciation_names) == expected, "Incomplete or substituted native pronunciation case set"
     assert len(results) == len(native_names) + len(expected), "Unexpected full native receipt count"
 print(f"Qualified {sys.argv[2]}: {len(results)} passed native tests")

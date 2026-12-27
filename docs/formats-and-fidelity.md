@@ -169,6 +169,12 @@ classified word receives the corresponding French Millefeuille, English,
 Spanish, Portuguese or German DiffSinger route. A
 compatible multilingual singer still has to be assigned in OpenUtau.
 
+[Written contractions in Spanish, Portuguese and German](multilingual-contractions.md)
+documents the qualified native hints, German bank-dependent fallback and
+the optional acoustic check. These indexes run after language ownership.
+The [local edition extension](local-contractions.md) records the current
+counts, bank qualification and source licenses.
+
 German uses local lexical and phrase cues. Verse delegates its pronunciations
 to the native [German DiffSinger phonemizer](https://github.com/openutau/OpenUtau/blob/0.1.576/OpenUtau.Core/DiffSinger/Phonemizers/DiffSingerGermanPhonemizer.cs).
 The German route covers a narrower vocabulary than the four statistical models.
@@ -181,6 +187,10 @@ singer will switch languages acoustically without the corresponding native
 singer/database configuration.
 
 ### French DiffSinger Millefeuille
+
+Written contractions use an exact local table with per-attack hints. See
+[Written French contractions and English readings](written-contractions.md) for
+coverage, source licenses, fallback and Lectura boundaries.
 
 An incompatible individual Lectura word reading retains the local reading and
 emits `FRENCH_READING_WORD_FALLBACK` or `ENGLISH_READING_WORD_FALLBACK`.

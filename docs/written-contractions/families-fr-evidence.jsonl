@@ -1,0 +1,400 @@
+{"base": "appelé", "family": "internal_e", "hint": "fr/ah fr/p fr/l fr/eh", "source_pages": ["crase"], "word": "app'lé"}
+{"base": "atelier", "family": "internal_e", "hint": "fr/ah fr/t fr/l fr/y fr/eh", "source_pages": ["schwa", "élider", "élision"], "word": "at'lier"}
+{"base": "besoin", "family": "internal_e", "hint": "fr/b fr/z fr/w fr/in", "source_pages": ["gangsta rap", "monstre", "rodave", "zhomme"], "word": "b'soin"}
+{"base": "boulevard", "family": "internal_e", "hint": "fr/b fr/ou fr/l fr/v fr/ah fr/r", "source_pages": ["dégingandé"], "word": "boul'vard"}
+{"base": "cela", "family": "internal_e", "hint": "fr/s fr/l fr/ah", "source_pages": ["Marly-Gomont", "Paname", "c’la", "enfuya"], "word": "c'la"}
+{"base": "celui", "family": "internal_e", "hint": "fr/s fr/l fr/uy fr/ih", "source_pages": ["refiler la comète"], "word": "c'lui"}
+{"base": "tait", "family": "prefix", "hint": "fr/s fr/t fr/ae", "source_pages": ["allable", "avoir pour son dire", "boîte à lait", "chihuahua", "plotte", "être porté sur la créature"], "word": "c'tait"}
+{"base": "chemin", "family": "internal_e", "hint": "fr/sh fr/m fr/in", "source_pages": ["cenne"], "word": "ch'min"}
+{"base": "chemins", "family": "internal_e", "hint": "fr/sh fr/m fr/in", "source_pages": ["légume"], "word": "ch'mins"}
+{"base": "chemise", "family": "internal_e", "hint": "fr/sh fr/m fr/ih fr/z", "source_pages": ["bartelle"], "word": "ch'mise"}
+{"base": "cheval", "family": "internal_e", "hint": "fr/sh fr/v fr/ah fr/l", "source_pages": ["dire « tu »", "hostie", "pétard"], "word": "ch'val"}
+{"base": "cheveu", "family": "internal_e", "hint": "fr/sh fr/v fr/ee", "source_pages": ["il n’y a qu’un cheveu sur la tête à Mathieu"], "word": "ch'veu"}
+{"base": "cheveux", "family": "internal_e", "hint": "fr/sh fr/v fr/ee", "source_pages": ["diff", "garçonne", "neuneuil"], "word": "ch'veux"}
+{"base": "comprenez", "family": "internal_e", "hint": "fr/k fr/on fr/p fr/r fr/n fr/eh", "source_pages": ["comme qui dirait", "ouaip"], "word": "compr'nez"}
+{"base": "conneries", "family": "internal_e", "hint": "fr/k fr/oo fr/n fr/r fr/ih", "source_pages": ["trocson"], "word": "conn'ries"}
+{"base": "debout", "family": "internal_e", "hint": "fr/d fr/b fr/ou", "source_pages": ["trousse"], "word": "d'bout"}
+{"base": "dedans", "family": "internal_e", "hint": "fr/d fr/d fr/en", "source_pages": ["-t-", "Desfoux", "au jus", "connobrer", "dauber", "et que ça saute", "go", "gos", "kék", "là-dedans", "quelqu’un"], "word": "d'dans"}
+{"base": "delà", "family": "internal_e", "hint": "fr/d fr/l fr/ah", "source_pages": ["glande", "nom de d’là", "pâmer", "zone", "éclairette", "ôte-toi de là que je m’y mette"], "word": "d'là"}
+{"base": "demain", "family": "internal_e", "hint": "fr/d fr/m fr/in", "source_pages": ["cossard", "d’main", "névoler", "v’nir"], "word": "d'main"}
+{"base": "demandait", "family": "internal_e", "hint": "fr/d fr/m fr/en fr/d fr/ae", "source_pages": ["quesque"], "word": "d'mandait"}
+{"base": "demande", "family": "internal_e", "hint": "fr/d fr/m fr/en fr/d", "source_pages": ["aller au pétard", "rabe", "scoubidou", "se pogner les mains"], "word": "d'mande"}
+{"base": "demander", "family": "internal_e", "hint": "fr/d fr/m fr/en fr/d fr/eh", "source_pages": ["conne", "en lousdoc", "poteau", "subito presto"], "word": "d'mander"}
+{"base": "demandez", "family": "internal_e", "hint": "fr/d fr/m fr/en fr/d fr/eh", "source_pages": ["charre", "mezigue", "mézigue"], "word": "d'mandez"}
+{"base": "demandé", "family": "internal_e", "hint": "fr/d fr/m fr/en fr/d fr/eh", "source_pages": ["quocé"], "word": "d'mandé"}
+{"base": "demi", "family": "internal_e", "hint": "fr/d fr/m fr/ih", "source_pages": ["pensco"], "word": "d'mi"}
+{"base": "demoiselles", "family": "internal_e", "hint": "fr/d fr/m fr/w fr/ah fr/z fr/ae fr/l", "source_pages": ["lésineuse"], "word": "d'moiselles"}
+{"base": "depuis", "family": "internal_e", "hint": "fr/d fr/p fr/uy fr/ih", "source_pages": ["bleusaille", "s’envoyer", "trucmuche"], "word": "d'puis"}
+{"base": "dessous", "family": "internal_e", "hint": "fr/d fr/s fr/ou", "source_pages": ["Guy", "Rondoux", "S.D.F.", "burlingue", "contrefoutre", "igloo", "jambe en bois", "se contrefoutre"], "word": "d'ssous"}
+{"base": "dessus", "family": "internal_e", "hint": "fr/d fr/s fr/uh", "source_pages": ["avocaillon", "compte là-dessus", "contrefoutre", "fafiot", "fouille", "mon bonhomme", "perlouse", "pet’che", "plume", "se contrefoutre", "tubarde"], "word": "d'ssus"}
+{"base": "devait", "family": "internal_e", "hint": "fr/d fr/v fr/ae", "source_pages": ["ourdé", "pieuter", "renauder"], "word": "d'vait"}
+{"base": "devant", "family": "internal_e", "hint": "fr/d fr/v fr/en", "source_pages": ["bavasseux", "bloum", "chanter", "floco", "girie", "les mettre", "poivrote", "prince Albert", "scéner", "tuque", "zigouigoui"], "word": "d'vant"}
+{"base": "deviens", "family": "internal_e", "hint": "fr/d fr/v fr/y fr/in", "source_pages": ["avoir dans la peau"], "word": "d'viens"}
+{"base": "devient", "family": "internal_e", "hint": "fr/d fr/v fr/y fr/in", "source_pages": ["bourrin", "choucard", "en carte", "lacsé", "marquotin", "tarte"], "word": "d'vient"}
+{"base": "devine", "family": "internal_e", "hint": "fr/d fr/v fr/ih fr/n", "source_pages": ["rapiater"], "word": "d'vine"}
+{"base": "devint", "family": "internal_e", "hint": "fr/d fr/v fr/in", "source_pages": ["rimer"], "word": "d'vint"}
+{"base": "devrait", "family": "internal_e", "hint": "fr/d fr/v fr/r fr/ae", "source_pages": ["pion"], "word": "d'vrait"}
+{"base": "donnera", "family": "internal_e", "hint": "fr/d fr/oo fr/n fr/r fr/ah", "source_pages": ["commère", "corricide"], "word": "donn'ra"}
+{"base": "empereur", "family": "internal_e", "hint": "fr/en fr/p fr/r fr/oe fr/r", "source_pages": ["ôte-toi de là que je m’y mette"], "word": "emp'reur"}
+{"base": "enlèvement", "family": "internal_e", "hint": "fr/en fr/l fr/ae fr/v fr/m fr/en", "source_pages": ["f’nêtre"], "word": "enlèv'ment"}
+{"base": "fera", "family": "internal_e", "hint": "fr/f fr/r fr/ah", "source_pages": ["badgeuler", "cibiche", "conseil de classe", "ne pas en foutre une", "ramier", "redoublement"], "word": "f'ra"}
+{"base": "ferai", "family": "internal_e", "hint": "fr/f fr/r fr/ae", "source_pages": ["avocaillon", "carencer"], "word": "f'rai"}
+{"base": "feraient", "family": "internal_e", "hint": "fr/f fr/r fr/ae", "source_pages": ["cheu"], "word": "f'raient"}
+{"base": "ferait", "family": "internal_e", "hint": "fr/f fr/r fr/ae", "source_pages": ["avoir la frite", "corporation", "doche", "décaoutchouter", "miteux", "mégoteur", "pageoter", "pucier"], "word": "f'rait"}
+{"base": "feront", "family": "internal_e", "hint": "fr/f fr/r fr/on", "source_pages": ["ch"], "word": "f'ront"}
+{"base": "genoux", "family": "internal_e", "hint": "fr/j fr/n fr/ou", "source_pages": ["chicks"], "word": "g'noux"}
+{"base": "galerie", "family": "internal_e", "hint": "fr/g fr/ah fr/l fr/r fr/ih", "source_pages": ["gauloiserie", "incongru", "être après"], "word": "gal'rie"}
+{"base": "gobelet", "family": "internal_e", "hint": "fr/g fr/oo fr/b fr/l fr/ae", "source_pages": ["sourcelet"], "word": "gob'let"}
+{"base": "balance", "family": "prefix", "hint": "fr/j fr/b fr/ah fr/l fr/en fr/s", "source_pages": ["khey"], "word": "j'balance"}
+{"base": "bats", "family": "prefix", "hint": "fr/j fr/b fr/ah", "source_pages": ["bête à deux dos"], "word": "j'bats"}
+{"base": "blesse", "family": "prefix", "hint": "fr/j fr/b fr/l fr/ae fr/s", "source_pages": ["tiéquar"], "word": "j'blesse"}
+{"base": "bois", "family": "prefix", "hint": "fr/j fr/b fr/w fr/ah", "source_pages": ["flash", "poivrote"], "word": "j'bois"}
+{"base": "boive", "family": "prefix", "hint": "fr/j fr/b fr/w fr/ah fr/v", "source_pages": ["pive"], "word": "j'boive"}
+{"base": "braque", "family": "prefix", "hint": "fr/j fr/b fr/r fr/ah fr/k", "source_pages": ["braque", "direct", "parano"], "word": "j'braque"}
+{"base": "brûle", "family": "prefix", "hint": "fr/j fr/b fr/r fr/uh fr/l", "source_pages": ["mouver", "saprer"], "word": "j'brûle"}
+{"base": "cache", "family": "prefix", "hint": "fr/sh fr/k fr/ah fr/sh", "source_pages": ["calcif"], "word": "j'cache"}
+{"base": "cause", "family": "prefix", "hint": "fr/sh fr/k fr/oh fr/z", "source_pages": ["biloque"], "word": "j'cause"}
+{"base": "claque", "family": "prefix", "hint": "fr/sh fr/k fr/l fr/ah fr/k", "source_pages": ["tousseur"], "word": "j'claque"}
+{"base": "comprends", "family": "prefix", "hint": "fr/sh fr/k fr/on fr/p fr/r fr/en", "source_pages": ["approuvait", "drouète", "pv", "rapporter", "rebecqueter", "rebiter", "reconspuer", "serait", "subséquemment", "transbinaire", "transmisogyne"], "word": "j'comprends"}
+{"base": "compte", "family": "prefix", "hint": "fr/sh fr/k fr/on fr/t", "source_pages": ["mourir de faim", "téco"], "word": "j'compte"}
+{"base": "constate", "family": "prefix", "hint": "fr/sh fr/k fr/on fr/s fr/t fr/ah fr/t", "source_pages": ["ovniser"], "word": "j'constate"}
+{"base": "continue", "family": "prefix", "hint": "fr/sh fr/k fr/on fr/t fr/ih fr/n fr/uh", "source_pages": ["caille"], "word": "j'continue"}
+{"base": "continuerai", "family": "prefix", "hint": "fr/sh fr/k fr/on fr/t fr/ih fr/n fr/uh fr/r fr/ae", "source_pages": ["coupe-coupe", "égorger"], "word": "j'continuerai"}
+{"base": "coupe", "family": "prefix", "hint": "fr/sh fr/k fr/ou fr/p", "source_pages": ["incroyaux", "plaquette"], "word": "j'coupe"}
+{"base": "cours", "family": "prefix", "hint": "fr/sh fr/k fr/ou fr/r", "source_pages": ["pétou"], "word": "j'cours"}
+{"base": "crache", "family": "prefix", "hint": "fr/sh fr/k fr/r fr/ah fr/sh", "source_pages": ["beuher", "zim"], "word": "j'crache"}
+{"base": "crois", "family": "prefix", "hint": "fr/sh fr/k fr/r fr/w fr/ah", "source_pages": ["avoir son compte", "baluchonner", "charger la mule", "chignonner", "geulatine", "hentail", "ken", "perdu", "zarma"], "word": "j'crois"}
+{"base": "croise", "family": "prefix", "hint": "fr/sh fr/k fr/r fr/w fr/ah fr/z", "source_pages": ["hautes", "shtar"], "word": "j'croise"}
+{"base": "croyais", "family": "prefix", "hint": "fr/sh fr/k fr/r fr/w fr/ah fr/y fr/ae", "source_pages": ["jouasse", "trocson"], "word": "j'croyais"}
+{"base": "demande", "family": "prefix", "hint": "fr/j fr/d fr/ee fr/m fr/en fr/d", "source_pages": ["bénouse", "zermi"], "word": "j'demande"}
+{"base": "demanderai", "family": "prefix", "hint": "fr/j fr/d fr/ee fr/m fr/en fr/d fr/ee fr/r fr/ae", "source_pages": ["bataillonnaire"], "word": "j'demanderai"}
+{"base": "devais", "family": "prefix", "hint": "fr/j fr/d fr/ee fr/v fr/ae", "source_pages": ["trompettes de la renommée"], "word": "j'devais"}
+{"base": "deviens", "family": "prefix", "hint": "fr/j fr/d fr/ee fr/v fr/y fr/in", "source_pages": ["braque", "direct", "parano"], "word": "j'deviens"}
+{"base": "devrais", "family": "prefix", "hint": "fr/j fr/d fr/ee fr/v fr/r fr/ae", "source_pages": ["désaffriquer"], "word": "j'devrais"}
+{"base": "dirai", "family": "prefix", "hint": "fr/j fr/d fr/ih fr/r fr/ae", "source_pages": ["ava’s", "awoir", "c’t", "c’é’t", "rawette", "woir", "woés"], "word": "j'dirai"}
+{"base": "dirais", "family": "prefix", "hint": "fr/j fr/d fr/ih fr/r fr/ae", "source_pages": ["cavette", "devineresse", "vit", "à la coite"], "word": "j'dirais"}
+{"base": "dis", "family": "prefix", "hint": "fr/j fr/d fr/ih", "source_pages": ["b", "bourgeoisial", "chacun sa merde", "c’est quand qu’on va où ?", "droite", "faîtière", "je dis ça, je dis rien", "j’dis pas", "tise", "tissulariser"], "word": "j'dis"}
+{"base": "disais", "family": "prefix", "hint": "fr/j fr/d fr/ih fr/z fr/ae", "source_pages": ["cinéma", "traite des blanches"], "word": "j'disais"}
+{"base": "dois", "family": "prefix", "hint": "fr/j fr/d fr/w fr/ah", "source_pages": ["couche", "faire la diff", "frangine", "papillon social", "pecs", "tabarnac", "zipette"], "word": "j'dois"}
+{"base": "donne", "family": "prefix", "hint": "fr/j fr/d fr/oo fr/n", "source_pages": ["derrière", "souris d’hôtel"], "word": "j'donne"}
+{"base": "dormais", "family": "prefix", "hint": "fr/j fr/d fr/oo fr/r fr/m fr/ae", "source_pages": ["v’là"], "word": "j'dormais"}
+{"base": "doute", "family": "prefix", "hint": "fr/j fr/d fr/ou fr/t", "source_pages": ["gouêper", "grinchir", "incroyaux", "tracquer"], "word": "j'doute"}
+{"base": "fais", "family": "prefix", "hint": "fr/sh fr/f fr/ae", "source_pages": ["USA", "Youtube money", "barka", "bendo", "beuteu", "cash", "cobble", "comme qui dirait", "coupe-coupe", "craquette", "dévieillir", "fafs", "faire", "faire son beurre", "faire son rond", "gangsta rap", "goatesque", "golri", "in extremis", "incroyaux", "kichta", "lâche pas la patate", "ner-tour", "nullah", "ouaip", "pecs", "placement de produit", "poinçonneur", "routoir", "starf’", "stoppie", "teuf-teuf", "turbin", "vénère", "égorger"], "word": "j'fais"}
+{"base": "faisais", "family": "prefix", "hint": "fr/sh fr/f fr/ee fr/z fr/ae", "source_pages": ["brin de causette", "créton", "oùsque", "pater"], "word": "j'faisais"}
+{"base": "fasse", "family": "prefix", "hint": "fr/sh fr/f fr/ah fr/s", "source_pages": ["faire un carton", "miraud"], "word": "j'fasse"}
+{"base": "ferai", "family": "prefix", "hint": "fr/sh fr/f fr/ee fr/r fr/ae", "source_pages": ["3615", "fou à lier"], "word": "j'ferai"}
+{"base": "ferais", "family": "prefix", "hint": "fr/sh fr/f fr/ee fr/r fr/ae", "source_pages": ["cramser", "encarrer"], "word": "j'ferais"}
+{"base": "ferme", "family": "prefix", "hint": "fr/sh fr/f fr/ae fr/r fr/m", "source_pages": ["zehef"], "word": "j'ferme"}
+{"base": "finis", "family": "prefix", "hint": "fr/sh fr/f fr/ih fr/n fr/ih", "source_pages": ["microbio"], "word": "j'finis"}
+{"base": "fume", "family": "prefix", "hint": "fr/sh fr/f fr/uh fr/m", "source_pages": ["beuze", "ne pas manger de ce pain-là", "quillé"], "word": "j'fume"}
+{"base": "laisse", "family": "prefix", "hint": "fr/j fr/l fr/ae fr/s", "source_pages": ["jacter", "javanais"], "word": "j'laisse"}
+{"base": "laisserai", "family": "prefix", "hint": "fr/j fr/l fr/ae fr/s fr/ee fr/r fr/ae", "source_pages": ["frigidaire"], "word": "j'laisserai"}
+{"base": "lui", "family": "prefix", "hint": "fr/j fr/l fr/uy fr/ih", "source_pages": ["Opinel", "agiteuse", "allonger", "beigne", "bidon", "bonir", "chouraver", "châtaigne", "grolle", "mandale", "regeeker", "shtar", "tatouille", "tirer la chaîne", "torgnole", "toutes affaires cessantes"], "word": "j'lui"}
+{"base": "lâche", "family": "prefix", "hint": "fr/j fr/l fr/ah fr/sh", "source_pages": ["lâche pas la patate", "pépettes"], "word": "j'lâche"}
+{"base": "lève", "family": "prefix", "hint": "fr/j fr/l fr/ae fr/v", "source_pages": ["clisté"], "word": "j'lève"}
+{"base": "maintiens", "family": "prefix", "hint": "fr/j fr/m fr/in fr/t fr/y fr/in", "source_pages": ["paro"], "word": "j'maintiens"}
+{"base": "mange", "family": "prefix", "hint": "fr/j fr/m fr/en fr/j", "source_pages": ["d’la", "ne pas manger de ce pain-là"], "word": "j'mange"}
+{"base": "marche", "family": "prefix", "hint": "fr/j fr/m fr/ah fr/r fr/sh", "source_pages": ["encapuchonné"], "word": "j'marche"}
+{"base": "mets", "family": "prefix", "hint": "fr/j fr/m fr/ae", "source_pages": ["roots", "scarla"], "word": "j'mets"}
+{"base": "meure", "family": "prefix", "hint": "fr/j fr/m fr/oe fr/r", "source_pages": ["marav"], "word": "j'meure"}
+{"base": "monte", "family": "prefix", "hint": "fr/j fr/m fr/on fr/t", "source_pages": ["Aventador"], "word": "j'monte"}
+{"base": "mène", "family": "prefix", "hint": "fr/j fr/m fr/ae fr/n", "source_pages": ["bum"], "word": "j'mène"}
+{"base": "parie", "family": "prefix", "hint": "fr/sh fr/p fr/ah fr/r fr/ih", "source_pages": ["baiser comme des lapins", "cap", "clitounet", "coliquer", "faire vinaigre", "poivrote", "sans un", "santiag"], "word": "j'parie"}
+{"base": "parle", "family": "prefix", "hint": "fr/sh fr/p fr/ah fr/r fr/l", "source_pages": ["joual", "minute de coiffeur", "pour les couilles du pape", "r’gorder", "woir"], "word": "j'parle"}
+{"base": "pars", "family": "prefix", "hint": "fr/sh fr/p fr/ah fr/r", "source_pages": ["gamoss", "passe-montagne"], "word": "j'pars"}
+{"base": "passe", "family": "prefix", "hint": "fr/sh fr/p fr/ah fr/s", "source_pages": ["carrée", "gamberger", "première", "ravauder"], "word": "j'passe"}
+{"base": "patauge", "family": "prefix", "hint": "fr/sh fr/p fr/ah fr/t fr/oh fr/j", "source_pages": ["mouscaille"], "word": "j'patauge"}
+{"base": "pensais", "family": "prefix", "hint": "fr/sh fr/p fr/en fr/s fr/ae", "source_pages": ["Félicie", "en chien", "faire le tapin", "galette", "je t’aime", "turbin"], "word": "j'pensais"}
+{"base": "pense", "family": "prefix", "hint": "fr/sh fr/p fr/en fr/s", "source_pages": ["Anne", "ESAT", "baroud", "bzez", "bzezs", "déchacaliser", "décolisser", "fucké", "loose", "paillasse", "paki", "peufra", "poser culotte", "steamé", "t’sé"], "word": "j'pense"}
+{"base": "perds", "family": "prefix", "hint": "fr/sh fr/p fr/ae fr/r", "source_pages": ["moques"], "word": "j'perds"}
+{"base": "peux", "family": "prefix", "hint": "fr/sh fr/p fr/ee", "source_pages": ["Dédé", "LSD", "UAI", "avoir son compte", "b", "bad", "blairer", "buhotte", "buhottes", "cerise", "chnoutte", "choufer", "c’est pas faux", "donner", "dégouiner", "emmoder", "en tabarnak", "fée des étoiles", "gourationner", "kopeck", "louf", "marie-trintigner", "mautadit", "millennat", "plus souvent", "pue-la-pisse", "putain de ta race", "rerafistoler", "retourner", "réfect", "se gourationner", "sinécure", "stoppie", "s’en remettre à", "tripper", "trou", "vidéoclip"], "word": "j'peux"}
+{"base": "pige", "family": "prefix", "hint": "fr/sh fr/p fr/ih fr/j", "source_pages": ["airbag", "chanter comme une casserole"], "word": "j'pige"}
+{"base": "plaisante", "family": "prefix", "hint": "fr/sh fr/p fr/l fr/ae fr/z fr/en fr/t", "source_pages": ["s’enfoncer dans le crâne"], "word": "j'plaisante"}
+{"base": "portais", "family": "prefix", "hint": "fr/sh fr/p fr/oo fr/r fr/t fr/ae", "source_pages": ["cothurne", "oxhydrique", "pince-monseigneur"], "word": "j'portais"}
+{"base": "pourrai", "family": "prefix", "hint": "fr/sh fr/p fr/ou fr/r fr/ae", "source_pages": ["m’n", "se disponibiliser"], "word": "j'pourrai"}
+{"base": "pourrais", "family": "prefix", "hint": "fr/sh fr/p fr/ou fr/r fr/ae", "source_pages": ["autonoter", "mec", "mâle alpha", "s’autonoter", "s’en tamponner", "être déter"], "word": "j'pourrais"}
+{"base": "pouvais", "family": "prefix", "hint": "fr/sh fr/p fr/ou fr/v fr/ae", "source_pages": ["charcler", "orangir", "rince-cochon", "zut au berger"], "word": "j'pouvais"}
+{"base": "prend", "family": "prefix", "hint": "fr/sh fr/p fr/r fr/en", "source_pages": ["bz", "técla"], "word": "j'prend"}
+{"base": "prendrai", "family": "prefix", "hint": "fr/sh fr/p fr/r fr/en fr/d fr/r fr/ae", "source_pages": ["fou à lier", "frigidaire", "rogomme", "saha"], "word": "j'prendrai"}
+{"base": "prends", "family": "prefix", "hint": "fr/sh fr/p fr/r fr/en", "source_pages": ["EHPAD", "barka", "en avoir ras le bol", "jacques", "niquer sa reum"], "word": "j'prends"}
+{"base": "puisse", "family": "prefix", "hint": "fr/sh fr/p fr/uy fr/ih fr/s", "source_pages": ["choufer"], "word": "j'puisse"}
+{"base": "ramène", "family": "prefix", "hint": "fr/j fr/r fr/ah fr/m fr/ae fr/n", "source_pages": ["peuf"], "word": "j'ramène"}
+{"base": "refuse", "family": "prefix", "hint": "fr/j fr/r fr/ee fr/f fr/uh fr/z", "source_pages": ["gala"], "word": "j'refuse"}
+{"base": "regarde", "family": "prefix", "hint": "fr/j fr/r fr/ee fr/g fr/ah fr/r fr/d", "source_pages": ["flashmobs"], "word": "j'regarde"}
+{"base": "rejoue", "family": "prefix", "hint": "fr/j fr/r fr/ee fr/j fr/ou", "source_pages": ["roucouleur"], "word": "j'rejoue"}
+{"base": "relève", "family": "prefix", "hint": "fr/j fr/r fr/ee fr/l fr/ae fr/v", "source_pages": ["glock"], "word": "j'relève"}
+{"base": "remercie", "family": "prefix", "hint": "fr/j fr/r fr/ee fr/m fr/ae fr/r fr/s fr/ih", "source_pages": ["redevant", "resurplomber"], "word": "j'remercie"}
+{"base": "remonte", "family": "prefix", "hint": "fr/j fr/r fr/ee fr/m fr/on fr/t", "source_pages": ["Grenelle", "remonter", "terroriser"], "word": "j'remonte"}
+{"base": "rends", "family": "prefix", "hint": "fr/j fr/r fr/en", "source_pages": ["michto"], "word": "j'rends"}
+{"base": "rentre", "family": "prefix", "hint": "fr/j fr/r fr/en fr/t fr/r", "source_pages": ["deuh", "zermi"], "word": "j'rentre"}
+{"base": "repasse", "family": "prefix", "hint": "fr/j fr/r fr/ee fr/p fr/ah fr/s", "source_pages": ["zozo"], "word": "j'repasse"}
+{"base": "reprends", "family": "prefix", "hint": "fr/j fr/r fr/ee fr/p fr/r fr/en", "source_pages": ["coup de pression"], "word": "j'reprends"}
+{"base": "repère", "family": "prefix", "hint": "fr/j fr/r fr/ee fr/p fr/ae fr/r", "source_pages": ["poser culotte"], "word": "j'repère"}
+{"base": "respire", "family": "prefix", "hint": "fr/j fr/r fr/ae fr/s fr/p fr/ih fr/r", "source_pages": ["garo"], "word": "j'respire"}
+{"base": "reste", "family": "prefix", "hint": "fr/j fr/r fr/ae fr/s fr/t", "source_pages": ["avance", "braque", "calvasse", "direct", "mastothèque", "parano", "pas pire", "spinne", "spinner"], "word": "j'reste"}
+{"base": "retrouve", "family": "prefix", "hint": "fr/j fr/r fr/ee fr/t fr/r fr/ou fr/v", "source_pages": ["tepo"], "word": "j'retrouve"}
+{"base": "reviens", "family": "prefix", "hint": "fr/j fr/r fr/ee fr/v fr/y fr/in", "source_pages": ["tier-quar"], "word": "j'reviens"}
+{"base": "roule", "family": "prefix", "hint": "fr/j fr/r fr/ou fr/l", "source_pages": ["tamien"], "word": "j'roule"}
+{"base": "tenais", "family": "prefix", "hint": "fr/sh fr/t fr/ee fr/n fr/ae", "source_pages": ["quéquette"], "word": "j'tenais"}
+{"base": "tiens", "family": "prefix", "hint": "fr/sh fr/t fr/y fr/in", "source_pages": ["agonir", "bobard", "clamecer", "débornioler", "gourer"], "word": "j'tiens"}
+{"base": "tire", "family": "prefix", "hint": "fr/sh fr/t fr/ih fr/r", "source_pages": ["Mazas", "moppe", "poffe", "prévence"], "word": "j'tire"}
+{"base": "tombe", "family": "prefix", "hint": "fr/sh fr/t fr/on fr/b", "source_pages": ["auto-objecter", "s’auto-objecter"], "word": "j'tombe"}
+{"base": "jetons", "family": "internal_e", "hint": "fr/j fr/t fr/on", "source_pages": ["Broglie"], "word": "j'tons"}
+{"base": "tourne", "family": "prefix", "hint": "fr/sh fr/t fr/ou fr/r fr/n", "source_pages": ["khabat"], "word": "j'tourne"}
+{"base": "travaille", "family": "prefix", "hint": "fr/sh fr/t fr/r fr/ah fr/v fr/ah fr/y", "source_pages": ["chantonner"], "word": "j'travaille"}
+{"base": "traîne", "family": "prefix", "hint": "fr/sh fr/t fr/r fr/ae fr/n", "source_pages": ["traîner sa vie"], "word": "j'traîne"}
+{"base": "trouve", "family": "prefix", "hint": "fr/sh fr/t fr/r fr/ou fr/v", "source_pages": ["pas pire"], "word": "j'trouve"}
+{"base": "trouverai", "family": "prefix", "hint": "fr/sh fr/t fr/r fr/ou fr/v fr/ee fr/r fr/ae", "source_pages": ["avisance"], "word": "j'trouverai"}
+{"base": "va", "family": "prefix", "hint": "fr/j fr/v fr/ah", "source_pages": ["avoir les yeux dans la graisse de binnes", "démoucheronner", "dépocheté", "déshiberniser", "se rincer le dalot"], "word": "j'va"}
+{"base": "vais", "family": "prefix", "hint": "fr/j fr/v fr/ae", "source_pages": ["EHPAD", "acoustiquer", "alentoire", "antalgiser", "antisocialiser", "après", "autoacclamer", "autoraconter", "baréter", "baston", "bistro", "blanc-bec", "boboïde", "bolivarien", "bouillave", "boul", "charo", "copiaule", "coulic", "crise-cardiaquiser", "crème de cassis", "décagner", "décale", "désacquérir", "emboucaner", "espincheuse", "expliquailler", "glaglater", "graille", "hasba", "hentail", "laune", "mes genoux", "mettre en Y", "mettre la misère", "miskina", "moukères", "niquer sa reum", "ouèj", "pager", "pante", "peufra", "poireau", "prévisibiliser", "queuter", "qu’tringle", "razif", "re-rougifier", "rebouder", "recaguer", "regoogoliser", "rugbyser", "règle", "réalistiser", "réupdater", "sarcastiser", "se rogner", "sphincter", "steamé", "stoppie", "super", "s’autoacclamer", "s’autoraconter", "tana", "tattoos", "transhandicapé", "tremper son biscuit", "turlutte", "zoophiliser", "à gogo", "éconocroque", "étaler"], "word": "j'vais"}
+{"base": "vas", "family": "prefix", "hint": "fr/j fr/v fr/ah", "source_pages": ["Dominique", "ar’garder", "b", "batèche", "beau dommage", "chanter", "chaudronnier", "choual", "coliquer", "cotir", "croulée", "débeugner", "déchanger", "déduit", "en ciboire", "endormable", "fricasser", "j’cré ben", "licher", "loubé", "lésineuse", "miraud", "mouver", "pagnoter", "paturon", "peau de balle et peau de zébie", "plus souvent", "prendre les devants", "puck", "quart", "rebouter", "saprer", "s’envoyer", "trempette", "tu", "vrai comme vous êtes là", "zaricot", "à c’t’heure", "échelon", "égouaste", "éluger"], "word": "j'vas"}
+{"base": "vaux", "family": "prefix", "hint": "fr/j fr/v fr/oh", "source_pages": ["crouille"], "word": "j'vaux"}
+{"base": "venais", "family": "prefix", "hint": "fr/j fr/v fr/ee fr/n fr/ae", "source_pages": ["durillon", "fi", "ticson"], "word": "j'venais"}
+{"base": "vend", "family": "prefix", "hint": "fr/j fr/v fr/en", "source_pages": ["barmaid", "rusher", "waitress"], "word": "j'vend"}
+{"base": "vends", "family": "prefix", "hint": "fr/j fr/v fr/en", "source_pages": ["moula", "pakpak", "show"], "word": "j'vends"}
+{"base": "veux", "family": "prefix", "hint": "fr/j fr/v fr/ee", "source_pages": ["Mercure", "Ruffin", "auto-blinder", "blèmepro", "brecouille", "bédaver", "cambrio", "casse-dalle", "cassement", "casser", "casseur", "chef de table", "chier dans son froc", "chokhbar", "chourav’", "cistera", "coréalisés", "dauffer", "diabolo menthe", "documentaire", "documentaires", "dégoter", "dégréner", "déniquer", "désaccoucher", "effritage", "enfante", "flemmer", "hélicon", "incroyaux", "jet set", "kiffeuse", "merdaillon", "ne pas avoir une cenne", "nehess", "night", "ousque", "pante", "par", "peep show", "perdre", "quillé", "qu’on me les coupe", "rapport que", "rondin", "se mettre bien", "sky", "snob", "suaire", "s’auto-blinder", "ta gueule", "tabarnac", "taga", "tise", "trâlée", "turne", "tuture", "ténébrion", "zipette"], "word": "j'veux"}
+{"base": "vienne", "family": "prefix", "hint": "fr/j fr/v fr/y fr/ae fr/n", "source_pages": ["garder la pêche"], "word": "j'vienne"}
+{"base": "viens", "family": "prefix", "hint": "fr/j fr/v fr/y fr/in", "source_pages": ["Marly-Gomont", "Paname", "acoustiquer", "belledoche", "benaise", "berge", "coulic", "craignos", "craquia", "cyan", "cyans", "discrétos", "décarrer", "friendzonance", "icitte", "injec’", "matos", "oppressæ", "recrisser", "redégotter", "refroidir", "reréussir", "tirer", "varcreu", "éloquer"], "word": "j'viens"}
+{"base": "vis", "family": "prefix", "hint": "fr/j fr/v fr/ih", "source_pages": ["antépénultième", "sourdis"], "word": "j'vis"}
+{"base": "vois", "family": "prefix", "hint": "fr/j fr/v fr/w fr/ah", "source_pages": ["Suzette", "Suzon", "abouler", "alentoire", "cavette", "châsse", "fumer comme un pompier", "hautes", "j’", "laune", "mèche", "pante", "plombe", "poireau", "quillé", "qu’tringle", "se débiner", "souris d’hôtel", "surtromper", "s’débiner"], "word": "j'vois"}
+{"base": "voudrais", "family": "prefix", "hint": "fr/j fr/v fr/ou fr/d fr/r fr/ae", "source_pages": ["blondinettement", "bouziller", "charbonner", "découcher", "en lousdoc", "mettre la misère", "pu", "pue-la-sueur", "quetru", "se faire sonner", "serrer la pince", "seulement", "sphincter", "trou", "zut au berger"], "word": "j'voudrais"}
+{"base": "voulais", "family": "prefix", "hint": "fr/j fr/v fr/ou fr/l fr/ae", "source_pages": ["a", "automaltraiter", "banni", "chacaux", "compte-rendurer", "en chien", "lésineuse", "peau de balle et peau de zébie", "rephotoshoper", "sacrer", "s’automaltraiter", "tuque"], "word": "j'voulais"}
+{"base": "ledit", "family": "internal_e", "hint": "fr/l fr/d fr/ih", "source_pages": ["billet", "diam", "gîrez"], "word": "l'dit"}
+{"base": "lever", "family": "internal_e", "hint": "fr/l fr/v fr/eh", "source_pages": ["poqué", "quart"], "word": "l'ver"}
+{"base": "lentement", "family": "internal_e", "hint": "fr/l fr/en fr/t fr/m fr/en", "source_pages": ["décarapater"], "word": "lent'ment"}
+{"base": "lieutenant", "family": "internal_e", "hint": "fr/l fr/y fr/ee fr/t fr/n fr/en", "source_pages": ["nullah"], "word": "lieut'nant"}
+{"base": "barrer", "family": "prefix", "hint": "fr/m fr/b fr/ah fr/r fr/eh", "source_pages": ["peufra"], "word": "m'barrer"}
+{"base": "bat", "family": "prefix", "hint": "fr/m fr/b fr/ah", "source_pages": ["a"], "word": "m'bat"}
+{"base": "battre", "family": "prefix", "hint": "fr/m fr/b fr/ah fr/t fr/r", "source_pages": ["mâle alpha", "v’"], "word": "m'battre"}
+{"base": "bougeait", "family": "prefix", "hint": "fr/m fr/b fr/ou fr/j fr/ae", "source_pages": ["v’là-t-i’ pas"], "word": "m'bougeait"}
+{"base": "cause", "family": "prefix", "hint": "fr/m fr/k fr/oh fr/z", "source_pages": ["droyère"], "word": "m'cause"}
+{"base": "charge", "family": "prefix", "hint": "fr/m fr/sh fr/ah fr/r fr/j", "source_pages": ["m’"], "word": "m'charge"}
+{"base": "consacrer", "family": "prefix", "hint": "fr/m fr/k fr/on fr/s fr/ah fr/k fr/r fr/eh", "source_pages": ["deux"], "word": "m'consacrer"}
+{"base": "coupe", "family": "prefix", "hint": "fr/m fr/k fr/ou fr/p", "source_pages": ["c’est quoi déjà"], "word": "m'coupe"}
+{"base": "coûte", "family": "prefix", "hint": "fr/m fr/k fr/ou fr/t", "source_pages": ["moche"], "word": "m'coûte"}
+{"base": "crever", "family": "prefix", "hint": "fr/m fr/k fr/r fr/ee fr/v fr/eh", "source_pages": ["faire son rond"], "word": "m'crever"}
+{"base": "dame", "family": "prefix", "hint": "fr/m fr/d fr/ah fr/m", "source_pages": ["aillet", "djeun", "ouep", "pisser un bock"], "word": "m'dame"}
+{"base": "demande", "family": "prefix", "hint": "fr/m fr/d fr/ee fr/m fr/en fr/d", "source_pages": ["beau dommage", "garde-forestière"], "word": "m'demande"}
+{"base": "dire", "family": "prefix", "hint": "fr/m fr/d fr/ih fr/r", "source_pages": ["agrès", "avoir l’air con", "batêche", "ch’uis", "poivrote", "pus"], "word": "m'dire"}
+{"base": "direz", "family": "prefix", "hint": "fr/m fr/d fr/ih fr/r fr/eh", "source_pages": ["c’que", "c’qui"], "word": "m'direz"}
+{"base": "disaient", "family": "prefix", "hint": "fr/m fr/d fr/ih fr/z fr/ae", "source_pages": ["dégueulasse"], "word": "m'disaient"}
+{"base": "dit", "family": "prefix", "hint": "fr/m fr/d fr/ih", "source_pages": ["Aventador", "bourre-mou", "cramponner", "droyère", "frigidaire", "grignet"], "word": "m'dit"}
+{"base": "dois", "family": "prefix", "hint": "fr/m fr/d fr/w fr/ah", "source_pages": ["Rémi", "glock", "heille", "piasse"], "word": "m'dois"}
+{"base": "faire", "family": "prefix", "hint": "fr/m fr/f fr/ae fr/r", "source_pages": ["agonir", "apéritiviser", "avance", "bobard", "bouillave", "carjacker", "carotte", "défourailler", "défourrailler", "golri", "hentail", "mautadine", "portenawaque", "pétage de broue", "rat d’hôtel", "se faire tirer", "spinne", "spinner", "timinik", "trâlée", "vrai comme vous êtes là", "zboub", "zober"], "word": "m'faire"}
+{"base": "fais", "family": "prefix", "hint": "fr/m fr/f fr/ae", "source_pages": ["cacherie", "dégaine", "la ramener", "luma", "mautadine", "tirer sa flemme"], "word": "m'fais"}
+{"base": "faisait", "family": "prefix", "hint": "fr/m fr/f fr/ee fr/z fr/ae", "source_pages": ["faire gros cœur", "gré"], "word": "m'faisait"}
+{"base": "fait", "family": "prefix", "hint": "fr/m fr/f fr/ae", "source_pages": ["cheum", "crincrin", "faire chier la bite", "gagneur", "golri", "javanais", "loubé", "marteau", "suppos", "voix rogommeuse"], "word": "m'fait"}
+{"base": "faites", "family": "prefix", "hint": "fr/m fr/f fr/ae fr/t", "source_pages": ["itou"], "word": "m'faites"}
+{"base": "faut", "family": "prefix", "hint": "fr/m fr/f fr/oh", "source_pages": ["gamberger"], "word": "m'faut"}
+{"base": "fiche", "family": "prefix", "hint": "fr/m fr/f fr/ih fr/sh", "source_pages": ["pile"], "word": "m'fiche"}
+{"base": "forcer", "family": "prefix", "hint": "fr/m fr/f fr/oo fr/r fr/s fr/eh", "source_pages": ["ciboire", "en ciboire"], "word": "m'forcer"}
+{"base": "fous", "family": "prefix", "hint": "fr/m fr/f fr/ou", "source_pages": ["glande"], "word": "m'fous"}
+{"base": "fume", "family": "prefix", "hint": "fr/m fr/f fr/uh fr/m", "source_pages": ["câbler", "ça me fume"], "word": "m'fume"}
+{"base": "griser", "family": "prefix", "hint": "fr/m fr/g fr/r fr/ih fr/z fr/eh", "source_pages": ["swing"], "word": "m'griser"}
+{"base": "lasse", "family": "prefix", "hint": "fr/m fr/l fr/ah fr/s", "source_pages": ["ferlouche"], "word": "m'lasse"}
+{"base": "lâcher", "family": "prefix", "hint": "fr/m fr/l fr/ah fr/sh fr/eh", "source_pages": ["achalant"], "word": "m'lâcher"}
+{"base": "menait", "family": "internal_e", "hint": "fr/m fr/n fr/ae", "source_pages": ["burlingue"], "word": "m'nait"}
+{"base": "parle", "family": "prefix", "hint": "fr/m fr/p fr/ah fr/r fr/l", "source_pages": ["bloke", "niochon"], "word": "m'parle"}
+{"base": "parles", "family": "prefix", "hint": "fr/m fr/p fr/ah fr/r fr/l", "source_pages": ["rodave"], "word": "m'parles"}
+{"base": "passa", "family": "prefix", "hint": "fr/m fr/p fr/ah fr/s fr/ah", "source_pages": ["minéralisation"], "word": "m'passa"}
+{"base": "plaisait", "family": "prefix", "hint": "fr/m fr/p fr/l fr/ae fr/z fr/ae", "source_pages": ["que couic"], "word": "m'plaisait"}
+{"base": "prenait", "family": "prefix", "hint": "fr/m fr/p fr/r fr/ee fr/n fr/ae", "source_pages": ["baisé"], "word": "m'prenait"}
+{"base": "prend", "family": "prefix", "hint": "fr/m fr/p fr/r fr/en", "source_pages": ["0.9", "combine", "lanscailler", "niochon"], "word": "m'prend"}
+{"base": "prendrais", "family": "prefix", "hint": "fr/m fr/p fr/r fr/en fr/d fr/r fr/ae", "source_pages": ["charrier"], "word": "m'prendrais"}
+{"base": "prendre", "family": "prefix", "hint": "fr/m fr/p fr/r fr/en fr/d fr/r", "source_pages": ["pourrite"], "word": "m'prendre"}
+{"base": "prends", "family": "prefix", "hint": "fr/m fr/p fr/r fr/en", "source_pages": ["babo", "corne", "larbin", "ner-tour", "pieds nus", "starf’"], "word": "m'prends"}
+{"base": "prenez", "family": "prefix", "hint": "fr/m fr/p fr/r fr/ee fr/n fr/eh", "source_pages": ["vacheum"], "word": "m'prenez"}
+{"base": "raconte", "family": "prefix", "hint": "fr/m fr/r fr/ah fr/k fr/on fr/t", "source_pages": ["charo"], "word": "m'raconte"}
+{"base": "raconter", "family": "prefix", "hint": "fr/m fr/r fr/ah fr/k fr/on fr/t fr/eh", "source_pages": ["loose"], "word": "m'raconter"}
+{"base": "regarde", "family": "prefix", "hint": "fr/m fr/r fr/ee fr/g fr/ah fr/r fr/d", "source_pages": ["fafiot", "fouille", "perlouse", "plume"], "word": "m'regarde"}
+{"base": "restait", "family": "prefix", "hint": "fr/m fr/r fr/ae fr/s fr/t fr/ae", "source_pages": ["pèze"], "word": "m'restait"}
+{"base": "restera", "family": "prefix", "hint": "fr/m fr/r fr/ae fr/s fr/t fr/ee fr/r fr/ah", "source_pages": ["frigidaire"], "word": "m'restera"}
+{"base": "scie", "family": "prefix", "hint": "fr/m fr/s fr/ih", "source_pages": ["comme ça", "scier les nerfs"], "word": "m'scie"}
+{"base": "selle", "family": "prefix", "hint": "fr/m fr/s fr/ae fr/l", "source_pages": ["m’selle"], "word": "m'selle"}
+{"base": "semble", "family": "prefix", "hint": "fr/m fr/s fr/en fr/b fr/l", "source_pages": ["minute de coiffeur"], "word": "m'semble"}
+{"base": "suffit", "family": "prefix", "hint": "fr/m fr/s fr/uh fr/f fr/ih", "source_pages": ["châsse"], "word": "m'suffit"}
+{"base": "mesure", "family": "internal_e", "hint": "fr/m fr/z fr/uh fr/r", "source_pages": ["rarriver"], "word": "m'sure"}
+{"base": "tente", "family": "prefix", "hint": "fr/m fr/t fr/en fr/t", "source_pages": ["fée des étoiles"], "word": "m'tente"}
+{"base": "tire", "family": "prefix", "hint": "fr/m fr/t fr/ih fr/r", "source_pages": ["lanscailler", "ouf"], "word": "m'tire"}
+{"base": "trouver", "family": "prefix", "hint": "fr/m fr/t fr/r fr/ou fr/v fr/eh", "source_pages": ["snobard", "tirer la chaîne"], "word": "m'trouver"}
+{"base": "tutoyer", "family": "prefix", "hint": "fr/m fr/t fr/uh fr/t fr/w fr/ah fr/y fr/eh", "source_pages": ["prout-prout"], "word": "m'tutoyer"}
+{"base": "va", "family": "prefix", "hint": "fr/m fr/v fr/ah", "source_pages": ["béret"], "word": "m'va"}
+{"base": "verraient", "family": "prefix", "hint": "fr/m fr/v fr/ae fr/r fr/ae", "source_pages": ["i"], "word": "m'verraient"}
+{"base": "veut", "family": "prefix", "hint": "fr/m fr/v fr/ee", "source_pages": ["ielle", "tartiner"], "word": "m'veut"}
+{"base": "vider", "family": "prefix", "hint": "fr/m fr/v fr/ih fr/d fr/eh", "source_pages": ["déflaquer"], "word": "m'vider"}
+{"base": "voient", "family": "prefix", "hint": "fr/m fr/v fr/w fr/ah", "source_pages": ["béguin", "tourner la carte"], "word": "m'voient"}
+{"base": "vois", "family": "prefix", "hint": "fr/m fr/v fr/w fr/ah", "source_pages": ["chourave"], "word": "m'vois"}
+{"base": "voit", "family": "prefix", "hint": "fr/m fr/v fr/w fr/ah", "source_pages": ["calter"], "word": "m'voit"}
+{"base": "voyant", "family": "prefix", "hint": "fr/m fr/v fr/w fr/ah fr/y fr/en", "source_pages": ["rocky", "tabarnac"], "word": "m'voyant"}
+{"base": "neveux", "family": "internal_e", "hint": "fr/n fr/v fr/ee", "source_pages": ["blavin", "porter le doule"], "word": "n'veux"}
+{"base": "pelote", "family": "internal_e", "hint": "fr/p fr/l fr/oo fr/t", "source_pages": ["clarinette", "enfiler", "miche", "tototte", "à la surprenante"], "word": "p'lote"}
+{"base": "passeraient", "family": "internal_e", "hint": "fr/p fr/ah fr/s fr/r fr/ae", "source_pages": ["maraîchiner"], "word": "pass'raient"}
+{"base": "poussera", "family": "internal_e", "hint": "fr/p fr/ou fr/s fr/r fr/ah", "source_pages": ["aliboron"], "word": "pouss'ra"}
+{"base": "chanter", "family": "prefix", "hint": "fr/k fr/sh fr/en fr/t fr/eh", "source_pages": ["gogolerie"], "word": "qu'chanter"}
+{"base": "faut", "family": "prefix", "hint": "fr/k fr/f fr/oh", "source_pages": ["blobloter"], "word": "qu'faut"}
+{"base": "lui", "family": "prefix", "hint": "fr/k fr/l fr/uy fr/ih", "source_pages": ["agiteuse", "arsouiller", "baveux", "discoureur", "gaga"], "word": "qu'lui"}
+{"base": "marqué", "family": "prefix", "hint": "fr/k fr/m fr/ah fr/r fr/k fr/eh", "source_pages": ["nasi"], "word": "qu'marqué"}
+{"base": "plus", "family": "prefix", "hint": "fr/k fr/p fr/l fr/uh", "source_pages": ["i"], "word": "qu'plus"}
+{"base": "sortir", "family": "prefix", "hint": "fr/k fr/s fr/oo fr/r fr/t fr/ih fr/r", "source_pages": ["cas soc’"], "word": "qu'sortir"}
+{"base": "tu", "family": "prefix", "hint": "fr/k fr/t fr/uh", "source_pages": ["Adrienne", "Aventador", "Miror", "amener", "au jour d’aujourd’hui", "avocaillon", "cacherie", "canard", "caneçon", "chibrer", "craillav", "darass", "diabolo menthe", "donnant donnant", "entuber", "fournaquer", "gencer", "guilledou", "la faire à l’envers", "lâcher la main", "mettre la misère", "miteux", "moins que rien", "niet", "ordure", "piasse", "prince Albert", "rider", "rodave", "roulure", "scred", "sphincter", "y’a pas"], "word": "qu'tu"}
+{"base": "va", "family": "prefix", "hint": "fr/k fr/v fr/ah", "source_pages": ["j’cré ben"], "word": "qu'va"}
+{"base": "rebondi", "family": "internal_e", "hint": "fr/r fr/b fr/on fr/d fr/ih", "source_pages": ["cambuse"], "word": "r'bondi"}
+{"base": "recule", "family": "internal_e", "hint": "fr/r fr/k fr/uh fr/l", "source_pages": ["avance", "spinne", "spinner"], "word": "r'cule"}
+{"base": "refoulé", "family": "internal_e", "hint": "fr/r fr/f fr/ou fr/l fr/eh", "source_pages": ["bécosse"], "word": "r'foulé"}
+{"base": "refuser", "family": "internal_e", "hint": "fr/r fr/f fr/uh fr/z fr/eh", "source_pages": ["dégréyer"], "word": "r'fuser"}
+{"base": "regardait", "family": "internal_e", "hint": "fr/r fr/g fr/ah fr/r fr/d fr/ae", "source_pages": ["être porté sur la créature"], "word": "r'gardait"}
+{"base": "regarde", "family": "internal_e", "hint": "fr/r fr/g fr/ah fr/r fr/d", "source_pages": ["aise", "arc-en-ciel", "barbaque", "d’jà", "endurer", "grayer", "hon", "mâtru", "parler en cul de poule", "pour les couilles du pape", "v’là-t-i’ pas"], "word": "r'garde"}
+{"base": "regarder", "family": "internal_e", "hint": "fr/r fr/g fr/ah fr/r fr/d fr/eh", "source_pages": ["comme si", "frelon", "pas pire", "tuture"], "word": "r'garder"}
+{"base": "relents", "family": "internal_e", "hint": "fr/r fr/l fr/en", "source_pages": ["knockouter"], "word": "r'lents"}
+{"base": "remarqué", "family": "internal_e", "hint": "fr/r fr/m fr/ah fr/r fr/k fr/eh", "source_pages": ["quèque"], "word": "r'marqué"}
+{"base": "remonte", "family": "internal_e", "hint": "fr/r fr/m fr/on fr/t", "source_pages": ["brodailler", "tricotailler"], "word": "r'monte"}
+{"base": "remue", "family": "internal_e", "hint": "fr/r fr/m fr/uh", "source_pages": ["accrochage", "bloum", "galure"], "word": "r'mue"}
+{"base": "renoncer", "family": "internal_e", "hint": "fr/r fr/n fr/on fr/s fr/eh", "source_pages": ["bureau de bienfaisance"], "word": "r'noncer"}
+{"base": "repas", "family": "internal_e", "hint": "fr/r fr/p fr/ah", "source_pages": ["Quintonine"], "word": "r'pas"}
+{"base": "repasser", "family": "internal_e", "hint": "fr/r fr/p fr/ah fr/s fr/eh", "source_pages": ["camoufle"], "word": "r'passer"}
+{"base": "repiquer", "family": "internal_e", "hint": "fr/r fr/p fr/ih fr/k fr/eh", "source_pages": ["cossard"], "word": "r'piquer"}
+{"base": "reprendra", "family": "internal_e", "hint": "fr/r fr/p fr/r fr/en fr/d fr/r fr/ah", "source_pages": ["qu’on me les coupe"], "word": "r'prendra"}
+{"base": "reproche", "family": "internal_e", "hint": "fr/r fr/p fr/r fr/oo fr/sh", "source_pages": ["niant"], "word": "r'proche"}
+{"base": "ressens", "family": "internal_e", "hint": "fr/r fr/s fr/en", "source_pages": ["faire marron"], "word": "r'ssens"}
+{"base": "retard", "family": "internal_e", "hint": "fr/r fr/t fr/ah fr/r", "source_pages": ["choune"], "word": "r'tard"}
+{"base": "retiens", "family": "internal_e", "hint": "fr/r fr/t fr/y fr/in", "source_pages": ["retiens bien"], "word": "r'tiens"}
+{"base": "retour", "family": "internal_e", "hint": "fr/r fr/t fr/ou fr/r", "source_pages": ["j’dis pas"], "word": "r'tour"}
+{"base": "retournait", "family": "internal_e", "hint": "fr/r fr/t fr/ou fr/r fr/n fr/ae", "source_pages": ["c’t", "i’", "n’"], "word": "r'tournait"}
+{"base": "retourne", "family": "internal_e", "hint": "fr/r fr/t fr/ou fr/r fr/n", "source_pages": ["apéritiviser"], "word": "r'tourne"}
+{"base": "retourner", "family": "internal_e", "hint": "fr/r fr/t fr/ou fr/r fr/n fr/eh", "source_pages": ["éluger"], "word": "r'tourner"}
+{"base": "retourné", "family": "internal_e", "hint": "fr/r fr/t fr/ou fr/r fr/n fr/eh", "source_pages": ["yinqu’s’une gosse"], "word": "r'tourné"}
+{"base": "retraite", "family": "internal_e", "hint": "fr/r fr/t fr/r fr/ae fr/t", "source_pages": ["baveux", "discoureur"], "word": "r'traite"}
+{"base": "retrouver", "family": "internal_e", "hint": "fr/r fr/t fr/r fr/ou fr/v fr/eh", "source_pages": ["rignocher"], "word": "r'trouver"}
+{"base": "retrouvé", "family": "internal_e", "hint": "fr/r fr/t fr/r fr/ou fr/v fr/eh", "source_pages": ["jouasse"], "word": "r'trouvé"}
+{"base": "retrouvés", "family": "internal_e", "hint": "fr/r fr/t fr/r fr/ou fr/v fr/eh", "source_pages": ["glageot"], "word": "r'trouvés"}
+{"base": "revendre", "family": "internal_e", "hint": "fr/r fr/v fr/en fr/d fr/r", "source_pages": ["bagnole", "barboter", "d’occasion", "voiture"], "word": "r'vendre"}
+{"base": "revente", "family": "internal_e", "hint": "fr/r fr/v fr/en fr/t", "source_pages": ["bâton"], "word": "r'vente"}
+{"base": "reverra", "family": "internal_e", "hint": "fr/r fr/v fr/ae fr/r fr/ah", "source_pages": ["Côté", "sept"], "word": "r'verra"}
+{"base": "reviendront", "family": "internal_e", "hint": "fr/r fr/v fr/y fr/in fr/d fr/r fr/on", "source_pages": ["trouffion"], "word": "r'viendront"}
+{"base": "revient", "family": "internal_e", "hint": "fr/r fr/v fr/y fr/in", "source_pages": ["clic-clac", "pince"], "word": "r'vient"}
+{"base": "reçoit", "family": "internal_e", "hint": "fr/r fr/s fr/w fr/ah", "source_pages": ["à bras ouverts"], "word": "r'çoit"}
+{"base": "reçu", "family": "internal_e", "hint": "fr/r fr/s fr/uh", "source_pages": ["pas pire", "shrapnel"], "word": "r'çu"}
+{"base": "rappelais", "family": "internal_e", "hint": "fr/r fr/ah fr/p fr/l fr/ae", "source_pages": ["r’v’nir"], "word": "rapp'lais"}
+{"base": "resterons", "family": "internal_e", "hint": "fr/r fr/ae fr/s fr/t fr/r fr/on", "source_pages": ["air des lampions"], "word": "rest'rons"}
+{"base": "rudement", "family": "internal_e", "hint": "fr/r fr/uh fr/d fr/m fr/en", "source_pages": ["ouf", "y"], "word": "rud'ment"}
+{"base": "balader", "family": "prefix", "hint": "fr/s fr/b fr/ah fr/l fr/ah fr/d fr/eh", "source_pages": ["ratourner"], "word": "s'balader"}
+{"base": "cache", "family": "prefix", "hint": "fr/s fr/k fr/ah fr/sh", "source_pages": ["fée des étoiles"], "word": "s'cache"}
+{"base": "calmer", "family": "prefix", "hint": "fr/s fr/k fr/ah fr/l fr/m fr/eh", "source_pages": ["gripette"], "word": "s'calmer"}
+{"base": "colle", "family": "prefix", "hint": "fr/s fr/k fr/oo fr/l", "source_pages": ["désigner", "nom", "squatteur", "zadiste"], "word": "s'colle"}
+{"base": "seconde", "family": "internal_e", "hint": "fr/s fr/g fr/on fr/d", "source_pages": ["marron"], "word": "s'conde"}
+{"base": "conduit", "family": "prefix", "hint": "fr/s fr/k fr/on fr/d fr/uy fr/ih", "source_pages": ["payer cher"], "word": "s'conduit"}
+{"base": "couche", "family": "prefix", "hint": "fr/s fr/k fr/ou fr/sh", "source_pages": ["clarinette", "enfiler", "miche", "à la surprenante"], "word": "s'couche"}
+{"base": "secoue", "family": "internal_e", "hint": "fr/s fr/k fr/ou", "source_pages": ["éconocroque"], "word": "s'coue"}
+{"base": "crache", "family": "prefix", "hint": "fr/s fr/k fr/r fr/ah fr/sh", "source_pages": ["yaourt"], "word": "s'crache"}
+{"base": "croient", "family": "prefix", "hint": "fr/s fr/k fr/r fr/w fr/ah", "source_pages": ["Bériz"], "word": "s'croient"}
+{"base": "diraient", "family": "prefix", "hint": "fr/s fr/d fr/ih fr/r fr/ae", "source_pages": ["foutée"], "word": "s'diraient"}
+{"base": "disant", "family": "prefix", "hint": "fr/s fr/d fr/ih fr/z fr/en", "source_pages": ["banc", "bécotent", "je t’aime", "panneaux", "pathétiques"], "word": "s'disant"}
+{"base": "dit", "family": "prefix", "hint": "fr/s fr/d fr/ih", "source_pages": ["vie de chien"], "word": "s'dit"}
+{"base": "faire", "family": "prefix", "hint": "fr/s fr/f fr/ae fr/r", "source_pages": ["abscondité", "ben manque", "femme à lunettes, femme à quéquettes", "fortif", "labeliser", "manchot", "passer à l’huche", "poirer", "ratatiner", "refroidir", "scéner"], "word": "s'faire"}
+{"base": "fait", "family": "prefix", "hint": "fr/s fr/f fr/ae", "source_pages": ["arrestadou", "autofavoriser", "craignos", "discrétos", "greyer", "matos", "mazouter le pingouin", "s’autofavoriser", "voyez-vous ça"], "word": "s'fait"}
+{"base": "fend", "family": "prefix", "hint": "fr/s fr/f fr/en", "source_pages": ["tomber en amour"], "word": "s'fend"}
+{"base": "figure", "family": "prefix", "hint": "fr/s fr/f fr/ih fr/g fr/uh fr/r", "source_pages": ["Buenos-Ayres", "mistone"], "word": "s'figure"}
+{"base": "fond", "family": "prefix", "hint": "fr/s fr/f fr/on", "source_pages": ["155", "Rimailho"], "word": "s'fond"}
+{"base": "font", "family": "prefix", "hint": "fr/s fr/f fr/on", "source_pages": ["ma pomme"], "word": "s'font"}
+{"base": "forcer", "family": "prefix", "hint": "fr/s fr/f fr/oo fr/r fr/s fr/eh", "source_pages": ["botoxer", "se toxer", "toxer"], "word": "s'forcer"}
+{"base": "foutre", "family": "prefix", "hint": "fr/s fr/f fr/ou fr/t fr/r", "source_pages": ["se foutre de la poire de"], "word": "s'foutre"}
+{"base": "glissant", "family": "prefix", "hint": "fr/s fr/g fr/l fr/ih fr/s fr/en", "source_pages": ["en douce"], "word": "s'glissant"}
+{"base": "lasse", "family": "prefix", "hint": "fr/s fr/l fr/ah fr/s", "source_pages": ["petite sœur"], "word": "s'lasse"}
+{"base": "lève", "family": "prefix", "hint": "fr/s fr/l fr/ae fr/v", "source_pages": ["beuteu"], "word": "s'lève"}
+{"base": "semaines", "family": "internal_e", "hint": "fr/s fr/m fr/ae fr/n", "source_pages": ["couple"], "word": "s'maines"}
+{"base": "marie", "family": "prefix", "hint": "fr/s fr/m fr/ah fr/r fr/ih", "source_pages": ["gamoss"], "word": "s'marie"}
+{"base": "marrent", "family": "prefix", "hint": "fr/s fr/m fr/ah fr/r", "source_pages": ["frite"], "word": "s'marrent"}
+{"base": "marrer", "family": "prefix", "hint": "fr/s fr/m fr/ah fr/r fr/eh", "source_pages": ["cloche", "girie", "se marrer de la poire de"], "word": "s'marrer"}
+{"base": "ment", "family": "prefix", "hint": "fr/s fr/m fr/en", "source_pages": ["boîte à lait", "être porté sur la créature"], "word": "s'ment"}
+{"base": "met", "family": "prefix", "hint": "fr/s fr/m fr/ae", "source_pages": ["abouler", "merlan", "mouise", "pélo", "se foutre de la poire de"], "word": "s'met"}
+{"base": "mettaient", "family": "prefix", "hint": "fr/s fr/m fr/ae fr/t fr/ae", "source_pages": ["faire ses choux gras", "frapouille", "se mettre sur son trente et un", "se mettre sur son trente-et-un"], "word": "s'mettaient"}
+{"base": "mettra", "family": "prefix", "hint": "fr/s fr/m fr/ae fr/t fr/r fr/ah", "source_pages": ["badgeuler"], "word": "s'mettra"}
+{"base": "mettre", "family": "prefix", "hint": "fr/s fr/m fr/ae fr/t fr/r", "source_pages": ["fort"], "word": "s'mettre"}
+{"base": "partageront", "family": "prefix", "hint": "fr/s fr/p fr/ah fr/r fr/t fr/ah fr/j fr/ee fr/r fr/on", "source_pages": ["goyotte"], "word": "s'partageront"}
+{"base": "passe", "family": "prefix", "hint": "fr/s fr/p fr/ah fr/s", "source_pages": ["Wikipédale", "ourdé", "pieuter", "renauder"], "word": "s'passe"}
+{"base": "passera", "family": "prefix", "hint": "fr/s fr/p fr/ah fr/s fr/ee fr/r fr/ah", "source_pages": ["ousque"], "word": "s'passera"}
+{"base": "pense", "family": "prefix", "hint": "fr/s fr/p fr/en fr/s", "source_pages": ["ielle"], "word": "s'pense"}
+{"base": "pisse", "family": "prefix", "hint": "fr/s fr/p fr/ih fr/s", "source_pages": ["douche d’or"], "word": "s'pisse"}
+{"base": "pointait", "family": "prefix", "hint": "fr/s fr/p fr/w fr/in fr/t fr/ae", "source_pages": ["saucissonneur"], "word": "s'pointait"}
+{"base": "pointe", "family": "prefix", "hint": "fr/s fr/p fr/w fr/in fr/t", "source_pages": ["nib de nib", "rencarder", "se pointer"], "word": "s'pointe"}
+{"base": "pose", "family": "prefix", "hint": "fr/s fr/p fr/oh fr/z", "source_pages": ["crincrin", "lice-po", "marteau"], "word": "s'pose"}
+{"base": "pourrait", "family": "prefix", "hint": "fr/s fr/p fr/ou fr/r fr/ae", "source_pages": ["s’"], "word": "s'pourrait"}
+{"base": "prend", "family": "prefix", "hint": "fr/s fr/p fr/r fr/en", "source_pages": ["baveux", "cuit", "gési", "être déter"], "word": "s'prend"}
+{"base": "presse", "family": "prefix", "hint": "fr/s fr/p fr/r fr/ae fr/s", "source_pages": ["waitress"], "word": "s'presse"}
+{"base": "promenant", "family": "prefix", "hint": "fr/s fr/p fr/r fr/oo fr/m fr/ee fr/n fr/en", "source_pages": ["colonie", "se biler"], "word": "s'promenant"}
+{"base": "sera", "family": "internal_e", "hint": "fr/s fr/r fr/ah", "source_pages": ["aux trois quarts", "diff", "durillon", "déflatte", "déflatter", "licher", "lèche-cul", "m’sieurs-dames", "poivre", "sera", "trâlée"], "word": "s'ra"}
+{"base": "serai", "family": "internal_e", "hint": "fr/s fr/r fr/ae", "source_pages": ["benaise", "chécreux"], "word": "s'rai"}
+{"base": "serais", "family": "internal_e", "hint": "fr/s fr/r fr/ae", "source_pages": ["choper la cerise", "zut au berger"], "word": "s'rais"}
+{"base": "seras", "family": "internal_e", "hint": "fr/s fr/r fr/ah", "source_pages": ["avocaillon", "baveux", "discoureur", "malin", "muzak", "pédégouine"], "word": "s'ras"}
+{"base": "rattrape", "family": "prefix", "hint": "fr/s fr/r fr/ah fr/t fr/r fr/ah fr/p", "source_pages": ["tomber en amour"], "word": "s'rattrape"}
+{"base": "regarde", "family": "prefix", "hint": "fr/s fr/r fr/ee fr/g fr/ah fr/r fr/d", "source_pages": ["vie de chien"], "word": "s'regarde"}
+{"base": "rend", "family": "prefix", "hint": "fr/s fr/r fr/en", "source_pages": ["cloporte", "loge", "pipelette", "serviette"], "word": "s'rend"}
+{"base": "rendre", "family": "prefix", "hint": "fr/s fr/r fr/en fr/d fr/r", "source_pages": ["gaz", "penn-ty"], "word": "s'rendre"}
+{"base": "rentrer", "family": "prefix", "hint": "fr/s fr/r fr/en fr/t fr/r fr/eh", "source_pages": ["en douce"], "word": "s'rentrer"}
+{"base": "retrouve", "family": "prefix", "hint": "fr/s fr/r fr/ee fr/t fr/r fr/ou fr/v", "source_pages": ["gentil"], "word": "s'retrouve"}
+{"base": "serez", "family": "internal_e", "hint": "fr/s fr/r fr/eh", "source_pages": ["bas de laine", "calencherai", "schlaguer"], "word": "s'rez"}
+{"base": "taille", "family": "prefix", "hint": "fr/s fr/t fr/ah fr/y", "source_pages": ["se tailler"], "word": "s'taille"}
+{"base": "tailler", "family": "prefix", "hint": "fr/s fr/t fr/ah fr/y fr/eh", "source_pages": ["se mettre bien"], "word": "s'tailler"}
+{"base": "tape", "family": "prefix", "hint": "fr/s fr/t fr/ah fr/p", "source_pages": ["de fou"], "word": "s'tape"}
+{"base": "tire", "family": "prefix", "hint": "fr/s fr/t fr/ih fr/r", "source_pages": ["éconocroque"], "word": "s'tire"}
+{"base": "tirer", "family": "prefix", "hint": "fr/s fr/t fr/ih fr/r fr/eh", "source_pages": ["carboniser", "filer le duce", "griller", "se tirer"], "word": "s'tirer"}
+{"base": "torche", "family": "prefix", "hint": "fr/s fr/t fr/oo fr/r fr/sh", "source_pages": ["bécosse", "pascal"], "word": "s'torche"}
+{"base": "toucher", "family": "prefix", "hint": "fr/s fr/t fr/ou fr/sh fr/eh", "source_pages": ["boîte à lait"], "word": "s'toucher"}
+{"base": "trouve", "family": "prefix", "hint": "fr/s fr/t fr/r fr/ou fr/v", "source_pages": ["Grand Îlet", "Salazie", "si ça se trouve", "trou bébête"], "word": "s'trouve"}
+{"base": "venger", "family": "prefix", "hint": "fr/s fr/v fr/en fr/j fr/eh", "source_pages": ["paillon"], "word": "s'venger"}
+{"base": "verra", "family": "prefix", "hint": "fr/s fr/v fr/ae fr/r fr/ah", "source_pages": ["p’têt’"], "word": "s'verra"}
+{"base": "vide", "family": "prefix", "hint": "fr/s fr/v fr/ih fr/d", "source_pages": ["teille"], "word": "s'vide"}
+{"base": "voit", "family": "prefix", "hint": "fr/s fr/v fr/w fr/ah", "source_pages": ["Desfoux", "nasi"], "word": "s'voit"}
+{"base": "samedi", "family": "internal_e", "hint": "fr/s fr/ah fr/m fr/d fr/ih", "source_pages": ["faire la java"], "word": "sam'di"}
+{"base": "seulement", "family": "internal_e", "hint": "fr/s fr/oe fr/l fr/m fr/en", "source_pages": ["accrochage"], "word": "seul'ment"}
+{"base": "sûrement", "family": "internal_e", "hint": "fr/s fr/uh fr/r fr/m fr/en", "source_pages": ["argotiser", "être chocolat"], "word": "sûr'ment"}
+{"base": "casser", "family": "prefix", "hint": "fr/t fr/k fr/ah fr/s fr/eh", "source_pages": ["caniche", "casser les couilles", "câlin", "marie-trintigner", "thug", "zarma"], "word": "t'casser"}
+{"base": "chier", "family": "prefix", "hint": "fr/t fr/sh fr/y fr/eh", "source_pages": ["teuton"], "word": "t'chier"}
+{"base": "contenter", "family": "prefix", "hint": "fr/t fr/k fr/on fr/t fr/en fr/t fr/eh", "source_pages": ["champ de navets"], "word": "t'contenter"}
+{"base": "coucher", "family": "prefix", "hint": "fr/t fr/k fr/ou fr/sh fr/eh", "source_pages": ["bine"], "word": "t'coucher"}
+{"base": "coupe", "family": "prefix", "hint": "fr/t fr/k fr/ou fr/p", "source_pages": ["moite-moite"], "word": "t'coupe"}
+{"base": "coûte", "family": "prefix", "hint": "fr/t fr/k fr/ou fr/t", "source_pages": ["queue"], "word": "t'coûte"}
+{"base": "crois", "family": "prefix", "hint": "fr/t fr/k fr/r fr/w fr/ah", "source_pages": ["péteux"], "word": "t'crois"}
+{"base": "dire", "family": "prefix", "hint": "fr/t fr/d fr/ih fr/r", "source_pages": ["avocaillon", "bouillave", "simonaque"], "word": "t'dire"}
+{"base": "dit", "family": "prefix", "hint": "fr/t fr/d fr/ih", "source_pages": ["ça va-t’y"], "word": "t'dit"}
+{"base": "donnera", "family": "prefix", "hint": "fr/t fr/d fr/oo fr/n fr/ee fr/r fr/ah", "source_pages": ["cinéma"], "word": "t'donnera"}
+{"base": "faire", "family": "prefix", "hint": "fr/t fr/f fr/ae fr/r", "source_pages": ["aller se faire lanlaire", "bomber", "cacouiller", "crotté", "estricler", "gogolerie", "larmichette", "malade mental", "mangeux de marde", "marie-trintigner", "mytho", "sale", "t’", "wesh"], "word": "t'faire"}
+{"base": "fais", "family": "prefix", "hint": "fr/t fr/f fr/ae", "source_pages": ["dis tout de suite que", "piche"], "word": "t'fais"}
+{"base": "fait", "family": "prefix", "hint": "fr/t fr/f fr/ae", "source_pages": ["abscondité", "cul-terreux", "esquinter"], "word": "t'fait"}
+{"base": "fallait", "family": "prefix", "hint": "fr/t fr/f fr/ah fr/l fr/ae", "source_pages": ["châsse"], "word": "t'fallait"}
+{"base": "faut", "family": "prefix", "hint": "fr/t fr/f fr/oh", "source_pages": ["friteuse"], "word": "t'faut"}
+{"base": "file", "family": "prefix", "hint": "fr/t fr/f fr/ih fr/l", "source_pages": ["abscondité"], "word": "t'file"}
+{"base": "font", "family": "prefix", "hint": "fr/t fr/f fr/on", "source_pages": ["perdre les pédales"], "word": "t'font"}
+{"base": "frappe", "family": "prefix", "hint": "fr/t fr/f fr/r fr/ah fr/p", "source_pages": ["par la bande"], "word": "t'frappe"}
+{"base": "laver", "family": "prefix", "hint": "fr/t fr/l fr/ah fr/v fr/eh", "source_pages": ["queutarde"], "word": "t'laver"}
+{"base": "mange", "family": "prefix", "hint": "fr/t fr/m fr/en fr/j", "source_pages": ["potesse"], "word": "t'mange"}
+{"base": "mener", "family": "prefix", "hint": "fr/t fr/m fr/ee fr/n fr/eh", "source_pages": ["maravédi"], "word": "t'mener"}
+{"base": "mets", "family": "prefix", "hint": "fr/t fr/m fr/ae", "source_pages": ["senti-bon"], "word": "t'mets"}
+{"base": "monte", "family": "prefix", "hint": "fr/t fr/m fr/on fr/t", "source_pages": ["monter en l’air"], "word": "t'monte"}
+{"base": "monter", "family": "prefix", "hint": "fr/t fr/m fr/on fr/t fr/eh", "source_pages": ["rider"], "word": "t'monter"}
+{"base": "montrer", "family": "prefix", "hint": "fr/t fr/m fr/on fr/t fr/r fr/eh", "source_pages": ["pisser"], "word": "t'montrer"}
+{"base": "tenais", "family": "internal_e", "hint": "fr/t fr/n fr/ae", "source_pages": ["v’là-t-i’ pas", "ébreuiller"], "word": "t'nais"}
+{"base": "tenez", "family": "internal_e", "hint": "fr/t fr/n fr/eh", "source_pages": ["resaboter"], "word": "t'nez"}
+{"base": "note", "family": "prefix", "hint": "fr/t fr/n fr/oo fr/t", "source_pages": ["pineco"], "word": "t'note"}
+{"base": "nourrit", "family": "prefix", "hint": "fr/t fr/n fr/ou fr/r fr/ih", "source_pages": ["criaveur", "fonte", "karlouche"], "word": "t'nourrit"}
+{"base": "paraît", "family": "prefix", "hint": "fr/t fr/p fr/ah fr/r fr/ae", "source_pages": ["plouque"], "word": "t'paraît"}
+{"base": "parle", "family": "prefix", "hint": "fr/t fr/p fr/ah fr/r fr/l", "source_pages": ["percale"], "word": "t'parle"}
+{"base": "plaît", "family": "prefix", "hint": "fr/t fr/p fr/l fr/ae", "source_pages": ["affreux"], "word": "t'plaît"}
+{"base": "prends", "family": "prefix", "hint": "fr/t fr/p fr/r fr/en", "source_pages": ["boucave"], "word": "t'prends"}
+{"base": "rends", "family": "prefix", "hint": "fr/t fr/r fr/en", "source_pages": ["dinguerie"], "word": "t'rends"}
+{"base": "renvoie", "family": "prefix", "hint": "fr/t fr/r fr/en fr/v fr/w fr/ah", "source_pages": ["priver de dessert"], "word": "t'renvoie"}
+{"base": "retrouver", "family": "prefix", "hint": "fr/t fr/r fr/ee fr/t fr/r fr/ou fr/v fr/eh", "source_pages": ["sans un"], "word": "t'retrouver"}
+{"base": "serre", "family": "prefix", "hint": "fr/t fr/s fr/ae fr/r", "source_pages": ["belek"], "word": "t'serre"}
+{"base": "va", "family": "prefix", "hint": "fr/t fr/v fr/ah", "source_pages": ["craillav’"], "word": "t'va"}
+{"base": "vas", "family": "prefix", "hint": "fr/t fr/v fr/ah", "source_pages": ["abistrogner", "seugner"], "word": "t'vas"}
+{"base": "verser", "family": "prefix", "hint": "fr/t fr/v fr/ae fr/r fr/s fr/eh", "source_pages": ["se rincer le dalot"], "word": "t'verser"}
+{"base": "virer", "family": "prefix", "hint": "fr/t fr/v fr/ih fr/r fr/eh", "source_pages": ["égouaste"], "word": "t'virer"}
+{"base": "tellement", "family": "internal_e", "hint": "fr/t fr/ae fr/l fr/m fr/en", "source_pages": ["Libé", "avoir dans la peau", "frappabord", "grisir"], "word": "tell'ment"}
+{"base": "trouverait", "family": "internal_e", "hint": "fr/t fr/r fr/ou fr/v fr/r fr/ae", "source_pages": ["corporation", "miteux", "mégoteur"], "word": "trouv'rait"}
+{"base": "venait", "family": "internal_e", "hint": "fr/v fr/n fr/ae", "source_pages": ["communiant", "déburne", "déburner", "estationner", "estationnées"], "word": "v'nait"}
+{"base": "venez", "family": "internal_e", "hint": "fr/v fr/n fr/eh", "source_pages": ["assir"], "word": "v'nez"}
+{"base": "venue", "family": "internal_e", "hint": "fr/v fr/n fr/uh", "source_pages": ["en douce", "v’nu"], "word": "v'nue"}
+{"base": "venues", "family": "internal_e", "hint": "fr/v fr/n fr/uh", "source_pages": ["affûtiau"], "word": "v'nues"}
+{"base": "vachement", "family": "internal_e", "hint": "fr/v fr/ah fr/sh fr/m fr/en", "source_pages": ["louloutte"], "word": "vach'ment"}
+{"base": "vivement", "family": "internal_e", "hint": "fr/v fr/ih fr/v fr/m fr/en", "source_pages": ["se tirer"], "word": "viv'ment"}
+{"base": "établissement", "family": "internal_e", "hint": "fr/eh fr/t fr/ah fr/b fr/l fr/ih fr/s fr/m fr/en", "source_pages": ["la bailler belle"], "word": "établiss'ment"}

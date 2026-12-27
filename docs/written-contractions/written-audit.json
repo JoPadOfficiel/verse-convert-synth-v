@@ -1,0 +1,40 @@
+{
+  "en": {
+    "counts": {
+      "distinct": 85803,
+      "existing": 10279,
+      "native_variant": 3,
+      "new": 18,
+      "no_proven_reduction": 65,
+      "non_word": 19540,
+      "not_explicit": 6697,
+      "not_reduction": 67298,
+      "possessive_or_ambiguous": 98,
+      "protected_counterexample": 83,
+      "rows": 114811,
+      "unmapped_or_ambiguous": 1265
+    },
+    "source_sha256": [
+      "af62339b795e9b2923019111c914dfe84cc8828e88cbd22b2ef640480835e0ce"
+    ]
+  },
+  "fr": {
+    "counts": {
+      "distinct": 13950,
+      "existing": 2030,
+      "new": 5,
+      "no_proven_reduction": 2354,
+      "non_word": 17147,
+      "not_explicit": 56,
+      "not_reduction": 8829,
+      "ordinary_elision": 540,
+      "protected_counterexample": 6,
+      "rows": 32983,
+      "unmapped_or_ambiguous": 130
+    },
+    "source_sha256": [
+      "9b39afb635fcef1775bf54c00b991fa9a02949bb0aca8144d9777debb92ef291",
+      "e59f1fd9b595cba95a1bd6927f2ab7981e1345d18f26f08b37e81946a862cfac"
+    ]
+  }
+}

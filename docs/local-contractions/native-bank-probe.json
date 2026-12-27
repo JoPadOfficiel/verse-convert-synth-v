@@ -1,0 +1,50 @@
+{
+  "'ne": {
+    "language": "de",
+    "native_reference": "n ax",
+    "observed": "de/n de/e",
+    "reason": "native_output_mismatch"
+  },
+  "'nen": {
+    "language": "de",
+    "native_reference": "n ax n",
+    "observed": "de/n de/e de/n",
+    "reason": "native_output_mismatch"
+  },
+  "brigado": {
+    "language": "pt",
+    "native_reference": "b r i g a d u",
+    "observed": "pt/b pt/r pt/i pt/g pt/a pt/d pt/u",
+    "reason": "explicit_hint"
+  },
+  "ich's": {
+    "language": "de",
+    "native_reference": "q ih cc s",
+    "observed": "de/q de/i de/ch de/s",
+    "reason": "bank_dependent_alias"
+  },
+  "jodí'o": {
+    "language": "es",
+    "native_reference": "x o D i o",
+    "observed": "es/x es/o es/D es/i es/o",
+    "reason": "explicit_hint"
+  },
+  "mach's": {
+    "language": "de",
+    "native_reference": "m aa x s",
+    "observed": "de/m de/a de/xh de/s",
+    "reason": "bank_dependent_alias"
+  },
+  "tendeu": {
+    "language": "pt",
+    "native_reference": "t e~ d e w",
+    "observed": "pt/t pt/en pt/d pt/e pt/w",
+    "reason": "bank_dependent_alias"
+  },
+  "wenn's": {
+    "language": "de",
+    "native_reference": "v eh n s",
+    "observed": "de/v de/e de/n de/s",
+    "reason": "bank_dependent_alias"
+  }
+}

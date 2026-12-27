@@ -1,0 +1,6 @@
+# Native fallback and rejected readings; see local evidence.
+'ne	native_output_mismatch
+'nen	native_output_mismatch
+ich's	bank_dependent_alias
+mach's	bank_dependent_alias
+wenn's	bank_dependent_alias

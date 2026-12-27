@@ -332,6 +332,18 @@ pub(crate) fn apply(
     ));
     let mut diagnostics = Vec::new();
     let mut handled = vec![false; notes.len()];
+    let standalone = super::multilingual_written::standalone_slots(notes);
+    for (index, note) in notes.iter_mut().enumerate() {
+        if let Some(diagnostic) = super::multilingual_written::apply_one(
+            note,
+            language,
+            &note_ids[index],
+            standalone[index],
+        ) {
+            handled[index] = true;
+            diagnostics.push(diagnostic);
+        }
+    }
     let fragments = lexical::fragments(notes);
     let words = if automatic_recovery {
         lexical::automatic_words(notes)
@@ -340,6 +352,9 @@ pub(crate) fn apply(
     };
 
     for members in words {
+        if members.iter().any(|&i| handled[i]) {
+            continue;
+        }
         let key = if automatic_recovery {
             lexical::preferred_joined_key(notes, &members, |candidate| {
                 has_reading(language, candidate)

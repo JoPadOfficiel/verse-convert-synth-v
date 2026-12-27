@@ -1103,6 +1103,10 @@ fn french_source_context(
                 }
                 latest_end = latest_end.max(end);
             }
+            let written_groups: BTreeSet<_> = crate::engine::target::written::matches(&notes)
+                .into_iter()
+                .map(|group| group.members)
+                .collect();
             let mut readings: Vec<_> = crate::engine::target::french::contextual_readings(&notes)
                 .into_iter()
                 .filter(|reading| {
@@ -1155,9 +1159,6 @@ fn french_source_context(
                     let Some(&(last, _)) = reading.last() else {
                         return false;
                     };
-                    if reading.len() < 2 || last + 2 >= notes.len() {
-                        return false;
-                    }
                     let indices: Vec<_> = reading.iter().map(|(i, _)| *i).collect();
                     // A known layout with an incomplete tail can be recovered
                     // locally. Two independently valid words (for / ce) cannot.
@@ -1167,6 +1168,23 @@ fn french_source_context(
                                 && !crate::engine::target::english::contains_lexeme(&part)
                         })
                     });
+                    if written_groups.contains(&indices) {
+                        return indices.iter().all(|&i| {
+                            groups[i].iter().all(|(track, note, lyric, conflict)| {
+                                !conflict
+                                    && lyric.is_none_or(|lyric| {
+                                        routed.contains(&(
+                                            midi.tracks[*track].id.clone(),
+                                            note.source_order,
+                                            lyric.id.clone(),
+                                        ))
+                                    })
+                            })
+                        });
+                    }
+                    if reading.len() < 2 || last + 2 >= notes.len() {
+                        return false;
+                    }
                     (attested.contains(&indices) || incomplete_tail)
                         && french::contains_lexeme(&lexical::joined_key(&notes, &indices))
                         && (last + 1..=last + 2).all(|i| {
@@ -1183,7 +1201,8 @@ fn french_source_context(
                 let authorized: Vec<_> = readings
                     .iter()
                     .filter(|group| {
-                        attested.contains(&group.iter().map(|(i, _)| *i).collect::<Vec<_>>())
+                        let indices = group.iter().map(|(i, _)| *i).collect::<Vec<_>>();
+                        attested.contains(&indices) || written_groups.contains(&indices)
                     })
                     .cloned()
                     .collect();
@@ -2109,6 +2128,9 @@ fn finish_track(
                     ));
                 }
                 PronunciationProfile::GermanDiffSinger => {
+                    diagnostics.extend(crate::engine::target::multilingual_written::apply_german(
+                        notes, ids,
+                    ));
                     // OpenUtau owns German pronunciation. Join only source-proven words.
                     for members in crate::engine::target::lexical::words(notes) {
                         if let (Some(&head), Some(&tail)) = (members.first(), members.last()) {
@@ -2149,6 +2171,11 @@ fn finish_track(
                                 )
                             }
                             crate::engine::projection::PronunciationLanguage::German => {
+                                let diagnostics =
+                                    crate::engine::target::multilingual_written::apply_german(
+                                        language_notes,
+                                        language_ids,
+                                    );
                                 for members in crate::engine::target::lexical::words(language_notes)
                                 {
                                     if let (Some(&head), Some(&tail)) =
@@ -2159,7 +2186,7 @@ fn finish_track(
                                         );
                                     }
                                 }
-                                Vec::new()
+                                diagnostics
                             }
                             crate::engine::projection::PronunciationLanguage::Spanish
                             | crate::engine::projection::PronunciationLanguage::Portuguese => {
