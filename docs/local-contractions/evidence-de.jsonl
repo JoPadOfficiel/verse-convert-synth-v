@@ -1,0 +1,5 @@
+{"github_ipa": [], "native_reference": "n ax", "previously_refused": false, "reason": "native_output_mismatch", "source_ipa": ["[nə]"], "source_url": "https://de.wiktionary.org/wiki/%27ne", "word": "'ne"}
+{"github_ipa": [], "native_reference": "n ax n", "previously_refused": false, "reason": "native_output_mismatch", "source_ipa": ["[nən]"], "source_url": "https://de.wiktionary.org/wiki/%27nen", "word": "'nen"}
+{"github_ipa": ["/ɪçs/"], "native_reference": "q ih cc s", "previously_refused": true, "reason": "bank_dependent_alias", "source_ipa": ["[ɪçs]"], "source_url": "https://de.wiktionary.org/wiki/ich%27s", "word": "ich's"}
+{"github_ipa": [], "native_reference": "m aa x s", "previously_refused": false, "reason": "bank_dependent_alias", "source_ipa": ["[maxs]"], "source_url": "https://de.wiktionary.org/wiki/mach%27s", "word": "mach's"}
+{"github_ipa": ["/vɛns/"], "native_reference": "v eh n s", "previously_refused": false, "reason": "bank_dependent_alias", "source_ipa": ["[vɛns]"], "source_url": "https://de.wiktionary.org/wiki/wenn%27s", "word": "wenn's"}

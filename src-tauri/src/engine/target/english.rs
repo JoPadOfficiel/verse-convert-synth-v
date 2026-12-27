@@ -27,6 +27,35 @@ fn lookup(key: &str) -> Option<&'static str> {
         .get_or_init(|| lexical::index(DATA))
         .get(key)
         .copied()
+        .or_else(|| super::written_data::lookup("en", key))
+}
+
+/// Permit a pinned CMU vowel variant of a protected full spelling only when
+/// its phone positions and consonants match the full reading. In particular,
+/// a reduced syllable or an /ng/ to /n/ change is not a full variant here.
+pub(crate) fn full_variant_allowed(word: &str, hint: &str, full: &str) -> bool {
+    let dictionary = DICTIONARY.get_or_init(|| lexical::index(DATA));
+    let full_phones: Vec<_> = full.split_whitespace().collect();
+    let phones: Vec<_> = hint.split_whitespace().collect();
+    if full_phones.len() != phones.len()
+        || !full_phones
+            .iter()
+            .zip(&phones)
+            .all(|(a, b)| a == b || (lexical::vowel_count(a) == 1 && lexical::vowel_count(b) == 1))
+    {
+        return false;
+    }
+    if dictionary.get(word).copied() == Some(hint) {
+        return true;
+    }
+    let mut variant = 2;
+    while let Some(reading) = dictionary.get(format!("{word}({variant})").as_str()) {
+        if *reading == hint {
+            return true;
+        }
+        variant += 1;
+    }
+    false
 }
 
 /// Read-only lexical evidence for the automatic FR/EN/ES/PT router. This deliberately
@@ -34,7 +63,7 @@ fn lookup(key: &str) -> Option<&'static str> {
 /// existing pronunciation pass still refuses unsafe dictionary variants.
 pub(crate) fn contains_lexeme(key: &str) -> bool {
     let key = lexical::normalize(key);
-    !key.is_empty() && lookup(&key).is_some()
+    key == "ev'ry" || (!key.is_empty() && lookup(&key).is_some())
 }
 
 fn ambiguous(key: &str) -> bool {
@@ -262,6 +291,7 @@ fn predict_contextual_hints(
     assert_eq!(notes.len(), note_ids.len());
     let mut hints = HashMap::new();
     let mut diagnostics = Vec::new();
+    let protected = super::written::protected(notes);
     let keys: Vec<_> = notes
         .iter()
         .map(|note| lexical::candidate(&note.lyric))
@@ -282,6 +312,7 @@ fn predict_contextual_hints(
             .as_ref()
             .map_or(note.pronunciation_language, |r| r.languages[index]);
         language == Some(PronunciationLanguage::English)
+            && !protected[index]
             && !fragments[index]
             && !note
                 .source_evidence
@@ -370,6 +401,11 @@ fn predict_contextual_hints(
 }
 
 pub(crate) fn reading(key: &str) -> Result<&'static str, (&'static str, String)> {
+    // Wiktionary attests the written poetic form /ɛvɹi/. CMU's literal
+    // every(2) supplies the corresponding two-vowel sequence.
+    if key == "ev'ry" {
+        return reading("every(2)");
+    }
     if ambiguous(key) {
         return Err((AMBIGUOUS, format!("English ARPAbet: {key:?} needs a grammatical or semantic reading; select an explicit dictionary variant or manual hint. Source text and attacks were retained.")));
     }
@@ -502,7 +538,13 @@ fn apply_inner(
         });
         match result {
             Ok(hint) => {
-                lexical::pronounce(&mut notes[index], &key, hint);
+                let display = if key == "ev'ry" || super::written_data::lookup("en", &key).is_some()
+                {
+                    super::written::display(&notes[index]).unwrap_or_else(|| key.clone())
+                } else {
+                    key.clone()
+                };
+                lexical::pronounce(&mut notes[index], &display, hint);
                 changed[index] = true;
             }
             Err((code, message)) => diagnostics.push(diagnostic(code, message, &note_ids[index])),
@@ -626,6 +668,46 @@ mod tests {
         ] {
             assert!(!valid_hint(hint), "unsafe complete reading: {hint}");
         }
+    }
+
+    #[test]
+    fn provider_keeps_attested_full_vowel_variants_without_reducing_words() {
+        struct Reading;
+        impl LiaisonPredictor for Reading {
+            fn predict(&self, _: &[String]) -> Result<Vec<Label>, Failure> {
+                Err(Failure::Unavailable)
+            }
+            fn supports_pronunciations(&self) -> bool {
+                true
+            }
+            fn predict_pronunciations(
+                &self,
+                tokens: &[String],
+                _: &'static str,
+            ) -> Result<Vec<String>, Failure> {
+                assert_eq!(tokens, &["getting"]);
+                Ok(vec!["en/g en/ih en/t en/ih en/ng".into()])
+            }
+        }
+        let mut notes = [
+            source_note(0, "get", Syllabic::Begin),
+            source_note(480, "ting", Syllabic::End),
+        ];
+        for note in &mut notes {
+            note.pronunciation_language = Some(PronunciationLanguage::English);
+        }
+        let diagnostics =
+            apply_with_predictor(&mut notes, &["a".into(), "b".into()], true, Some(&Reading));
+        assert!(
+            matches!(&notes[0].lyric, ProjectedLyric::Pronounced { phonemes, .. }
+            if phonemes == "en/g en/ih en/t en/ih en/ng"),
+            "{:?} {diagnostics:?}",
+            notes[0].lyric
+        );
+        assert!(matches!(
+            &notes[1].lyric,
+            ProjectedLyric::PronouncedSplit { .. }
+        ));
     }
 
     #[test]

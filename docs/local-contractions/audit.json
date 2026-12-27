@@ -1,0 +1,72 @@
+{
+  "de": {
+    "counts": {
+      "distinct": 2487,
+      "excluded_tags": 52,
+      "native_fallback": 3,
+      "native_output_mismatch": 2,
+      "native_unconfirmed": 6,
+      "qualified_from_native_base": 0,
+      "reactivated_fallback": 1,
+      "records": 8193,
+      "unmapped_or_ambiguous": 1345
+    },
+    "german_ipa_sha256": "fbe9e3370cd711a4feb9211987483d0ec55b776a2101170f3ff9aa5b729dbae2",
+    "native_inventory_coverage": {
+      "absent": 2107,
+      "multiple": 2,
+      "unique": 378
+    },
+    "pt_lex_sha256": "279e990c7f21794292f9c7334dac33d392cdc0a7f3ecd142768aeb35c3abb20d",
+    "snapshot_sha256": "f0149e431392fba2902e265dc921abdfbe3d7acbfb1408cd11b48c795d59cad2",
+    "source_sha256": "509e57bd4a92ae2ff7723634bb38d988d3ca86f7d490495b9ffe241aed27a474"
+  },
+  "es": {
+    "counts": {
+      "distinct": 5058,
+      "excluded_tags": 341,
+      "native_inventory_present": 1293,
+      "no_ipa": 11,
+      "no_native_base_match": 5,
+      "not_proven": 1466,
+      "prior_index": 3,
+      "qualified_from_native_base": 1,
+      "records": 6569,
+      "unmapped_or_ambiguous": 1938
+    },
+    "german_ipa_sha256": "fbe9e3370cd711a4feb9211987483d0ec55b776a2101170f3ff9aa5b729dbae2",
+    "native_inventory_coverage": {
+      "absent": 3269,
+      "exact": 932,
+      "unresolved": 857
+    },
+    "pt_lex_sha256": "279e990c7f21794292f9c7334dac33d392cdc0a7f3ecd142768aeb35c3abb20d",
+    "snapshot_sha256": "826faedb79d4d0b14a0c2b3f8e203ae63871f38f8688fff9f05dce83cc7182b6",
+    "source_sha256": "8ca3155e8ecd0f421c1787677e25f5b00b15172c275741f11a71547de2d6df88"
+  },
+  "pt": {
+    "counts": {
+      "distinct": 951,
+      "excluded_tags": 28,
+      "manual_pt_lex_candidate_overlap": 49,
+      "manual_pt_lex_entries": 1024,
+      "native_fallback": 1,
+      "native_inventory_present": 283,
+      "no_ipa": 460,
+      "not_proven": 17,
+      "prior_index": 1,
+      "qualified_from_native_base": 1,
+      "records": 1311,
+      "unmapped_or_ambiguous": 162
+    },
+    "german_ipa_sha256": "fbe9e3370cd711a4feb9211987483d0ec55b776a2101170f3ff9aa5b729dbae2",
+    "native_inventory_coverage": {
+      "absent": 443,
+      "exact": 126,
+      "unresolved": 382
+    },
+    "pt_lex_sha256": "279e990c7f21794292f9c7334dac33d392cdc0a7f3ecd142768aeb35c3abb20d",
+    "snapshot_sha256": "123f2019a4688fca23ae35c7a8b8239488bbf453b030c55963a6e7adf450fd4f",
+    "source_sha256": "6dd2c2617a625e0eb4dff2acb5973039bf1a10a0197d443c5831481ea9710c43"
+  }
+}

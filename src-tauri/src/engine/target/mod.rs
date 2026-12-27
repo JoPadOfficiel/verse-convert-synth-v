@@ -9,11 +9,14 @@ pub mod diffsinger;
 pub mod english;
 pub mod french;
 pub(crate) mod lexical;
+pub(crate) mod multilingual_written;
 pub(crate) mod performance;
 pub(crate) mod portuguese;
 pub(crate) mod spanish;
 pub mod svp;
 pub mod ustx;
+pub(crate) mod written;
+pub(crate) mod written_data;
 
 use crate::engine::projection::ProjectedProject;
 use serde::{Deserialize, Serialize};

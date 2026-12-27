@@ -3938,3 +3938,642 @@ fn repeated_french_repairs_survive_each_voice_and_preserve_holds() {
         assert_eq!(format!("{midi:?}"), original);
     }
 }
+
+#[test]
+fn written_contractions_preserve_each_attack_and_full_words() {
+    use verse_lib::engine::midi::Syllabic;
+    for (word, expected) in [
+        ("p’tit", "fr/p fr/t fr/ih"),
+        ("P'TITS,", "fr/p fr/t fr/ih"),
+        ("p’tite", "fr/p fr/t fr/ih fr/t"),
+    ] {
+        let mut notes = direct_notes(&[word]);
+        let before = notes.clone();
+        direct_apply(&mut notes);
+        assert_eq!(phones(&notes[0]), Some(expected), "{word}");
+        let ProjectedLyric::Pronounced { source, text, .. } = &notes[0].lyric else {
+            panic!("missing reading")
+        };
+        assert_eq!(text, word);
+        assert_eq!(ProjectedLyric::Source(source.clone()), before[0].lyric);
+        assert_eq!(
+            (
+                notes[0].onset_ticks,
+                notes[0].duration_ticks,
+                notes[0].pitch
+            ),
+            (
+                before[0].onset_ticks,
+                before[0].duration_ticks,
+                before[0].pitch
+            )
+        );
+    }
+    let mut notes = direct_notes(&["maint’", "nant"]);
+    edit_source(&mut notes[0]).syllabic = Some(Syllabic::Begin);
+    edit_source(&mut notes[1]).syllabic = Some(Syllabic::End);
+    direct_apply(&mut notes);
+    assert_eq!(phones(&notes[0]), Some("fr/m fr/in fr/t"));
+    assert_eq!(phones(&notes[1]), Some("fr/n fr/en"));
+    for (note, expected) in notes.iter().zip(["maint’", "nant"]) {
+        assert!(matches!(&note.lyric, ProjectedLyric::Pronounced { text, .. } if text == expected));
+    }
+    let mut full = direct_notes(&["petit", "petits", "petite", "petites", "maintenant"]);
+    direct_apply(&mut full);
+    assert_eq!(phones(&full[0]), Some("fr/p fr/ee fr/t fr/ih"));
+    assert_eq!(phones(&full[1]), Some("fr/p fr/ee fr/t fr/ih"));
+    assert_eq!(phones(&full[4]), Some("fr/m fr/in fr/t fr/ee fr/n fr/en"));
+}
+
+#[test]
+fn written_contractions_refuse_unproven_layouts() {
+    use verse_lib::engine::midi::Syllabic;
+    for words in [
+        vec!["maint’nant"],
+        vec!["maint’", "nant"],
+        vec!["s’rait"],
+        vec!["r’gardes"],
+        vec!["comm’"],
+    ] {
+        let mut notes = direct_notes(&words);
+        if words.len() == 2 {
+            notes[1].onset_ticks += 480;
+            edit_source(&mut notes[0]).syllabic = Some(Syllabic::Begin);
+            edit_source(&mut notes[1]).syllabic = Some(Syllabic::End);
+        }
+        let before = notes.clone();
+        direct_apply(&mut notes);
+        assert_eq!(notes, before, "{words:?}");
+    }
+}
+
+#[test]
+fn written_contractions_keep_lectura_context_on_both_sides() {
+    struct Readings(Mutex<Vec<(String, Vec<String>)>>);
+    impl LiaisonPredictor for Readings {
+        fn supports_pronunciations(&self) -> bool {
+            true
+        }
+        fn predict(&self, tokens: &[String]) -> Result<Vec<Label>, Failure> {
+            self.0
+                .lock()
+                .unwrap()
+                .push(("liaison".into(), tokens.to_vec()));
+            Ok(vec![Label::None; tokens.len()])
+        }
+        fn predict_pronunciations(
+            &self,
+            tokens: &[String],
+            language: &'static str,
+        ) -> Result<Vec<String>, Failure> {
+            self.0
+                .lock()
+                .unwrap()
+                .push((language.into(), tokens.to_vec()));
+            Ok(tokens
+                .iter()
+                .map(|_| {
+                    if language == "fr" {
+                        "fr/ah".into()
+                    } else {
+                        "en/ah".into()
+                    }
+                })
+                .collect())
+        }
+        fn predict_english(
+            &self,
+            tokens: &[String],
+        ) -> Result<Vec<verse_lib::engine::lectura::EnglishEvidence>, Failure> {
+            self.0
+                .lock()
+                .unwrap()
+                .push(("en-context".into(), tokens.to_vec()));
+            Err(Failure::Unavailable)
+        }
+    }
+    for (profile, words) in [
+        (
+            PronunciationProfile::FrenchMillefeuille,
+            vec!["salut", "p’tit", "merci"],
+        ),
+        (
+            PronunciationProfile::EnglishArpabet,
+            vec!["hello", "can't", "world"],
+        ),
+        (
+            PronunciationProfile::Automatic,
+            vec!["bonjour", "p’tits", "merci", "hello", "can't", "world"],
+        ),
+    ] {
+        let midi = sab(&words, true, false);
+        let provider = Readings(Mutex::new(Vec::new()));
+        let result = convert_midi_with_predictor(
+            &midi,
+            "english",
+            None,
+            ExportTarget::Ustx,
+            profile,
+            Some(&provider),
+        );
+        assert!(result.ok);
+        let calls = provider.0.lock().unwrap();
+        let requested = |language: &str, word: &str| {
+            calls
+                .iter()
+                .any(|(lang, tokens)| lang == language && tokens.iter().any(|w| w == word))
+        };
+        if profile != PronunciationProfile::EnglishArpabet {
+            assert!(
+                requested(
+                    "fr",
+                    if profile == PronunciationProfile::Automatic {
+                        "bonjour"
+                    } else {
+                        "salut"
+                    }
+                ),
+                "{calls:?}"
+            );
+            assert!(requested("fr", "merci"), "{calls:?}");
+        }
+        if profile != PronunciationProfile::FrenchMillefeuille {
+            for word in ["hello", "can't", "world"] {
+                assert!(requested("en", word), "{calls:?}");
+            }
+        }
+        assert!(calls.iter().all(|(_, tokens)| tokens
+            .iter()
+            .all(|w| !w.contains("p'tit") && !w.contains("p’tit"))));
+        assert!(calls
+            .iter()
+            .all(|(language, tokens)| language == "en-context"
+                || language == "liaison"
+                || !(tokens.iter().any(|w| w == "merci") && tokens.iter().any(|w| w == "hello"))));
+    }
+}
+
+#[test]
+#[ignore = "Private local score supplied through VERSE_PRIVATE_CONTRACTIONS_SOURCE"]
+fn private_written_contractions_preserve_nine_sources() {
+    use verse_lib::engine::projection::PronunciationLanguage;
+    let path = std::env::var_os("VERSE_PRIVATE_CONTRACTIONS_SOURCE")
+        .expect("private source path required");
+    let bytes = std::fs::read(path).expect("read private source");
+    let midi = musescore::parse(&bytes).expect("parse private source");
+    for profile in [
+        PronunciationProfile::FrenchMillefeuille,
+        PronunciationProfile::Automatic,
+    ] {
+        let result = convert_midi_with_profile(&midi, "english", None, ExportTarget::Ustx, profile);
+        assert!(result.ok, "private conversion failed");
+        let project = result.svp.expect("private projection");
+        let mut ids = std::collections::BTreeSet::new();
+        for note in project.tracks.iter().flat_map(|t| &t.notes) {
+            let ProjectedLyric::Pronounced {
+                source,
+                text,
+                phonemes,
+            } = &note.lyric
+            else {
+                continue;
+            };
+            if text.to_lowercase().replace('’', "'") != "p'tits" {
+                continue;
+            }
+            assert_eq!(phonemes, "fr/p fr/t fr/ih");
+            if profile == PronunciationProfile::Automatic {
+                assert_eq!(
+                    note.pronunciation_language,
+                    Some(PronunciationLanguage::French)
+                );
+            }
+            ids.insert(source.id.clone());
+        }
+        assert_eq!(ids.len(), 9, "private source coverage");
+    }
+}
+
+#[test]
+fn english_cmu_contractions_remain_distinct_from_full_forms() {
+    for profile in [
+        PronunciationProfile::EnglishArpabet,
+        PronunciationProfile::Automatic,
+    ] {
+        let midi = sab(
+            &[
+                "gonna", "wanna", "can't", "don't", "I'm", "couldn't", "the", "words",
+            ],
+            true,
+            false,
+        );
+        let result = convert_midi_with_profile(&midi, "english", None, ExportTarget::Ustx, profile);
+        assert!(result.ok);
+        let project = result.svp.unwrap();
+        for note in project.tracks.iter().flat_map(|t| &t.notes) {
+            if let ProjectedLyric::Pronounced { source, text, .. } = &note.lyric {
+                if let verse_lib::engine::midi::LyricState::Text(raw) = &source.state {
+                    assert_eq!(text.to_lowercase(), raw.to_lowercase());
+                }
+            }
+        }
+        let first = &project.tracks[0].notes;
+        for (index, expected) in [
+            (0, "en/g en/aa en/n en/ah"),
+            (1, "en/w en/aa en/n en/ah"),
+            (2, "en/k en/ae en/n en/t"),
+            (3, "en/d en/ow en/n en/t"),
+        ] {
+            assert_eq!(phones(&first[index]), Some(expected), "{profile:?} {index}");
+        }
+    }
+}
+
+#[test]
+fn full_french_words_reject_remote_schwa_deletion_and_service_failure() {
+    struct Provider {
+        fail: bool,
+    }
+    impl LiaisonPredictor for Provider {
+        fn supports_pronunciations(&self) -> bool {
+            true
+        }
+        fn predict(&self, tokens: &[String]) -> Result<Vec<Label>, Failure> {
+            Ok(vec![Label::None; tokens.len()])
+        }
+        fn predict_pronunciations(
+            &self,
+            tokens: &[String],
+            _: &'static str,
+        ) -> Result<Vec<String>, Failure> {
+            if self.fail {
+                return Err(Failure::Unavailable);
+            }
+            Ok(tokens
+                .iter()
+                .map(|w| {
+                    if w == "petit" {
+                        "fr/p fr/t fr/ih".into()
+                    } else if w == "maintenant" {
+                        "fr/m fr/in fr/t fr/n fr/en".into()
+                    } else {
+                        "fr/sh fr/ah".into()
+                    }
+                })
+                .collect())
+        }
+    }
+    for fail in [false, true] {
+        let mut notes = direct_notes(&["petit", "maintenant", "p’tit", "chat"]);
+        for note in &mut notes {
+            note.pronunciation_language =
+                Some(verse_lib::engine::projection::PronunciationLanguage::French);
+        }
+        let d = french::apply_with_predictor(
+            &mut notes,
+            &["a".into(), "b".into(), "c".into(), "d".into()],
+            true,
+            Some(&Provider { fail }),
+        );
+        assert_eq!(phones(&notes[0]), Some("fr/p fr/ee fr/t fr/ih"));
+        assert_eq!(phones(&notes[1]), Some("fr/m fr/in fr/t fr/ee fr/n fr/en"));
+        assert_eq!(phones(&notes[2]), Some("fr/p fr/t fr/ih"));
+        if fail {
+            assert!(d.iter().any(|d| d.code == LOOKUP_FAILED));
+        } else {
+            assert!(d.iter().any(|d| d.code == "FRENCH_READING_WORD_FALLBACK"));
+            assert_eq!(phones(&notes[3]), Some("fr/sh fr/ah"));
+        }
+    }
+}
+
+#[test]
+fn written_contractions_leave_other_language_profiles_unchanged() {
+    let midi = sab(
+        &["hola", "gracias", "não", "você", "hallo", "danke"],
+        true,
+        false,
+    );
+    for profile in [
+        PronunciationProfile::SpanishDiffSinger,
+        PronunciationProfile::PortugueseDiffSinger,
+        PronunciationProfile::GermanDiffSinger,
+        PronunciationProfile::Default,
+    ] {
+        let result = convert_midi_with_profile(&midi, "english", None, ExportTarget::Ustx, profile);
+        assert!(result.ok);
+        assert!(result
+            .svp
+            .unwrap()
+            .tracks
+            .iter()
+            .flat_map(|t| &t.notes)
+            .all(|n| !phones(n).is_some_and(|p| p.starts_with("fr/"))));
+    }
+}
+
+#[test]
+fn written_contractions_respect_boundaries_and_keep_proven_holds() {
+    use verse_lib::engine::midi::Syllabic;
+    for first in ["maint’,", "maint’ ", "maint’!"] {
+        let mut notes = direct_notes(&[first, "nant"]);
+        let before = notes.clone();
+        direct_apply(&mut notes);
+        assert_eq!(notes, before);
+    }
+    let mut notes = direct_notes(&["maint’", "nant"]);
+    edit_source(&mut notes[1]).line_break = Some(verse_lib::engine::midi::LineBreak::Line);
+    let before = notes.clone();
+    direct_apply(&mut notes);
+    assert_eq!(notes, before);
+    let mut notes = direct_notes(&["1.p’tit?"]);
+    edit_source(&mut notes[0]).verse = 1;
+    edit_source(&mut notes[0]).verse_from_score = true;
+    edit_source(&mut notes[0]).syllabic = Some(Syllabic::Single);
+    direct_apply(&mut notes);
+    assert_eq!(phones(&notes[0]), Some("fr/p fr/t fr/ih"));
+}
+
+#[test]
+fn written_english_every_uses_attested_cmu_variant_only_for_its_spelling() {
+    let midi = sab(&["ev'ry", "every", "ne'er"], true, false);
+    for profile in [
+        PronunciationProfile::EnglishArpabet,
+        PronunciationProfile::Automatic,
+    ] {
+        let result = convert_midi_with_profile(&midi, "english", None, ExportTarget::Ustx, profile);
+        assert!(result.ok);
+        let notes = &result.svp.as_ref().unwrap().tracks[0].notes;
+        assert_eq!(phones(&notes[0]), Some("en/eh en/v en/r en/iy"));
+        assert_eq!(phones(&notes[1]), Some("en/eh en/v en/er en/iy"));
+        assert_eq!(phones(&notes[2]), Some("en/n en/eh en/r"));
+    }
+}
+
+#[test]
+fn written_contraction_across_source_proven_hold_and_technical_tracks() {
+    use verse_lib::engine::midi::Syllabic;
+    let mut midi = sab_with_extension(&["maint’", "", "nant"], true, false, Some(0));
+    for track in &mut midi.tracks {
+        for event in &mut track.events {
+            if let Kind::NoteOn(note) = &mut event.kind {
+                for lyric in &mut note.lyrics {
+                    lyric.syllabic = match lyric.raw.as_str() {
+                        "maint’" => Some(Syllabic::Begin),
+                        "nant" => Some(Syllabic::End),
+                        _ => None,
+                    };
+                }
+            }
+        }
+    }
+    for profile in [
+        PronunciationProfile::FrenchMillefeuille,
+        PronunciationProfile::Automatic,
+    ] {
+        let result = convert_midi_with_profile(&midi, "english", None, ExportTarget::Ustx, profile);
+        assert!(result.ok);
+        let notes = &result.svp.as_ref().unwrap().tracks[0].notes;
+        assert_eq!(phones(&notes[0]), Some("fr/m fr/in fr/t"));
+        assert_eq!(phones(&notes[2]), Some("fr/n fr/en"));
+        assert!(!matches!(notes[1].lyric, ProjectedLyric::Pronounced { .. }));
+    }
+    let midi = divided_phrase(&["maint’", "nant"]);
+    for profile in [
+        PronunciationProfile::FrenchMillefeuille,
+        PronunciationProfile::Automatic,
+    ] {
+        let result = convert_midi_with_profile(&midi, "english", None, ExportTarget::Ustx, profile);
+        assert!(result.ok);
+        let tracks = result.svp.unwrap().tracks;
+        assert_eq!(phones(&tracks[0].notes[0]), Some("fr/n fr/en"));
+        assert_eq!(phones(&tracks[1].notes[0]), Some("fr/m fr/in fr/t"));
+        assert!(
+            matches!(&tracks[1].notes[0].lyric, ProjectedLyric::Pronounced { text, .. } if text == "maint’")
+        );
+        assert!(
+            matches!(&tracks[0].notes[0].lyric, ProjectedLyric::Pronounced { text, .. } if text == "nant")
+        );
+    }
+}
+
+#[test]
+fn public_written_family_indexes_render_every_entry_without_changing_attacks() {
+    use verse_lib::engine::target::english;
+    for (language, data) in [
+        ("fr", include_str!("../src/engine/target/families-fr.tsv")),
+        ("en", include_str!("../src/engine/target/families-en.tsv")),
+        ("fr", include_str!("../src/engine/target/written-fr.tsv")),
+        ("en", include_str!("../src/engine/target/written-en.tsv")),
+    ] {
+        let entries: Vec<_> = data
+            .lines()
+            .filter(|l| !l.starts_with('#') && !l.is_empty())
+            .map(|l| l.split_once('\t').unwrap())
+            .collect();
+        assert!(!entries.is_empty());
+        for chunk in entries.chunks(32) {
+            let words: Vec<_> = chunk.iter().map(|(word, _)| *word).collect();
+            let mut notes = direct_notes(&words);
+            let original = notes.clone();
+            let ids: Vec<_> = (0..notes.len()).map(|i| format!("n{i}")).collect();
+            if language == "fr" {
+                french::apply(&mut notes, &ids);
+            } else {
+                english::apply(&mut notes, &ids);
+            }
+            for (i, ((word, expected), note)) in chunk.iter().zip(&notes).enumerate() {
+                assert_eq!(phones(note), Some(*expected), "{language} {word}");
+                let ProjectedLyric::Pronounced { source, text, .. } = &note.lyric else {
+                    panic!("no reading")
+                };
+                assert_eq!(text, word, "{language} {word}");
+                assert_eq!(ProjectedLyric::Source(source.clone()), original[i].lyric);
+                assert_eq!(
+                    (note.onset_ticks, note.duration_ticks, note.pitch),
+                    (
+                        original[i].onset_ticks,
+                        original[i].duration_ticks,
+                        original[i].pitch
+                    )
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn public_written_families_do_not_reduce_full_forms_or_cross_language_boundaries() {
+    let mut notes = direct_notes(&[
+        "j'vais",
+        "vais",
+        "j'peux",
+        "peux",
+        "maint'nant",
+        "s'rait",
+        "r'gardes",
+    ]);
+    direct_apply(&mut notes);
+    assert_eq!(phones(&notes[0]), Some("fr/j fr/v fr/ae"));
+    assert_eq!(phones(&notes[1]), Some("fr/v fr/ae"));
+    assert_eq!(phones(&notes[2]), Some("fr/sh fr/p fr/ee"));
+    assert_eq!(phones(&notes[3]), Some("fr/p fr/ee"));
+    for note in &notes[4..] {
+        assert!(matches!(note.lyric, ProjectedLyric::Source(_)));
+    }
+    let midi = sab(
+        &["bonjour", "j'vais", "merci", "hello", "goin’", "world"],
+        true,
+        false,
+    );
+    let predictor = MockLiaison::new(Ok(Label::None));
+    let out = convert_midi_with_predictor(
+        &midi,
+        "english",
+        None,
+        ExportTarget::Ustx,
+        PronunciationProfile::Automatic,
+        Some(&predictor),
+    );
+    assert!(out.ok);
+    assert!(predictor.calls.lock().unwrap().iter().all(|p| p
+        .iter()
+        .all(|w| !w.contains("j'vais") && !w.contains("goin"))));
+    let svp = convert_midi_with_profile(
+        &midi,
+        "english",
+        None,
+        ExportTarget::Svp,
+        PronunciationProfile::Automatic,
+    );
+    assert!(svp.ok);
+    assert!(svp
+        .svp
+        .unwrap()
+        .tracks
+        .iter()
+        .flat_map(|t| &t.notes)
+        .all(|n| !phones(n).is_some_and(|p| p.starts_with("fr/") || p.starts_with("en/"))));
+}
+
+#[test]
+fn public_family_provider_preserves_full_forms_and_bilingual_ownership() {
+    use verse_lib::engine::projection::PronunciationLanguage;
+    struct Provider {
+        calls: Mutex<Vec<(String, Vec<String>)>>,
+        fail: bool,
+    }
+    impl LiaisonPredictor for Provider {
+        fn supports_pronunciations(&self) -> bool {
+            true
+        }
+        fn predict(&self, tokens: &[String]) -> Result<Vec<Label>, Failure> {
+            Ok(vec![Label::None; tokens.len()])
+        }
+        fn predict_pronunciations(
+            &self,
+            tokens: &[String],
+            lang: &'static str,
+        ) -> Result<Vec<String>, Failure> {
+            self.calls
+                .lock()
+                .unwrap()
+                .push((lang.into(), tokens.to_vec()));
+            if self.fail {
+                return Err(Failure::Unavailable);
+            }
+            Ok(tokens
+                .iter()
+                .map(|w| match (lang, w.as_str()) {
+                    ("fr", "demain") => "fr/d fr/m fr/in".into(),
+                    ("fr", "venir") => "fr/v fr/n fr/ih fr/r".into(),
+                    ("fr", "chat") => "fr/sh fr/ah".into(),
+                    ("en", "world") => "en/w en/er en/l en/d".into(),
+                    _ => String::new(),
+                })
+                .collect())
+        }
+    }
+    for fail in [false, true] {
+        let provider = Provider {
+            calls: Mutex::new(Vec::new()),
+            fail,
+        };
+        let mut notes = direct_notes(&["demain", "venir", "chat"]);
+        for n in &mut notes {
+            n.pronunciation_language = Some(PronunciationLanguage::French);
+        }
+        let diagnostics = french::apply_with_predictor(
+            &mut notes,
+            &["a".into(), "b".into(), "c".into()],
+            true,
+            Some(&provider),
+        );
+        assert_eq!(phones(&notes[0]), Some("fr/d fr/ee fr/m fr/in"));
+        assert_eq!(phones(&notes[1]), Some("fr/v fr/ee fr/n fr/ih fr/r"));
+        if !fail {
+            assert!(diagnostics
+                .iter()
+                .any(|d| d.code == "FRENCH_READING_WORD_FALLBACK"));
+        }
+        let midi = sab(
+            &["bonjour", "j'vais", "merci", "world", "goin’", "day"],
+            true,
+            false,
+        );
+        let result = convert_midi_with_predictor(
+            &midi,
+            "english",
+            None,
+            ExportTarget::Ustx,
+            PronunciationProfile::Automatic,
+            Some(&provider),
+        );
+        assert!(result.ok);
+        let notes = &result.svp.as_ref().unwrap().tracks[0].notes;
+        assert_eq!(
+            notes[1].pronunciation_language,
+            Some(PronunciationLanguage::French)
+        );
+        assert_eq!(phones(&notes[1]), Some("fr/j fr/v fr/ae"));
+        assert_eq!(
+            notes[4].pronunciation_language,
+            Some(PronunciationLanguage::English)
+        );
+        assert_eq!(phones(&notes[4]), Some("en/g en/ow en/ah en/n"));
+        let calls = provider.calls.lock().unwrap();
+        assert!(calls
+            .iter()
+            .any(|(l, w)| l == "fr" && w.iter().any(|s| s == "chat")));
+        assert!(calls
+            .iter()
+            .any(|(l, w)| l == "en" && w.iter().any(|s| s == "world")));
+        assert!(calls
+            .iter()
+            .all(|(_, w)| w.iter().all(|s| s != "j'vais" && s != "goin'")));
+    }
+}
+
+#[test]
+fn ambiguous_english_ing_families_are_not_silently_selected() {
+    for word in ["bowin'", "windin'", "readin'", "tearin'"] {
+        let mut notes = direct_notes(&[word]);
+        verse_lib::engine::target::english::apply(&mut notes, &["n".into()]);
+        assert!(phones(&notes[0]).is_none(), "{word}");
+    }
+}
+
+#[test]
+fn written_poetic_english_and_numbered_verse_keep_display_text() {
+    let mut notes = direct_notes(&["Ev’ry,", "1.Goin’", "1.J’vais"]);
+    for note in &mut notes[1..] {
+        let lyric = edit_source(note);
+        lyric.verse = 1;
+        lyric.verse_from_score = true;
+    }
+    verse_lib::engine::target::english::apply(&mut notes[..2], &["a".into(), "b".into()]);
+    direct_apply(&mut notes[2..]);
+    for (note, expected) in notes.iter().zip(["Ev’ry,", "Goin’", "J’vais"]) {
+        assert!(matches!(&note.lyric, ProjectedLyric::Pronounced { text, .. } if text == expected));
+    }
+}

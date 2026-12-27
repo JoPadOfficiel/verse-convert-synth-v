@@ -1,0 +1,8 @@
+{
+  "url": "https://kaikki.org/dewiktionary/raw-wiktextract-data.jsonl.gz",
+  "source_sha256": "509e57bd4a92ae2ff7723634bb38d988d3ca86f7d490495b9ffe241aed27a474",
+  "bytes": 313595390,
+  "rows": 1349311,
+  "selected": 8193,
+  "extract_sha256": "f0149e431392fba2902e265dc921abdfbe3d7acbfb1408cd11b48c795d59cad2"
+}

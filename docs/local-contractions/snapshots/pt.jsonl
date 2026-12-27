@@ -1,0 +1,1311 @@
+{"word": "russo", "pos": "adj", "tags": ["colloquial", "uncommon"], "ipa": [], "relations": []}
+{"word": "abafar", "pos": "verb", "tags": ["direct", "informal", "transitive"], "ipa": ["/a.ba.\"fa4/", "/a.ba.\"faχ/", "/a.ba.ˈfaX/", "/a.ba.ˈfaɾ/"], "relations": []}
+{"word": "bugiranga", "pos": "noun", "tags": ["Brazil", "colloquial", "feminine", "pejorative"], "ipa": ["/bu.Zi.\"46~.g@/", "/bu.ʒi.ˈɾã.gə/"], "relations": []}
+{"word": "à", "pos": "contraction", "tags": ["contraction", "feminine"], "ipa": [], "relations": []}
+{"word": "alfacinha", "pos": "adj", "tags": ["colloquial", "common", "dual"], "ipa": ["/aw.fa.\"si.J6/", "/aw.fa.ˈsi.ɲɐ/"], "relations": []}
+{"word": "alfacinha", "pos": "noun", "tags": ["Portugal", "colloquial", "common", "dual"], "ipa": ["/aw.fa.\"si.J6/", "/aw.fa.ˈsi.ɲɐ/"], "relations": []}
+{"word": "tribufu", "pos": "adj", "tags": ["Brazil", "common", "dual", "informal"], "ipa": [], "relations": []}
+{"word": "tribufu", "pos": "noun", "tags": ["Brazil", "feminine", "informal", "masculine"], "ipa": [], "relations": []}
+{"word": "avião", "pos": "noun", "tags": ["colloquial", "masculine"], "ipa": [], "relations": []}
+{"word": "bomba", "pos": "noun", "tags": ["Brazil", "colloquial", "feminine", "figuratively", "informal", "pejorative"], "ipa": ["/\"bo~.b6/", "/\"bo~N.ba/", "/ˈbõ.bɐ/", "/ˈbõŋ.ba/"], "relations": []}
+{"word": "canhão", "pos": "adj", "tags": ["Brazil", "colloquial", "masculine"], "ipa": ["/kɐ.ˈɲɐ̃w̃/"], "relations": []}
+{"word": "agora", "pos": "adv", "tags": ["informal"], "ipa": ["/ a.\"gO.4@/", "/ a.ˈgɔ.ɾə/"], "relations": []}
+{"word": "bigode", "pos": "noun", "tags": ["colloquial", "masculine"], "ipa": ["/bi.ˈɡɔ.dɨ/", "/biˈgɔdʒi/"], "relations": []}
+{"word": "janta", "pos": "noun", "tags": ["feminine", "informal"], "ipa": ["/ˈʒã.tə/ (São Paulo)", "/ˈʒɐ̃.ta/ (Região Sul)", "/ˈʒɐ̃.tɐ/"], "relations": []}
+{"word": "chuchu", "pos": "noun", "tags": ["Brazil", "informal", "masculine", "popular"], "ipa": [], "relations": []}
+{"word": "coco", "pos": "noun", "tags": ["colloquial", "masculine"], "ipa": ["/\"kO.ku/", "/\"ko.ku/", "/ˈko.ku/", "/ˈko.ku/ ouvir ^(fonte ?)", "/ˈkɔ.ku/ ouvir ^(fonte ?)"], "relations": []}
+{"word": "nefelibata", "pos": "adj", "tags": ["common", "dual", "figuratively", "pejorative", "poetic"], "ipa": ["/ne.fe.liˈba.tɐ/", "/ne.fe.liˈba.tɐ/ (Luanda)", "/ne.fe.liˈba.tə/ (São Paulo)", "/ne.fɛ.liˈba.tɐ/ (Maputo)", "/nɨ.fɨ.liˈba.tɐ/ (Sul)", "/nɨ.fɨ.liˈba.tɐ/ [nɨ.fɨ.liˈβa.tɐ]", "/nɨ.fɨ.liˈba.tə/ (Díli)"], "relations": []}
+{"word": "baderna", "pos": "noun", "tags": ["Portugal", "colloquial", "feminine", "figuratively", "pejorative"], "ipa": ["/baˈdɛɻ.nɐ/ (interior)", "/baˈdɛɾ.nɐ/ (São Paulo), AFI: /baˈdɛɻ.nɐ/ (interior)", "/baˈdɛʁ.na/ [baˈdɛɦ.na] (Região Sul)", "/baˈdɛʁ.nɐ/ (Rio de Janeiro)", "/baˈdɛʁ.nɐ/ [baˈdɛɦ.nɐ]", "/bɐˈdɛɾ.nɐ/ (Luanda, Maputo)", "/bɐˈdɛɾ.nɐ/ [bɐˈðɛɾ.nɐ]", "/bəˈdɛr.nə/ (Díli)"], "relations": []}
+{"word": "baderna", "pos": "noun", "tags": ["Brazil", "colloquial", "feminine", "pejorative"], "ipa": ["/baˈdɛɻ.nɐ/ (interior)", "/baˈdɛɾ.nɐ/ (São Paulo), AFI: /baˈdɛɻ.nɐ/ (interior)", "/baˈdɛʁ.na/ [baˈdɛɦ.na] (Região Sul)", "/baˈdɛʁ.nɐ/ (Rio de Janeiro)", "/baˈdɛʁ.nɐ/ [baˈdɛɦ.nɐ]", "/bɐˈdɛɾ.nɐ/ (Luanda, Maputo)", "/bɐˈdɛɾ.nɐ/ [bɐˈðɛɾ.nɐ]", "/bəˈdɛr.nə/ (Díli)"], "relations": []}
+{"word": "rede", "pos": "noun", "tags": ["colloquial", "feminine"], "ipa": ["/'Xe.dZi/", "/'χe.ʤi/", "/ˈRe.dɨ/"], "relations": []}
+{"word": "cornudo", "pos": "noun", "tags": ["Rio Grande do Sul", "colloquial", "derogatory", "masculine"], "ipa": ["/ko4.\"nu.du/", "/kor\\.\"nu.du/", "/koɹ.ˈnu.du/", "/koɾ.ˈnu.du/", "/kuɾ.ˈnu.du/"], "relations": []}
+{"word": "pitaco", "pos": "noun", "tags": ["Brazil", "colloquial", "masculine", "pejorative"], "ipa": ["/pi.\"ta.ku/", "/piˈta.ku/"], "relations": []}
+{"word": "laranja", "pos": "noun", "tags": ["Brazil", "feminine", "informal"], "ipa": ["/l6.\"4a~_n.Z6/", "/lɐ.ˈɾãⁿ.ʒɐ/", "/lɐ.ˈɾɐ̃.ʒɐ/"], "relations": []}
+{"word": "clique", "pos": "noun", "tags": ["colloquial", "feminine", "pejorative"], "ipa": ["/ˈkli.kɨ/"], "relations": []}
+{"word": "quengo", "pos": "noun", "tags": ["Northeast-Brazil", "colloquial", "masculine"], "ipa": [], "relations": []}
+{"word": "epiderme", "pos": "noun", "tags": ["feminine", "figuratively", "poetic"], "ipa": ["/e.pi.\"dEX.mi/", "/e.pi.ˈdɛχ.mi/"], "relations": []}
+{"word": "pinga", "pos": "adj", "tags": ["Brazil", "informal"], "ipa": ["/pˈĩ.gɐ/ (Lisboa), AFI: /pˈĩ.gɐ/ (coloquial)", "/pˈĩ.gɐ/ (Maputo), AFI: /pˈĩŋ.gɐ/ (coloquial)", "/pˈĩ.gɐ/ (Rio de Janeiro), AFI: /pˈĩ.gɐ/ (coloquial)", "/pˈĩ.gɐ/ (coloquial)", "/pˈĩ.gə/ (São Paulo), AFI: /pˈĩ.gə/ (coloquial)", "/pˈĩ.gə/ (coloquial)", "/pˈĩŋ.gɐ/ (Luanda)", "/pˈĩŋ.gɐ/ (coloquial)", "/pˈĩŋ.gə/ (Dili)", "/ˈpĩ.ɡɐ/"], "relations": []}
+{"word": "pinga", "pos": "noun", "tags": ["Brazil", "Minas Gerais", "feminine", "informal"], "ipa": ["/pˈĩ.gɐ/ (Lisboa), AFI: /pˈĩ.gɐ/ (coloquial)", "/pˈĩ.gɐ/ (Maputo), AFI: /pˈĩŋ.gɐ/ (coloquial)", "/pˈĩ.gɐ/ (Rio de Janeiro), AFI: /pˈĩ.gɐ/ (coloquial)", "/pˈĩ.gɐ/ (coloquial)", "/pˈĩ.gə/ (São Paulo), AFI: /pˈĩ.gə/ (coloquial)", "/pˈĩ.gə/ (coloquial)", "/pˈĩŋ.gɐ/ (Luanda)", "/pˈĩŋ.gɐ/ (coloquial)", "/pˈĩŋ.gə/ (Dili)", "/ˈpĩ.ɡɐ/"], "relations": []}
+{"word": "impossível", "pos": "adj", "tags": ["Brazil", "common", "dual", "informal"], "ipa": ["/ĩ.pu.ˈsi.vɛɫ/", "/ĩ.pɔ.ˈsi.vɛw/"], "relations": []}
+{"word": "boi", "pos": "noun", "tags": ["Portugal", "common", "informal", "masculine", "singular"], "ipa": ["/bˈoj/ (Díli, Luanda, Maputo)", "/ˈboj/", "/ˈboj/ [ˈboɪ̯]", "/ˈbø/ (Açores, São Miguel)"], "relations": []}
+{"word": "ser", "pos": "verb", "tags": ["figuratively", "informal", "uncommon"], "ipa": ["/\"se4/", "/ˈseɾ/"], "relations": []}
+{"word": "América", "pos": "noun", "tags": ["feminine", "informal"], "ipa": [], "relations": []}
+{"word": "chave", "pos": "noun", "tags": ["Portugal", "colloquial", "feminine", "figuratively"], "ipa": ["/ˈt͡ʃa.bɨ/ [ˈt͡ʃa.βɨ] (Norte)", "/ˈʃa.vi/", "/ˈʃa.vɨ/ (Díli, Luanda, Maputo)", "/ˈʃa.vɨ/, AFI: /ˈʃav/ (coloquial)", "/ˈʃa.vɪ/ (Rio de Janeiro)", "/ˈʃav/ (coloquial)"], "relations": []}
+{"word": "to", "pos": "contraction", "tags": ["archaic", "contraction", "masculine"], "ipa": [], "relations": []}
+{"word": "cara", "pos": "pron", "tags": ["Brazil", "colloquial"], "ipa": [], "relations": []}
+{"word": "cara", "pos": "noun", "tags": ["Brazil", "colloquial", "feminine"], "ipa": [], "relations": []}
+{"word": "gato", "pos": "adj", "tags": ["Brazil", "colloquial", "masculine"], "ipa": ["[ˈgätu]", "[ˈgätʊ]"], "relations": []}
+{"word": "ma", "pos": "contraction", "tags": ["contraction", "feminine"], "ipa": ["/m6/", "/mɐ/"], "relations": []}
+{"word": "dos", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "bi", "pos": "adj", "tags": ["colloquial", "common", "dual"], "ipa": [], "relations": []}
+{"word": "bi", "pos": "noun", "tags": ["colloquial", "common", "dual"], "ipa": [], "relations": []}
+{"word": "bi", "pos": "noun", "tags": ["colloquial", "feminine"], "ipa": [], "relations": []}
+{"word": "fazer", "pos": "verb", "tags": ["Brazil", "colloquial", "impersonal", "informal", "transitive"], "ipa": [], "relations": []}
+{"word": "do", "pos": "contraction", "tags": ["contraction", "masculine", "singular"], "ipa": ["/du/", "/du/ (/do/, se enfático)"], "relations": []}
+{"word": "àquele", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "duma", "pos": "contraction", "tags": ["contraction", "feminine"], "ipa": [], "relations": []}
+{"word": "ao", "pos": "contraction", "tags": ["contraction", "masculine", "singular"], "ipa": ["/aw/"], "relations": []}
+{"word": "no", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "dum", "pos": "contraction", "tags": ["contraction", "masculine"], "ipa": ["/du~/", "/dũ/"], "relations": []}
+{"word": "merda", "pos": "noun", "tags": ["common", "dual", "informal", "vulgar"], "ipa": ["/'mɛɾ.dɐ/", "/ˈmɛɾ.dɐ/"], "relations": []}
+{"word": "água", "pos": "noun", "tags": ["Brazil", "Northeast-Brazil", "archaic", "common", "feminine", "figuratively", "informal", "singular"], "ipa": ["/\"a.gw6/", "/ˈa.gwɐ/"], "relations": []}
+{"word": "pescoçudo", "pos": "adj", "tags": ["colloquial", "masculine", "singular"], "ipa": ["/pes.koˈsu.do/ (Região Sul)", "/pes.koˈsu.du/", "/peʃ.koˈsu.du/ (Rio de Janeiro)", "/pɨʃ.kuˈsu.du/ [pɨʃ.kuˈsu.ðu]"], "relations": []}
+{"word": "pescoçudo", "pos": "noun", "tags": ["colloquial", "masculine", "singular"], "ipa": ["/pes.koˈsu.do/ (Região Sul)", "/pes.koˈsu.du/", "/peʃ.koˈsu.du/ (Rio de Janeiro)", "/pɨʃ.kuˈsu.du/ [pɨʃ.kuˈsu.ðu]"], "relations": []}
+{"word": "sapo", "pos": "noun", "tags": ["colloquial", "masculine", "pejorative"], "ipa": ["/'sa.po/, /ˈsa.pu/", "/ˈsa.pu/"], "relations": []}
+{"word": "jejum", "pos": "noun", "tags": ["colloquial", "figuratively", "masculine", "singular"], "ipa": ["/ʒe.ˈʒũ/", "/ʒɨ.ˈʒũ/, /ʒə.ˈʒũ/"], "relations": []}
+{"word": "tipo assim", "pos": "phrase", "tags": ["Brazil", "informal"], "ipa": [], "relations": []}
+{"word": "sair", "pos": "verb", "tags": ["informal"], "ipa": ["/sa.ˈiʁ/", "/sɐ.ˈiɾ/"], "relations": []}
+{"word": "pelo", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "peido", "pos": "noun", "tags": ["informal", "masculine"], "ipa": ["/ˈpɐj.du/"], "relations": []}
+{"word": "bom", "pos": "adj", "tags": ["Brazil", "informal"], "ipa": [], "relations": []}
+{"word": "bom", "pos": "noun", "tags": ["Brazil", "informal", "masculine"], "ipa": [], "relations": []}
+{"word": "mata-gente", "pos": "noun", "tags": ["informal", "masculine"], "ipa": [], "relations": []}
+{"word": "bexiga", "pos": "noun", "tags": ["colloquial", "feminine"], "ipa": ["/be.\"Si.ga/", "/be.ˈʃi.ga/", "/bɨ.ˈʃi.ɡɐ/"], "relations": []}
+{"word": "carbono", "pos": "noun", "tags": ["Brazil", "colloquial", "masculine"], "ipa": ["/karˈbɔ.nu/ (Maputo), AFI: /karˈbʷɔ̃.nʊ/ (coloquial)", "/karˈbʷɔ̃.nʊ/ (coloquial)", "/kaɦˈbõ.nʊ/ (coloquial)", "/kaɻˈbõ.nu/ (interior)", "/kaɾˈbõ.nu/ (São Paulo), AFI: /kaɻˈbõ.nu/ (interior)", "/kaɾˈbɔ.nʊ/ (Luanda)", "/kaʁˈbo.no/ [kaɦˈbo.no] (Região Sul)", "/kaʁˈbõ.nu/ (Rio de Janeiro), AFI: /kaɦˈbõ.nʊ/ (coloquial)", "/kaʁˈbõ.nu/ [kaɦˈbõ.nu]", "/kɐɾ.ˈbɔ.nu/", "/kəɾˈbɔ.nʊ/ (Díli)"], "relations": []}
+{"word": "mijo", "pos": "noun", "tags": ["informal", "masculine"], "ipa": ["/ˈmi.ʒu/"], "relations": []}
+{"word": "mijar", "pos": "verb", "tags": ["informal", "intransitive"], "ipa": ["/mi.\"Za4/, /mi.\"Za/", "/mi.ˈʒaɾ/", "/mi.ˈʒaɾ/, /mi.ˈʒa/"], "relations": []}
+{"word": "tubi", "pos": "noun", "tags": ["Brazil", "informal", "masculine"], "ipa": ["/tu.\"bi/", "/tu.ˈbi/"], "relations": []}
+{"word": "tubi", "pos": "noun", "tags": ["Brazil", "Minas Gerais", "informal", "masculine"], "ipa": ["/tu.\"bi/", "/tu.ˈbi/"], "relations": []}
+{"word": "PT", "pos": "abbrev", "tags": ["Brazil", "Portugal", "abbreviation", "informal", "masculine"], "ipa": [], "relations": []}
+{"word": "colar", "pos": "verb", "tags": ["colloquial"], "ipa": ["/ku.ˈlaɾ/"], "relations": []}
+{"word": "ar", "pos": "noun", "tags": ["archaic", "colloquial", "figuratively", "masculine"], "ipa": [], "relations": []}
+{"word": "co", "pos": "contraction", "tags": ["archaic", "contraction", "popular"], "ipa": [], "relations": []}
+{"word": "pa", "pos": "prep", "tags": ["informal"], "ipa": [], "relations": []}
+{"word": "química", "pos": "noun", "tags": ["colloquial", "feminine"], "ipa": ["/ˈki.mi.kɐ/"], "relations": []}
+{"word": "ta", "pos": "contraction", "tags": ["contraction", "feminine"], "ipa": [], "relations": []}
+{"word": "ficar", "pos": "verb", "tags": ["Brazil", "informal", "intransitive"], "ipa": ["/fi.\"kaX/", "/fi.ˈkaɾ/", "/fi.ˈkaχ/"], "relations": []}
+{"word": "durex", "pos": "noun", "tags": ["Brazil", "Portugal", "colloquial", "masculine", "no-plural"], "ipa": [], "relations": []}
+{"word": "polo", "pos": "contraction", "tags": ["Galicia", "archaic", "contraction"], "ipa": [], "relations": []}
+{"word": "cobre", "pos": "noun", "tags": ["Brazil", "colloquial", "masculine"], "ipa": ["/kˈɔ.brɨ/ (Maputo), /kʷˈɔ.brɨ/ (coloquial)", "/kˈɔ.bɾi/ (São Paulo), /kˈɔ.bɽi/ (coloquial)", "/kˈɔ.bɾɨ/ (Díli)", "/kˈɔ.bɾɨ/ (Lisboa)", "/kˈɔ.bɾɨ/ (Luanda)", "/kˈɔ.bɾɪ/ (Rio de Janeiro)", "/ˈkɔ.bɾe/ (Região Sul)", "/ˈkɔ.bɾi/", "/ˈkɔ.bɾɨ/"], "relations": []}
+{"word": "bunda", "pos": "adj", "tags": ["Brazil", "colloquial", "common", "dual"], "ipa": ["/bũw̃.dɐ/"], "relations": []}
+{"word": "bunda", "pos": "noun", "tags": ["Brazil", "colloquial", "feminine"], "ipa": ["/bũw̃.dɐ/"], "relations": []}
+{"word": "vento", "pos": "noun", "tags": ["colloquial", "figuratively", "masculine"], "ipa": ["/\"ve~.tu/", "/\"ve~j.tu/", "/ˈvẽ.tu/", "/ˈvẽj.tu/"], "relations": []}
+{"word": "seu", "pos": "contraction", "tags": ["colloquial", "contraction"], "ipa": [], "relations": []}
+{"word": "raça", "pos": "noun", "tags": ["Brazil", "feminine", "figuratively", "informal"], "ipa": ["/ˈRa.sɐ/"], "relations": []}
+{"word": "birita", "pos": "noun", "tags": ["colloquial", "feminine", "singular"], "ipa": [], "relations": []}
+{"word": "jumento", "pos": "noun", "tags": ["Brazil", "colloquial", "pejorative"], "ipa": ["/ʒuˈmento/", "/ʒuˈmentu/", "/ʒuˈmeɲtu/ ou /ʒuˈmeĩtu/"], "relations": []}
+{"word": "mango", "pos": "noun", "tags": ["colloquial", "masculine", "popular"], "ipa": [], "relations": []}
+{"word": "tefe-tefe", "pos": "noun", "tags": ["Portugal", "colloquial", "figuratively", "masculine"], "ipa": [], "relations": []}
+{"word": "burburinho", "pos": "noun", "tags": ["figuratively", "informal"], "ipa": ["/buɾ.bu.ˈɾi.ɲu/"], "relations": []}
+{"word": "tirante", "pos": "noun", "tags": ["Brazil", "Portugal", "common", "dual", "informal"], "ipa": [], "relations": []}
+{"word": "da", "pos": "contraction", "tags": ["contraction"], "ipa": ["/da/"], "relations": []}
+{"word": "das", "pos": "contraction", "tags": ["contraction", "feminine", "plural"], "ipa": ["/d6s/", "/dɐs/"], "relations": []}
+{"word": "pirulito", "pos": "noun", "tags": ["Brazil", "informal", "masculine"], "ipa": ["/pi.4u.\"li.tu/", "/pi.ɾu.ˈli.tu/"], "relations": []}
+{"word": "mas", "pos": "contraction", "tags": ["contraction", "feminine", "plural"], "ipa": ["/ˈmɐʃ/"], "relations": []}
+{"word": "angolano", "pos": "noun", "tags": ["demonym", "informal", "masculine", "singular"], "ipa": [], "relations": []}
+{"word": "queca", "pos": "noun", "tags": ["Portugal", "feminine", "informal"], "ipa": ["/ˈkɛ.kɐ/"], "relations": []}
+{"word": "broxa", "pos": "adj", "tags": ["Brazil", "colloquial", "pejorative"], "ipa": ["/ˈbɾɔ.ʃɐ/"], "relations": []}
+{"word": "broxa", "pos": "noun", "tags": ["Brazil", "colloquial", "pejorative"], "ipa": ["/ˈbɾɔ.ʃɐ/"], "relations": []}
+{"word": "loto", "pos": "noun", "tags": ["Angola", "Brazil", "informal", "masculine"], "ipa": ["/ˈlo.tu/"], "relations": []}
+{"word": "pra", "pos": "prep", "tags": ["Portugal", "colloquial"], "ipa": [], "relations": []}
+{"word": "prà", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "cacicão", "pos": "noun", "tags": ["informal", "masculine"], "ipa": [], "relations": []}
+{"word": "baú", "pos": "noun", "tags": ["Brazil", "informal", "masculine"], "ipa": ["/ba.ˈu/"], "relations": []}
+{"word": "mongol", "pos": "adj", "tags": ["Brazil", "informal", "pejorative"], "ipa": [], "relations": []}
+{"word": "amizade", "pos": "noun", "tags": ["Brazil", "archaic", "feminine", "informal"], "ipa": ["/ɐ.mi.ˈza.dɨ/"], "relations": []}
+{"word": "bolacha", "pos": "noun", "tags": ["Angola", "Brazil", "colloquial", "feminine"], "ipa": ["/bu.ˈla.ʃɐ/"], "relations": []}
+{"word": "charuto", "pos": "noun", "tags": ["colloquial", "masculine"], "ipa": ["/ʃɐ.ˈɾu.tu/"], "relations": []}
+{"word": "cola", "pos": "noun", "tags": ["Brazil", "feminine", "informal"], "ipa": [], "relations": []}
+{"word": "cola", "pos": "noun", "tags": ["Brazil", "archaic", "colloquial", "feminine"], "ipa": [], "relations": []}
+{"word": "conto", "pos": "noun", "tags": ["Brazil", "informal", "masculine", "popular"], "ipa": ["/ˈkõ.tu/"], "relations": []}
+{"word": "documento", "pos": "noun", "tags": ["Brazil", "colloquial", "masculine"], "ipa": ["/du.ku.ˈmẽ.tu/"], "relations": []}
+{"word": "galinha", "pos": "noun", "tags": ["Brazil", "colloquial", "feminine", "pejorative", "vulgar"], "ipa": ["/g6.\"li.J6/", "/ɡɐ.ˈli.ɲɐ/"], "relations": []}
+{"word": "linguado", "pos": "noun", "tags": ["informal", "masculine"], "ipa": ["/łĩˈgwadu/"], "relations": []}
+{"word": "chefe", "pos": "noun", "tags": ["common", "informal", "singular"], "ipa": ["/ˈʃɛ.fɨ/"], "relations": []}
+{"word": "obra", "pos": "noun", "tags": ["Brazil", "colloquial", "feminine"], "ipa": ["/ˈɔ.bɾa/ (Região Sul)", "/ˈɔ.bɾɐ/"], "relations": []}
+{"word": "onda", "pos": "noun", "tags": ["Brazil", "colloquial", "feminine"], "ipa": ["/ˈõ.dɐ/"], "relations": []}
+{"word": "ostra", "pos": "noun", "tags": ["Brazil", "colloquial", "feminine", "figuratively"], "ipa": ["/ˈos.tɾa/ (Região Sul)", "/ˈos.tɾɐ/", "/ˈoʃ.tɾɐ/", "/ˈoʃ.tɾɐ/ (Rio de Janeiro)"], "relations": []}
+{"word": "perfumaria", "pos": "noun", "tags": ["Brazil", "feminine", "informal", "vulgar"], "ipa": ["/pɨɾ.fu.mɐ.ˈɾi.ɐ/"], "relations": []}
+{"word": "polícia", "pos": "noun", "tags": ["colloquial", "feminine", "figuratively"], "ipa": ["/poˈli.sjɐ/ (Luanda)", "/poˈli.sjə/ (Díli)", "/pu.ˈli.sjɐ/", "/puˈli.sjɐ/, /poˈli.sjɐ/", "/pɔˈli.sjɐ/ (Maputo), AFI: /pʷɔˈli.sjɐ/ (coloquial)", "/pʷɔˈli.sjɐ/ (coloquial)"], "relations": []}
+{"word": "popa", "pos": "noun", "tags": ["Brazil", "colloquial", "feminine"], "ipa": ["/ˈpɔ.pɐ/"], "relations": []}
+{"word": "rubi", "pos": "noun", "tags": ["masculine", "poetic"], "ipa": ["/Ru.ˈbi/"], "relations": []}
+{"word": "falácia", "pos": "noun", "tags": ["informal"], "ipa": [], "relations": []}
+{"word": "peidar", "pos": "verb", "tags": ["informal"], "ipa": [], "relations": []}
+{"word": "'", "pos": "symbol", "tags": [], "ipa": [], "relations": []}
+{"word": "aidético", "pos": "adj", "tags": ["Brazil", "informal", "pejorative"], "ipa": ["/aj.\"dE.tSi.ku/", "/aj.ˈdɛ.tʃi.ku/"], "relations": []}
+{"word": "aidético", "pos": "noun", "tags": ["Brazil", "informal", "pejorative"], "ipa": ["/aj.\"dE.tSi.ku/", "/aj.ˈdɛ.tʃi.ku/"], "relations": []}
+{"word": "pessoal", "pos": "noun", "tags": ["informal", "masculine"], "ipa": ["/pɨ.ˈswaɫ/"], "relations": []}
+{"word": "apitadela", "pos": "noun", "tags": ["Portugal", "colloquial", "feminine"], "ipa": [], "relations": []}
+{"word": "portuga", "pos": "noun", "tags": ["Brazil", "common", "dual", "informal"], "ipa": [], "relations": []}
+{"word": "bosta", "pos": "noun", "tags": ["colloquial", "feminine", "vulgar"], "ipa": ["/ˈbɔʃ.tɐ/"], "relations": []}
+{"word": "otário", "pos": "noun", "tags": ["informal", "masculine", "pejorative"], "ipa": [], "relations": []}
+{"word": "fila", "pos": "noun", "tags": ["Brazil", "colloquial", "feminine"], "ipa": ["/ˈfi.lɐ/"], "relations": []}
+{"word": "esdrúxulo", "pos": "adj", "tags": ["colloquial"], "ipa": [], "relations": []}
+{"word": "tó", "pos": "intj", "tags": ["Brazil", "informal"], "ipa": [], "relations": []}
+{"word": "mata", "pos": "noun", "tags": ["Portugal", "archaic", "feminine", "figuratively", "informal", "rare"], "ipa": ["/ˈma.tɐ/"], "relations": []}
+{"word": "som", "pos": "noun", "tags": ["Brazil", "colloquial"], "ipa": ["/ˈsõ/"], "relations": []}
+{"word": "gaita", "pos": "noun", "tags": ["Brazil", "Minas Gerais", "Portugal", "Southern-Brazil", "feminine", "informal", "vulgar"], "ipa": [], "relations": []}
+{"word": "bicho", "pos": "noun", "tags": ["Brazil", "informal", "masculine", "vulgar"], "ipa": [], "relations": []}
+{"word": "pau", "pos": "noun", "tags": ["Brazil", "colloquial", "masculine", "vulgar"], "ipa": ["/ˈpaw/"], "relations": []}
+{"word": "pinto", "pos": "noun", "tags": ["Brazil", "colloquial", "masculine"], "ipa": ["/ˈpĩ.tu/"], "relations": []}
+{"word": "tri", "pos": "adj", "tags": ["Brazil", "Rio Grande do Sul", "colloquial", "common", "dual"], "ipa": ["/\"t4i/", "/ˈtɾi/"], "relations": []}
+{"word": "tri", "pos": "adv", "tags": ["Brazil", "Rio Grande do Sul", "colloquial"], "ipa": ["/\"t4i/", "/ˈtɾi/"], "relations": []}
+{"word": "tri", "pos": "noun", "tags": ["colloquial", "masculine"], "ipa": ["/\"t4i/", "/ˈtɾi/"], "relations": []}
+{"word": "breu", "pos": "noun", "tags": ["Portugal", "Rio de Janeiro", "informal"], "ipa": [], "relations": []}
+{"word": "bolas", "pos": "noun", "tags": ["colloquial"], "ipa": ["/ˈbɔ.lɐʃ/"], "relations": []}
+{"word": "nisto", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "borrifar", "pos": "verb", "tags": ["Portugal", "figuratively", "informal", "transitive"], "ipa": ["/bo.XI.\"fa4/, /bo.XI.\"fa/", "/bo.χɪ.ˈfaɾ/, /bo.χɪ.ˈfa/", "/bu.Ri.ˈfaɾ/"], "relations": []}
+{"word": "loló", "pos": "noun", "tags": ["Brazil", "informal", "masculine"], "ipa": [], "relations": []}
+{"word": "macete", "pos": "noun", "tags": ["Brazil", "informal", "masculine"], "ipa": [], "relations": []}
+{"word": "metal", "pos": "noun", "tags": ["masculine", "obsolete", "poetic"], "ipa": ["/mɨ.ˈtaɫ/"], "relations": []}
+{"word": "brasil", "pos": "noun", "tags": ["colloquial", "masculine"], "ipa": ["/ b4a\"ziw /", "/bɾaˈziw/"], "relations": []}
+{"word": "batizar", "pos": "verb", "tags": ["colloquial", "direct", "intransitive", "transitive"], "ipa": [], "relations": []}
+{"word": "gozo", "pos": "noun", "tags": ["Brazil", "colloquial", "masculine"], "ipa": [], "relations": []}
+{"word": "grupo", "pos": "noun", "tags": ["Brazil", "informal", "masculine"], "ipa": ["/ˈɡɾu.pu/"], "relations": []}
+{"word": "galar", "pos": "verb", "tags": ["North-Brazil", "Northeast-Brazil", "colloquial", "transitive", "vulgar"], "ipa": [], "relations": []}
+{"word": "barriga", "pos": "noun", "tags": ["colloquial", "feminine", "figuratively"], "ipa": [], "relations": []}
+{"word": "rabo", "pos": "noun", "tags": ["Brazil", "colloquial", "informal", "invariable"], "ipa": ["/ˈRa.bu/"], "relations": []}
+{"word": "enrolar", "pos": "verb", "tags": ["Brazil", "Ceará", "colloquial", "figuratively"], "ipa": ["/ẽ.Ru.ˈlaɾ/", "/ẽ.roˈlaɾ/ (Díli, Luanda)", "/ẽ.rɔˈlaɾ/ (Maputo)", "/ẽ.ʁoˈla(ɻ)/ [ẽ.hoˈla(ɻ)], /ĩ.ʁoˈla(ɻ)/ [ĩ.hoˈla(ɻ)] (interiorano)", "/ẽ.ʁoˈla(ɾ)/ [ẽ.hoˈla(ɾ)], /ĩ.ʁoˈla(ɾ)/ [ĩ.hoˈla(ɾ)] (São Paulo)", "/ẽ.ʁoˈla(ʁ)/ [ẽ.hoˈla(h)], /ĩ.ʁoˈla(ʁ)/ [ĩ.hoˈla(h)]", "/ẽ.ʁoˈla(ʁ)/ [ẽ.χoˈla(χ)], /ĩ.ʁoˈla(ʁ)/ [ĩ.χoˈla(χ)] (Rio de Janeiro)", "/ẽ.ʁuˈla.ɾi/ (Sul)"], "relations": []}
+{"word": "roubar", "pos": "verb", "tags": ["colloquial", "transitive"], "ipa": ["/Row.ˈbaɾ/"], "relations": []}
+{"word": "chutar", "pos": "verb", "tags": ["colloquial", "direct", "intransitive", "transitive"], "ipa": ["/ʃu.ˈtaɾ/"], "relations": []}
+{"word": "queimar", "pos": "verb", "tags": ["colloquial", "informal", "transitive"], "ipa": ["/kɐj.ˈmaɾ/"], "relations": []}
+{"word": "esquentar", "pos": "verb", "tags": ["Brazil", "figuratively", "informal", "popular"], "ipa": ["/iʃ.kẽ.ˈtaɾ/"], "relations": []}
+{"word": "largar", "pos": "verb", "tags": ["Brazil", "colloquial", "transitive"], "ipa": ["/lɐɾ.ˈɡaɾ/"], "relations": []}
+{"word": "mandar", "pos": "verb", "tags": ["colloquial", "transitive"], "ipa": ["/mɐ̃.ˈdaɾ/"], "relations": []}
+{"word": "num", "pos": "adv", "tags": ["informal"], "ipa": [], "relations": []}
+{"word": "num", "pos": "contraction", "tags": ["contraction", "masculine"], "ipa": [], "relations": []}
+{"word": "furico", "pos": "noun", "tags": ["Brazil", "common", "informal", "masculine", "singular", "vulgar"], "ipa": [], "relations": []}
+{"word": "cabritar", "pos": "verb", "tags": ["colloquial", "intransitive"], "ipa": ["/ka.b4i.taX/", "/ka.bɾi.ˈtaχ/"], "relations": []}
+{"word": "mister", "pos": "noun", "tags": ["Anglicism", "Brazil", "colloquial", "masculine"], "ipa": ["/misˈtɛ(ɻ)/ (interior)", "/misˈtɛ(ɾ)/ (São Paulo), AFI: /misˈtɛ(ɻ)/ (interior)", "/misˈtɛ(ʁ)/ [misˈtɛ(h)]", "/miʃ.ˈtɛɾ/", "/miʃˈtɛ(ʁ)/ [miʃˈtɛ(χ)] (Rio de Janeiro)", "/miʃˈtɛ.ɾi/ (Sul)"], "relations": []}
+{"word": "buenas", "pos": "intj", "tags": ["Brazil", "Rio Grande do Sul", "informal"], "ipa": ["/\"bwe.n6s/", "/ˈbwe.nɐs/"], "relations": []}
+{"word": "noturno", "pos": "noun", "tags": ["Brazil", "colloquial", "masculine"], "ipa": ["/noˈtuɻ.no/ (Região Sul)", "/noˈtuɾ.nu/ (São Paulo)", "/noˈtuʁ.nu/ (Rio de Janeiro)", "/noˈtuʁ.nu/ [noˈtuɦ.nu]", "/nɔ.tˈur.nu/ (Maputo), AFI: /nɔk.θˈur.nʊ/ (coloquial)", "/nɔ.tˈuɾ.nʊ/ (Luanda)", "/nɔ.ˈtuɾ.nu/", "/nɔk.tˈur.nʊ/ (Díli)", "/nɔk.θˈur.nʊ/ (coloquial)"], "relations": []}
+{"word": "fim-d’águas", "pos": "noun", "tags": [], "ipa": [], "relations": []}
+{"word": "fim-de-rama", "pos": "noun", "tags": ["Brazil", "informal", "masculine"], "ipa": [], "relations": []}
+{"word": "fim-de-safra", "pos": "noun", "tags": ["Brazil", "informal", "masculine"], "ipa": [], "relations": []}
+{"word": "gajo", "pos": "noun", "tags": ["Brazil", "Portugal", "informal", "ironic", "masculine", "pejorative"], "ipa": [], "relations": []}
+{"word": "nuelo", "pos": "adj", "tags": ["Minas Gerais", "informal"], "ipa": [], "relations": []}
+{"word": "bimba", "pos": "noun", "tags": ["Northeast-Brazil", "Portugal", "feminine", "informal", "vulgar"], "ipa": [], "relations": []}
+{"word": "natura", "pos": "noun", "tags": ["archaic", "feminine", "poetic"], "ipa": [], "relations": []}
+{"word": "fungar", "pos": "verb", "tags": ["colloquial", "intransitive"], "ipa": ["/fũ.ˈɡaɾ/"], "relations": []}
+{"word": "tigre", "pos": "noun", "tags": ["Brazil", "Portugal", "archaic", "colloquial", "figuratively", "masculine", "obsolete"], "ipa": ["/ˈti.gɽi/ (coloquial)", "/ˈti.gɾɨ/ (Díli, Luanda, Maputo)", "/ˈti.ɡɾɨ/ [ˈti.ɣɾɨ]", "/ˈtʃi.gɾi/ (São Paulo), AFI: /ˈti.gɽi/ (coloquial)", "/ˈtʃi.gɾɪ/ (Rio de Janeiro)", "/ˈt͡ʃi.ɡɾe/ (Região Sul)", "/ˈt͡ʃi.ɡɾi/"], "relations": []}
+{"word": "biju", "pos": "noun", "tags": ["Brazil", "informal", "masculine"], "ipa": [], "relations": []}
+{"word": "caco", "pos": "noun", "tags": ["Brazil", "Portugal", "Southern-Brazil", "figuratively", "informal", "obsolete"], "ipa": [], "relations": []}
+{"word": "consertada", "pos": "noun", "tags": ["colloquial", "feminine"], "ipa": [], "relations": []}
+{"word": "abafamento", "pos": "noun", "tags": ["Brazil", "colloquial", "masculine", "singular"], "ipa": ["/ɐ.bɐ.fɐ.ˈmẽ.tu/"], "relations": []}
+{"word": "derriça", "pos": "noun", "tags": ["Brazil", "feminine", "informal"], "ipa": [], "relations": []}
+{"word": "despescar", "pos": "verb", "tags": ["Brazil", "Portugal", "informal", "pronominal"], "ipa": [], "relations": []}
+{"word": "giro", "pos": "adj", "tags": ["colloquial"], "ipa": ["/ˈʒi.ɾu/"], "relations": []}
+{"word": "apertado", "pos": "adj", "tags": ["colloquial"], "ipa": ["/ɐ.pɨɾ.ˈta.du/"], "relations": []}
+{"word": "paquerar", "pos": "verb", "tags": ["Brazil", "direct", "informal", "intransitive", "transitive"], "ipa": [], "relations": []}
+{"word": "haver", "pos": "verb", "tags": ["archaic", "direct", "impersonal", "poetic", "transitive"], "ipa": ["/ɐ.ˈveɾ/"], "relations": []}
+{"word": "empombar", "pos": "verb", "tags": ["indirect", "informal", "pronominal", "transitive"], "ipa": [], "relations": []}
+{"word": "barnabé", "pos": "noun", "tags": ["Brazil", "colloquial"], "ipa": [], "relations": []}
+{"word": "fuzil", "pos": "noun", "tags": ["Bahia", "figuratively", "informal", "masculine"], "ipa": [], "relations": []}
+{"word": "gambá", "pos": "noun", "tags": ["Amazonas", "Brazil", "Pará", "Piauí", "common", "dual", "informal", "pejorative"], "ipa": [], "relations": []}
+{"word": "gangana", "pos": "noun", "tags": ["Brazil", "feminine", "informal"], "ipa": [], "relations": []}
+{"word": "mané", "pos": "noun", "tags": ["Brazil", "colloquial", "masculine"], "ipa": [], "relations": []}
+{"word": "guspir", "pos": "verb", "tags": ["Brazil", "colloquial", "indirect", "intransitive", "transitive"], "ipa": [], "relations": []}
+{"word": "alexandrino", "pos": "adj", "tags": ["demonym", "masculine", "poetic"], "ipa": [], "relations": []}
+{"word": "bolinar", "pos": "verb", "tags": ["Brazil", "direct", "informal", "transitive"], "ipa": ["/bu.li.ˈnaɾ/"], "relations": []}
+{"word": "langanho", "pos": "noun", "tags": ["Bahia", "Brazil", "Northeast-Brazil", "Pernambuco", "Rio de Janeiro", "informal", "masculine", "vulgar"], "ipa": [], "relations": []}
+{"word": "malinado", "pos": "adj", "tags": ["informal"], "ipa": [], "relations": []}
+{"word": "naba", "pos": "noun", "tags": ["Brazil", "colloquial", "feminine"], "ipa": [], "relations": []}
+{"word": "pamonha", "pos": "adj", "tags": ["colloquial", "common", "dual", "pejorative"], "ipa": [], "relations": []}
+{"word": "pau de virar tripas", "pos": "phrase", "tags": ["informal"], "ipa": [], "relations": []}
+{"word": "ir ao pau", "pos": "phrase", "tags": ["Brazil", "informal", "verb"], "ipa": [], "relations": []}
+{"word": "danado", "pos": "adj", "tags": ["informal", "masculine"], "ipa": ["/dɐ.ˈna.du/", "muito, bastante", "que gosta muito de"], "relations": []}
+{"word": "raposa", "pos": "noun", "tags": ["Brazil", "Portugal", "colloquial", "feminine", "figuratively"], "ipa": ["/Rɐ.ˈpo.zɐ/", "/rɐˈpɔ.zɐ/ (Maputo), AFI: /rɐˈpʷɔ.zɐ/ (coloquial)", "/rɐˈpʷɔ.zɐ/ (coloquial)", "/rəˈpo.zə/ (Díli)", "/xaˈpo.zə/ (São Paulo), AFI: /ʁaˈpo.zə/ (coloquial)", "/ɦaˈpo.zɐ/ (coloquial)", "/ʁaˈpo.za/ [haˈpo.za] (Região Sul)", "/ʁaˈpo.zɐ/ [haˈpo.zɐ]", "/ʁaˈpo.zɐ/ [χaˈpo.zɐ] (Rio de Janeiro), AFI: /ɦaˈpo.zɐ/ (coloquial)", "/ʁaˈpo.zə/ (coloquial)", "/ʁɐˈpo.zɐ/ (Sul)", "/ʁɐˈpow.zɐ/ (Norte)", "/χɐˈpo.zɐ/ (Luanda)"], "relations": []}
+{"word": "fundo", "pos": "noun", "tags": ["Bahia", "Brazil", "Goias", "figuratively", "informal", "masculine"], "ipa": ["/ˈfũ.du/"], "relations": []}
+{"word": "cana", "pos": "noun", "tags": ["colloquial", "feminine"], "ipa": [], "relations": []}
+{"word": "apagar", "pos": "verb", "tags": ["informal"], "ipa": [], "relations": []}
+{"word": "messias", "pos": "noun", "tags": ["colloquial", "masculine"], "ipa": [], "relations": []}
+{"word": "espectro", "pos": "noun", "tags": ["colloquial"], "ipa": ["/(i)ʃˈpɛ.ktɾu/", "/esˈpɛk.tɾo/ (Região Sul)", "/eʃ.pˈɛk.tru/ (Maputo), AFI: /ɛʃ.pˈɛk.θrʊ/ (coloquial)", "/is.pˈɛk.tɾʊ/ (São Paulo)", "/isˈpɛk.tɾu/, /esˈpɛk.tɾu/, /isˈpɛ.ki.tɾu/, /esˈpɛ.ki.tɾu/", "/iʃˈpɛk.tɾu/, /eʃˈpɛk.tɾu/, /iʃˈpɛ.ki.tɾu/, /eʃˈpɛ.ki.tɾu/ (Rio de Janeiro)", "/ɛʃ.pˈɛk.θrʊ/ (coloquial)", "/ɨʃ.pˈɛk.tɾʊ/ (Luanda)", "/ʃpˈɛk.tɾʊ/ (Díli)"], "relations": []}
+{"word": "besteira", "pos": "noun", "tags": ["Brazil", "feminine", "informal"], "ipa": [], "relations": []}
+{"word": "mos", "pos": "contraction", "tags": ["contraction", "masculine", "plural"], "ipa": [], "relations": []}
+{"word": "aurora", "pos": "noun", "tags": ["feminine", "figuratively", "poetic"], "ipa": ["/aw.ˈɾɔ.ɾɐ/"], "relations": []}
+{"word": "vedete", "pos": "noun", "tags": ["feminine", "figuratively", "informal", "pejorative"], "ipa": [], "relations": []}
+{"word": "festa", "pos": "noun", "tags": ["feminine", "informal"], "ipa": ["/ˈfɛʃ.tɐ/"], "relations": []}
+{"word": "espetáculo", "pos": "noun", "tags": ["Brazil", "informal"], "ipa": ["/iʃ.pɛ.ˈta.ku.lu/"], "relations": []}
+{"word": "chorrilho", "pos": "noun", "tags": ["informal"], "ipa": [], "relations": []}
+{"word": "malhado", "pos": "adj", "tags": ["Brazil", "colloquial"], "ipa": ["/mɐ.ˈʎa.du/"], "relations": []}
+{"word": "tia", "pos": "noun", "tags": ["Brazil", "feminine", "informal"], "ipa": ["/\"tSi.6/", "/ˈti.ɐ/", "/ˈʧi.ɐ/"], "relations": []}
+{"word": "barato", "pos": "noun", "tags": ["Brazil", "informal", "masculine", "singular"], "ipa": ["/bɐ.ˈɾa.tu/"], "relations": []}
+{"word": "distinto", "pos": "noun", "tags": ["colloquial"], "ipa": [], "relations": []}
+{"word": "bucho", "pos": "noun", "tags": ["colloquial", "masculine", "singular"], "ipa": ["/ˈbu.ʃu/"], "relations": []}
+{"word": "nesta", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "prá", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "marmelar", "pos": "verb", "tags": ["informal", "intransitive", "vulgar"], "ipa": [], "relations": []}
+{"word": "naquele", "pos": "contraction", "tags": ["contraction", "masculine", "singular"], "ipa": [], "relations": []}
+{"word": "mixuruca", "pos": "adj", "tags": ["colloquial"], "ipa": [], "relations": []}
+{"word": "neste", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "ioiô", "pos": "adj", "tags": ["colloquial", "invariable"], "ipa": [], "relations": []}
+{"word": "daquele", "pos": "contraction", "tags": ["contraction"], "ipa": ["/dɐ.ˈke.lɨ/"], "relations": []}
+{"word": "testamento", "pos": "noun", "tags": ["colloquial", "figuratively", "masculine"], "ipa": ["/tɨʃ.tɐ.ˈmẽ.tu/"], "relations": []}
+{"word": "guerreiro", "pos": "noun", "tags": ["informal", "masculine"], "ipa": [], "relations": []}
+{"word": "dantes", "pos": "contraction", "tags": ["contraction"], "ipa": ["/ˈdɐ̃.tɨʃ/"], "relations": []}
+{"word": "limar", "pos": "verb", "tags": ["Brazil", "figuratively", "informal", "transitive"], "ipa": ["/li.ˈmaɾ/"], "relations": []}
+{"word": "deste", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "babá", "pos": "noun", "tags": ["Bahia", "Brazil", "colloquial", "masculine", "singular"], "ipa": [], "relations": []}
+{"word": "cessar", "pos": "verb", "tags": ["poetic"], "ipa": ["/sɨ.ˈsaɾ/"], "relations": []}
+{"word": "tão", "pos": "verb", "tags": ["form-of", "informal"], "ipa": ["/ˈtɐ̃w̃/"], "relations": [["form_of", "tar"]]}
+{"word": "desfolhar", "pos": "verb", "tags": ["informal", "reflexive", "transitive"], "ipa": ["/dɨʃ.fu.ˈʎaɾ/"], "relations": []}
+{"word": "nele", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "chumberga", "pos": "noun", "tags": ["Pernambuco", "informal"], "ipa": [], "relations": []}
+{"word": "angu", "pos": "noun", "tags": ["Brazil", "colloquial", "masculine"], "ipa": ["/ãŋˈgu/ (Díli, Maputo)", "/ɐ̃ŋˈgu/ (Luanda)", "/ɐ̃ŋˈgu/, AFI: /ɐ̃ˈɡu/ (coloquial)", "/ɐ̃ˈɡu/", "/ə̃ˈgu/ (São Paulo)"], "relations": []}
+{"word": "gambiarra", "pos": "noun", "tags": ["Brazil", "feminine", "informal"], "ipa": [], "relations": []}
+{"word": "pimba", "pos": "noun", "tags": ["Brazil", "Northeast-Brazil", "feminine", "informal", "vulgar"], "ipa": [], "relations": []}
+{"word": "trecho", "pos": "noun", "tags": ["Brazil", "Portugal", "colloquial", "masculine"], "ipa": ["/'tɾe.ʃu/", "/ˈtɾɐ(j).ʃu/"], "relations": []}
+{"word": "às", "pos": "contraction", "tags": ["contraction"], "ipa": ["/aʃ/"], "relations": []}
+{"word": "on'yomi", "pos": "noun", "tags": [], "ipa": [], "relations": []}
+{"word": "né", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "esbanjação", "pos": "noun", "tags": ["Brazil", "colloquial", "feminine"], "ipa": [], "relations": []}
+{"word": "nascer com a bunda para a lua", "pos": "phrase", "tags": ["Brazil", "colloquial"], "ipa": [], "relations": []}
+{"word": "caraças", "pos": "intj", "tags": ["colloquial"], "ipa": ["/kɐ.ˈɾa.sɐʃ/"], "relations": []}
+{"word": "borracheira", "pos": "noun", "tags": ["colloquial", "feminine", "figuratively"], "ipa": ["/bu.Rɐ.ˈʃɐj.ɾɐ/"], "relations": []}
+{"word": "vinha-d'alhos", "pos": "noun", "tags": ["feminine"], "ipa": [], "relations": []}
+{"word": "pirar", "pos": "verb", "tags": ["colloquial", "intransitive"], "ipa": ["/pi.ˈɾaɾ/"], "relations": []}
+{"word": "banzé", "pos": "noun", "tags": ["informal", "masculine"], "ipa": ["/bˈzɛ/"], "relations": []}
+{"word": "benção", "pos": "noun", "tags": ["Galicia", "archaic", "feminine", "informal"], "ipa": ["/ben.'soŋ/ ou /.ben.'θoŋ/"], "relations": []}
+{"word": "marisco", "pos": "noun", "tags": ["Brazil", "Rio de Janeiro", "colloquial", "masculine"], "ipa": ["/maˈɾis.ko/", "/maˈɾis.ku/", "/maˈɾiʃ.ku/", "/mɐ.ˈɾiʃ.ku/"], "relations": []}
+{"word": "dele", "pos": "contraction", "tags": ["contraction"], "ipa": ["/ˈde.lɨ/"], "relations": []}
+{"word": "caravela", "pos": "noun", "tags": ["feminine", "informal", "pejorative"], "ipa": ["/kɐ.ɾɐ.ˈvɛ.lɐ/"], "relations": []}
+{"word": "copo-d'água", "pos": "noun", "tags": [], "ipa": [], "relations": []}
+{"word": "lapa", "pos": "noun", "tags": ["Brazil", "Galicia", "Portugal", "feminine", "informal"], "ipa": ["/\"la.p6/", "/ˈla.pɐ/"], "relations": []}
+{"word": "pacote", "pos": "noun", "tags": ["Brazil", "informal", "masculine"], "ipa": [], "relations": []}
+{"word": "daqui", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "entradas", "pos": "noun", "tags": ["colloquial"], "ipa": [], "relations": []}
+{"word": "daí", "pos": "contraction", "tags": ["contraction"], "ipa": ["/dɐ.ˈi/"], "relations": []}
+{"word": "dali", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "dacolá", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "dalém", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "daquém", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "dalgures", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "donde", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "daquilo", "pos": "contraction", "tags": ["contraction"], "ipa": ["/dɐ.ˈki.lu/"], "relations": []}
+{"word": "disto", "pos": "contraction", "tags": ["contraction", "invariable"], "ipa": [], "relations": []}
+{"word": "disso", "pos": "contraction", "tags": ["contraction"], "ipa": ["/ˈdi.su/"], "relations": []}
+{"word": "desse", "pos": "contraction", "tags": ["contraction"], "ipa": ["/ˈde.sɨ/"], "relations": []}
+{"word": "manjar", "pos": "verb", "tags": ["Brazil", "colloquial", "intransitive", "transitive"], "ipa": ["/mɐ̃.ˈʒaɾ/"], "relations": []}
+{"word": "escabeche", "pos": "noun", "tags": ["informal", "masculine"], "ipa": ["/iʃ.kɐ.ˈbɛ.ʃɨ/"], "relations": []}
+{"word": "euro", "pos": "noun", "tags": ["masculine", "poetic"], "ipa": [], "relations": []}
+{"word": "caganeta", "pos": "noun", "tags": ["colloquial", "feminine"], "ipa": [], "relations": []}
+{"word": "forunfar", "pos": "verb", "tags": ["Brazil", "colloquial", "direct", "transitive", "vulgar"], "ipa": [], "relations": []}
+{"word": "escriba", "pos": "noun", "tags": ["colloquial", "common", "dual"], "ipa": ["/iʃ.ˈkɾi.bɐ/"], "relations": []}
+{"word": "mo", "pos": "pron", "tags": ["informal", "poetic"], "ipa": ["/mo/"], "relations": []}
+{"word": "na", "pos": "contraction", "tags": ["contraction"], "ipa": ["/nɐ/"], "relations": []}
+{"word": "demente", "pos": "adj", "tags": ["colloquial"], "ipa": ["/dɨ.ˈmẽ.tɨ/"], "relations": []}
+{"word": "demente", "pos": "noun", "tags": ["colloquial"], "ipa": ["/dɨ.ˈmẽ.tɨ/"], "relations": []}
+{"word": "demência", "pos": "noun", "tags": ["colloquial", "feminine"], "ipa": ["/dɨ.ˈmẽ.sjɐ/"], "relations": []}
+{"word": "atirar com tudo pelos ares", "pos": "phrase", "tags": ["colloquial", "verb"], "ipa": [], "relations": []}
+{"word": "mor", "pos": "noun", "tags": ["informal"], "ipa": ["/ˈmoh/ (carioca)", "/ˈmor/ (paulistano)", "/ˈmoɹ/ (caipira)"], "relations": []}
+{"word": "borocoxô", "pos": "noun", "tags": ["informal"], "ipa": [], "relations": []}
+{"word": "borocoxô", "pos": "adj", "tags": ["common", "dual", "informal"], "ipa": [], "relations": []}
+{"word": "gosma", "pos": "noun", "tags": ["informal"], "ipa": ["/\"gOZ.m6/", "/ˈgɔʒ.mɐ/"], "relations": []}
+{"word": "zumbi", "pos": "noun", "tags": ["common", "dual", "informal", "popular"], "ipa": [], "relations": []}
+{"word": "transar", "pos": "verb", "tags": ["archaic", "informal"], "ipa": [], "relations": []}
+{"word": "enterrar o cadáver", "pos": "phrase", "tags": ["colloquial", "verb"], "ipa": [], "relations": []}
+{"word": "clicar", "pos": "verb", "tags": ["colloquial", "direct", "transitive"], "ipa": ["/kli.ˈkaɾ/"], "relations": []}
+{"word": "moça", "pos": "noun", "tags": ["feminine", "informal"], "ipa": ["/ˈmo.sɐ/"], "relations": []}
+{"word": "dinâmica", "pos": "noun", "tags": ["colloquial", "feminine"], "ipa": ["/di.ˈnɐ.mi.kɐ/"], "relations": []}
+{"word": "pela", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "bode", "pos": "noun", "tags": ["Brazil", "informal", "masculine", "pejorative"], "ipa": ["/ˈbɔ.dɨ/"], "relations": []}
+{"word": "metralha", "pos": "noun", "tags": ["Brazil", "colloquial", "feminine", "figuratively"], "ipa": ["/meˈtrɐ.ʎɐ/ (Maputo), AFI: /meˈθra.ʎɐ/ (coloquial)", "/meˈtɾa.ʎɐ/", "/meˈtɾa.ʎɐ/ (Luanda)", "/meˈtɾa.ʎɐ/ (Rio de Janeiro)", "/meˈtɾa.ʎə/ (São Paulo)", "/meˈθra.ʎɐ/ (coloquial)", "/mɨˈtɾa.ʎɐ/", "/mɨˈtɾa.ʎə/ (Díli)"], "relations": []}
+{"word": "fraude", "pos": "noun", "tags": ["colloquial", "feminine", "figuratively"], "ipa": ["/frˈaw.dɨ/ (Maputo), /frˈaw.dːɨ/ (coloquial)", "/fɾˈaw.dɨ/ (Lisboa), /fɾˈawd/ (coloquial)", "/fɾˈaw.dɨ/ (Luanda)", "/fɾˈaw.dʒi/ (São Paulo), /fɽˈaw.di/ (coloquial)", "/fɾˈaw.dʒɪ/ (Rio de Janeiro), /fɾˈaw.dʒɪ/ (coloquial)", "/fɾˈəw.dɨ/ (Díli)", "/ˈfɾaw.de/ [ˈfɾaʊ̯.de] (Região Sul)", "/ˈfɾaw.dɨ/", "/ˈfɾaw.d͡ʒi/ [ˈfɾaʊ̯.d͡ʒi]"], "relations": []}
+{"word": "sinistro", "pos": "adj", "tags": ["informal"], "ipa": [], "relations": []}
+{"word": "perdido", "pos": "noun", "tags": ["Brazil", "informal", "masculine"], "ipa": ["/pɨɾ.ˈdi.du/"], "relations": []}
+{"word": "tanajura", "pos": "noun", "tags": ["Brazil", "colloquial", "feminine", "figuratively"], "ipa": [], "relations": []}
+{"word": "querela", "pos": "noun", "tags": ["archaic", "feminine", "poetic"], "ipa": ["/kɨ.ˈɾɛ.lɐ/"], "relations": []}
+{"word": "chispa", "pos": "noun", "tags": ["feminine", "figuratively", "informal"], "ipa": ["/ˈʃiʃ.pɐ/"], "relations": []}
+{"word": "tas", "pos": "contraction", "tags": ["contraction", "feminine", "plural"], "ipa": [], "relations": []}
+{"word": "abaixa-língua", "pos": "noun", "tags": ["informal", "masculine"], "ipa": [], "relations": []}
+{"word": "acasalar", "pos": "verb", "tags": ["colloquial", "transitive"], "ipa": ["/ɐ.kɐ.zɐ.ˈlaɾ/"], "relations": []}
+{"word": "antigaço", "pos": "adj", "tags": ["colloquial"], "ipa": [], "relations": []}
+{"word": "noutro", "pos": "contraction", "tags": ["contraction", "masculine", "singular"], "ipa": [], "relations": []}
+{"word": "alinhavar", "pos": "verb", "tags": ["colloquial", "figuratively"], "ipa": ["/ɐ.li.ɲɐ.ˈvaɾ/"], "relations": []}
+{"word": "assentar o braço em", "pos": "phrase", "tags": ["Brazil", "colloquial", "verb"], "ipa": [], "relations": []}
+{"word": "descer o braço em", "pos": "phrase", "tags": ["Brazil", "colloquial", "verb"], "ipa": [], "relations": []}
+{"word": "amanhar", "pos": "verb", "tags": ["Portugal", "colloquial", "pronominal", "transitive"], "ipa": ["// (Norte)", "/a.maˈɲa/ (coloquial), AFI: /a.mɐ̃ˈɲa(ɻ)/ [a.mɐ̃ˈj̃a(ɻ)] (interior)", "/a.mɐˈɲa(ʁ)/ [a.mɐˈɲa(h)] (Região Sul)", "/a.mɐˈɲaɾ/ (Luanda)", "/a.mɐ̃ˈɲa(ɻ)/ [a.mɐ̃ˈj̃a(ɻ)] (interior)", "/a.mɐ̃ˈɲa(ɾ)/ [a.mɐ̃ˈj̃a(ɾ)] (São Paulo), AFI: /a.maˈɲa/ (coloquial), AFI: /a.mɐ̃ˈɲa(ɻ)/ [a.mɐ̃ˈj̃a(ɻ)] (interior)", "/a.mɐ̃ˈɲa(ʁ)/ [a.mɐ̃ˈj̃a(h)]", "/a.mɐ̃ˈɲa(ʁ)/ [a.mɐ̃ˈj̃a(χ)] (Rio de Janeiro)", "/ã.mɐ̃ˈɲaɾ/ (coloquial)", "/ɐ.mɐ.ˈɲaɾ/", "/ɐ.mɐˈɲa.ɾi/ (Sul)", "/ɐ.mɐˈɲaɾ/ (Maputo), AFI: /ã.mɐ̃ˈɲaɾ/ (coloquial)", "/ə.məˈɲaɾ/ (Díli)"], "relations": []}
+{"word": "aprontar", "pos": "verb", "tags": ["informal", "transitive"], "ipa": ["/ɐ.pɾõ.ˈtaɾ/"], "relations": []}
+{"word": "apavorar", "pos": "verb", "tags": ["colloquial", "direct", "transitive"], "ipa": ["/ɐ.pɐ.vu.ˈɾaɾ/"], "relations": []}
+{"word": "galinha d'angola", "pos": "noun", "tags": [], "ipa": [], "relations": []}
+{"word": "garganta", "pos": "adj", "tags": ["colloquial"], "ipa": ["/g64.\"ga~_n.t6/", "/gɐɾ.ˈgãⁿ.tɐ/", "/ɡɐɾ.ˈɡɐ̃.tɐ/"], "relations": []}
+{"word": "garganta", "pos": "noun", "tags": ["Brazil", "colloquial", "feminine", "figuratively"], "ipa": ["/g64.\"ga~_n.t6/", "/gɐɾ.ˈgãⁿ.tɐ/", "/ɡɐɾ.ˈɡɐ̃.tɐ/"], "relations": []}
+{"word": "nesse", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "jeito", "pos": "noun", "tags": ["Brazil", "familiar", "informal"], "ipa": ["/\"Zej.tU/", "/ˈʒej.tʊ/"], "relations": []}
+{"word": "azimute", "pos": "noun", "tags": ["Angola", "informal", "masculine"], "ipa": [], "relations": []}
+{"word": "dela", "pos": "contraction", "tags": ["contraction"], "ipa": ["/ˈde.lɐ/"], "relations": []}
+{"word": "saco", "pos": "noun", "tags": ["Brazil", "informal", "vulgar"], "ipa": ["/ˈsa.ku/"], "relations": []}
+{"word": "coordenada", "pos": "noun", "tags": ["feminine", "informal"], "ipa": [], "relations": []}
+{"word": "trance", "pos": "noun", "tags": ["archaic", "colloquial", "masculine"], "ipa": [], "relations": []}
+{"word": "enfardar", "pos": "verb", "tags": ["Portugal", "colloquial", "informal", "transitive"], "ipa": ["/ẽ.fɐɾ.ˈdaɾ/"], "relations": []}
+{"word": "himeneu", "pos": "noun", "tags": ["masculine", "poetic"], "ipa": [], "relations": []}
+{"word": "tonelada", "pos": "noun", "tags": ["colloquial", "feminine"], "ipa": ["/to.ne\"la.d6/", "/to.neˈla.dɐ/", "/tu.nɨ.ˈla.dɐ/"], "relations": []}
+{"word": "arrisco", "pos": "noun", "tags": ["colloquial", "masculine"], "ipa": [], "relations": []}
+{"word": "nas", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "aos", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "dentre", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "cristo", "pos": "noun", "tags": ["colloquial", "masculine"], "ipa": [], "relations": []}
+{"word": "maleita", "pos": "noun", "tags": ["Portugal", "feminine", "informal", "singular"], "ipa": [], "relations": []}
+{"word": "tirar o cavalinho da chuva", "pos": "phrase", "tags": ["informal"], "ipa": [], "relations": []}
+{"word": "dar com os burros n'água", "pos": "phrase", "tags": ["verb"], "ipa": [], "relations": []}
+{"word": "bitáculas", "pos": "noun", "tags": ["colloquial", "feminine", "plural"], "ipa": [], "relations": []}
+{"word": "bitácula", "pos": "noun", "tags": ["colloquial", "feminine", "ironic"], "ipa": ["/biˈta.ku.lɐ/"], "relations": []}
+{"word": "tirantes", "pos": "noun", "tags": ["colloquial", "masculine", "plural"], "ipa": [], "relations": []}
+{"word": "bubu", "pos": "noun", "tags": ["Brazil", "colloquial", "masculine"], "ipa": [], "relations": []}
+{"word": "a nem-nem", "pos": "phrase", "tags": ["Brazil", "adverbial", "colloquial"], "ipa": [], "relations": []}
+{"word": "traseiro", "pos": "noun", "tags": ["informal"], "ipa": ["/tɾɐ.ˈzɐj.ɾu/"], "relations": []}
+{"word": "extático", "pos": "adj", "tags": ["colloquial"], "ipa": ["/ɐjʃ.ˈta.ti.ku/"], "relations": []}
+{"word": "perereca", "pos": "noun", "tags": ["Brazil", "colloquial", "feminine", "vulgar"], "ipa": [], "relations": []}
+{"word": "pelos", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "movimentar", "pos": "verb", "tags": ["direct", "informal", "transitive"], "ipa": ["/mu.vi.mẽ.ˈtaɾ/"], "relations": []}
+{"word": "porcaria", "pos": "adj", "tags": ["common", "dual", "informal", "pejorative"], "ipa": ["/puɾ.kɐ.ˈɾi.ɐ/"], "relations": []}
+{"word": "porcaria", "pos": "noun", "tags": ["feminine", "informal"], "ipa": ["/puɾ.kɐ.ˈɾi.ɐ/"], "relations": []}
+{"word": "barafustar", "pos": "verb", "tags": ["Portugal", "informal", "intransitive"], "ipa": ["/b6.46.fUs.\"ta4/, /b6.46.fUs.\"ta/", "/bɐ.ɾɐ.fuʃ.ˈtaɾ/", "/bɐ.ɾɐ.fʊs.ˈtaɾ/, /bɐ.ɾɐ.fʊs.ˈta/"], "relations": []}
+{"word": "mula", "pos": "noun", "tags": ["Brazil", "feminine", "informal"], "ipa": ["/ˈmu.lɐ/"], "relations": []}
+{"word": "satélite", "pos": "noun", "tags": ["Brazil", "colloquial", "figuratively", "masculine"], "ipa": ["/sa.tˈɛ.li.ti/ (coloquial)", "/sa.tˈɛ.li.tʃi/ (São Paulo), AFI: /sa.tˈɛ.li.ti/ (coloquial)", "/sa.tˈɛ.li.tʃɪ/ (Rio de Janeiro), AFI: /sa.tˈɛ.li.tʃɪ/ (coloquial)", "/sa.tˈɛ.li.tʃɪ/ (coloquial)", "/sa.ˈtɛ.li.ti/ (Região Nordeste)", "/saˈtɛ.li.te/ (Região Sul)", "/saˈtɛ.li.t͡ʃi/", "/sɐ.tˈɛ.li.tɨ/ (Luanda)", "/sɐ.tˈɛ.li.tɨ/ (Maputo), AFI: /sɐ.tˈɛ.litʰ/ (coloquial)", "/sɐ.tˈɛ.litʰ/ (coloquial)", "/sɐ.ˈtɛ.li.tɨ/", "/sə.tˈɛ.litʰ/ (Díli)"], "relations": []}
+{"word": "gira", "pos": "noun", "tags": ["Brazil", "feminine", "informal", "pejorative", "popular"], "ipa": [], "relations": []}
+{"word": "deita", "pos": "noun", "tags": ["feminine", "informal"], "ipa": [], "relations": []}
+{"word": "numa", "pos": "contraction", "tags": ["contraction", "feminine"], "ipa": [], "relations": []}
+{"word": "filhote", "pos": "noun", "tags": ["Brazil", "informal"], "ipa": [], "relations": []}
+{"word": "desta", "pos": "contraction", "tags": ["contraction"], "ipa": ["/ˈdɛʃ.tɐ/"], "relations": []}
+{"word": "chapa", "pos": "noun", "tags": ["Brazil", "colloquial", "common", "dual", "popular"], "ipa": ["/ˈʃa.pɐ/"], "relations": []}
+{"word": "pelas", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "deles", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "delas", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "solitude", "pos": "noun", "tags": ["feminine", "poetic"], "ipa": ["/so.liˈtu.de/ (Região Sul)", "/so.liˈtu.d͡ʒi/"], "relations": []}
+{"word": "facho", "pos": "adj", "tags": ["colloquial", "common", "dual"], "ipa": [], "relations": []}
+{"word": "facho", "pos": "noun", "tags": ["Portugal", "colloquial", "figuratively", "masculine"], "ipa": [], "relations": []}
+{"word": "pão-duro", "pos": "noun", "tags": ["Brazil", "common", "dual", "informal"], "ipa": [], "relations": []}
+{"word": "dessa", "pos": "contraction", "tags": ["contraction", "feminine"], "ipa": ["/\"dE.s6/", "/ˈdɛ.sɐ/"], "relations": []}
+{"word": "amém", "pos": "noun", "tags": ["Portugal", "informal", "uncommon"], "ipa": ["/a.ˈmɛn/"], "relations": []}
+{"word": "fusca", "pos": "noun", "tags": ["Portugal", "colloquial", "feminine"], "ipa": [], "relations": []}
+{"word": "furar", "pos": "verb", "tags": ["Brazil", "Rio de Janeiro", "direct", "informal", "transitive", "vulgar"], "ipa": ["/fu.ˈɾaɾ/"], "relations": []}
+{"word": "abraço", "pos": "noun", "tags": ["Brazil", "colloquial", "figuratively", "masculine"], "ipa": ["/a.brˈa.sʊ/ (coloquial)", "/a.bɾˈa.sʊ/ (Luanda)", "/a.bɾˈa.sʊ/ (Rio de Janeiro, São Paulo)", "/aˈbɾa.so/ (Região Sul)", "/aˈbɾa.su/", "/ɐ.brˈa.su/ (Maputo), AFI: /a.brˈa.sʊ/ (coloquial)", "/ɐ.bɾˈa.su/ (Lisboa)", "/ɐˈbɾa.su/ [ɐˈβɾa.su]", "/ə.bɾˈa.sʊ/ (Díli)"], "relations": []}
+{"word": "esculhambar", "pos": "verb", "tags": ["colloquial", "direct", "indirect", "transitive"], "ipa": [], "relations": []}
+{"word": "ortodoxia", "pos": "noun", "tags": ["feminine", "informal", "pejorative"], "ipa": ["/ɔɾ.tɔ.dɔ.ˈksi.ɐ/"], "relations": []}
+{"word": "em cima", "pos": "phrase", "tags": ["adverbial", "informal"], "ipa": [], "relations": []}
+{"word": "pinta", "pos": "noun", "tags": ["Brazil", "feminine", "informal"], "ipa": ["/ˈpĩ.tɐ/"], "relations": []}
+{"word": "pinta", "pos": "noun", "tags": ["Brazil", "informal", "pejorative"], "ipa": ["/ˈpĩ.tɐ/"], "relations": []}
+{"word": "lepra", "pos": "noun", "tags": ["Southern-Brazil", "feminine", "figuratively", "informal", "singular"], "ipa": [], "relations": []}
+{"word": "caninana", "pos": "noun", "tags": ["feminine", "informal"], "ipa": [], "relations": []}
+{"word": "nelas", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "rodar", "pos": "verb", "tags": ["Brazil", "informal"], "ipa": ["/Ru.ˈdaɾ/"], "relations": []}
+{"word": "parada", "pos": "noun", "tags": ["Brazil", "Rio Grande do Sul", "Southern-Brazil", "colloquial", "feminine", "figuratively"], "ipa": ["/paˈɽa.də/ (São Paulo)", "/paˈɾa.da/ (Região Sul)", "/paˈɾa.dɐ/", "/pɐˈɾa.dɐ/ (Luanda)", "/pɐˈɾa.dɐ/ (Maputo), AFI: /pɐˈɾa.dːɐ/ (coloquial)", "/pɐˈɾa.dɐ/ [pɐˈɾa.ðɐ]", "/pɐˈɾa.dːɐ/ (coloquial)", "/pəˈɾa.də/ (Díli)"], "relations": []}
+{"word": "bruto", "pos": "noun", "tags": ["informal", "masculine", "singular"], "ipa": [], "relations": []}
+{"word": "fremente", "pos": "adj", "tags": ["common", "dual", "figuratively", "informal"], "ipa": [], "relations": []}
+{"word": "seguido", "pos": "adv", "tags": ["informal"], "ipa": ["/se.\"gi.dU/", "/se.ˈgi.dʊ/", "/sɨ.ˈɡi.du/"], "relations": []}
+{"word": "ponta-de-rama", "pos": "noun", "tags": ["Brazil", "feminine", "informal"], "ipa": [], "relations": []}
+{"word": "arroz-doce-de-festa", "pos": "noun", "tags": ["Brazil", "informal", "masculine"], "ipa": [], "relations": []}
+{"word": "peru-de-festa", "pos": "noun", "tags": ["Brazil", "informal"], "ipa": [], "relations": []}
+{"word": "arroz-doce-de-pagode", "pos": "noun", "tags": ["Brazil", "informal", "masculine"], "ipa": [], "relations": []}
+{"word": "arroz-de-festa", "pos": "noun", "tags": ["Rio de Janeiro", "informal", "masculine"], "ipa": [], "relations": []}
+{"word": "arroz-doce", "pos": "noun", "tags": ["figuratively", "informal", "masculine"], "ipa": [], "relations": []}
+{"word": "ariri-de-festa", "pos": "noun", "tags": ["Maranhão", "informal", "masculine"], "ipa": [], "relations": []}
+{"word": "cruzador", "pos": "adj", "tags": ["informal", "masculine", "pejorative"], "ipa": ["/kɾu.zɐ.ˈdoɾ/"], "relations": []}
+{"word": "cruzador", "pos": "noun", "tags": ["informal", "masculine", "pejorative"], "ipa": ["/kɾu.zɐ.ˈdoɾ/"], "relations": []}
+{"word": "loura", "pos": "noun", "tags": ["Brazil", "familiar", "feminine", "informal"], "ipa": [], "relations": []}
+{"word": "barão", "pos": "noun", "tags": ["Brazil", "informal", "masculine"], "ipa": [], "relations": []}
+{"word": "besouro", "pos": "noun", "tags": ["Brazil", "Ceará", "Portugal", "Rio Grande do Sul", "colloquial", "masculine"], "ipa": ["/beˈzow.ɾʊ/ (Luanda)", "/beˈzɔ.ɾu/ (Maputo), AFI: /beˈzɔ.ɾʊ/ (coloquial)", "/beˈzɔ.ɾʊ/ (coloquial)", "/biˈzo(w).ɾu/ [biˈzo(ʊ̯).ɾu], /beˈzo(w).ɾu/ [beˈzo(ʊ̯).ɾu]", "/bɨ.ˈzow.ɾu/", "/bɨˈzo.ɾu/ (Sul)", "/bɨˈzow.ɾu/ (Norte)", "/bɨˈzow.ɾʊ/ (Díli)"], "relations": []}
+{"word": "maritaca", "pos": "noun", "tags": ["Minas Gerais", "Southeast-Brazil", "feminine", "informal"], "ipa": [], "relations": []}
+{"word": "gavião", "pos": "noun", "tags": ["Brazil", "Pernambuco", "figuratively", "informal"], "ipa": ["\"gavião\" ^(fonte ?)", "/ɡɐ.ˈvjɐ̃w̃/", "/ɡɐviˈɐ̃w/."], "relations": []}
+{"word": "cravado", "pos": "adj", "tags": ["Brazil", "colloquial"], "ipa": [], "relations": []}
+{"word": "fascista", "pos": "adj", "tags": ["colloquial", "common", "dual", "pejorative"], "ipa": ["/fɐʃ.ˈsiʃ.tɐ/"], "relations": []}
+{"word": "fascista", "pos": "noun", "tags": ["colloquial", "common", "dual", "pejorative"], "ipa": ["/fɐʃ.ˈsiʃ.tɐ/"], "relations": []}
+{"word": "redondilha maior", "pos": "phrase", "tags": ["poetic", "substantive"], "ipa": [], "relations": []}
+{"word": "redondilha menor", "pos": "phrase", "tags": ["poetic", "substantive"], "ipa": [], "relations": []}
+{"word": "rima pobre", "pos": "phrase", "tags": ["feminine", "poetic", "substantive"], "ipa": [], "relations": []}
+{"word": "rima rica", "pos": "phrase", "tags": ["feminine", "poetic", "substantive"], "ipa": [], "relations": []}
+{"word": "viola", "pos": "noun", "tags": ["colloquial", "feminine"], "ipa": ["/ˈvjɔ.lɐ/", "/ˈvjɔłɜ/"], "relations": []}
+{"word": "ralé", "pos": "noun", "tags": ["Brazil", "archaic", "feminine", "informal", "pejorative"], "ipa": [], "relations": []}
+{"word": "zé", "pos": "noun", "tags": ["Portugal", "informal", "masculine", "pejorative", "vulgar"], "ipa": [], "relations": []}
+{"word": "do bom e do melhor", "pos": "phrase", "tags": ["Brazil", "informal"], "ipa": [], "relations": []}
+{"word": "daqueles", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "chefa", "pos": "noun", "tags": ["feminine", "form-of", "informal", "singular"], "ipa": [], "relations": [["form_of", "chefe"]]}
+{"word": "danado de", "pos": "phrase", "tags": ["Brazil", "informal"], "ipa": [], "relations": []}
+{"word": "dar espetáculo", "pos": "phrase", "tags": ["informal", "verb"], "ipa": [], "relations": []}
+{"word": "ter a cara estanhada", "pos": "phrase", "tags": ["figuratively", "informal", "verb"], "ipa": [], "relations": []}
+{"word": "totó", "pos": "noun", "tags": ["Brazil", "Portugal", "colloquial", "masculine"], "ipa": ["/tɔ.ˈtɔ/"], "relations": []}
+{"word": "coisa-ruim", "pos": "noun", "tags": ["Brazil", "informal", "masculine"], "ipa": [], "relations": []}
+{"word": "comer gato por lebre", "pos": "phrase", "tags": ["informal", "verb"], "ipa": [], "relations": []}
+{"word": "cum", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "pro", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "ao léu", "pos": "phrase", "tags": ["adverbial", "informal"], "ipa": [], "relations": []}
+{"word": "ao léu de", "pos": "phrase", "tags": ["informal"], "ipa": [], "relations": []}
+{"word": "leicenço", "pos": "noun", "tags": ["informal", "masculine"], "ipa": [], "relations": []}
+{"word": "dinda", "pos": "noun", "tags": ["feminine", "informal"], "ipa": [], "relations": []}
+{"word": "latim macarrônico", "pos": "phrase", "tags": ["informal", "masculine", "substantive"], "ipa": [], "relations": []}
+{"word": "pola", "pos": "contraction", "tags": ["contraction"], "ipa": ["/'po.la/ para a galinha e contração de por a", "/'pɔ.la/ para o ramo da àrvore"], "relations": []}
+{"word": "abóbora-d'água", "pos": "noun", "tags": [], "ipa": [], "relations": []}
+{"word": "abóbora-d’anta", "pos": "noun", "tags": [], "ipa": [], "relations": []}
+{"word": "credibilíssimo", "pos": "adj", "tags": ["poetic"], "ipa": [], "relations": []}
+{"word": "dar com", "pos": "phrase", "tags": ["colloquial", "verb"], "ipa": [], "relations": []}
+{"word": "veio", "pos": "noun", "tags": ["Brazil", "informal", "masculine"], "ipa": [], "relations": []}
+{"word": "eminência", "pos": "noun", "tags": ["colloquial", "figuratively"], "ipa": ["/e.mi.ˈnẽ.sjɐ/", "/e.mi.ˈnẽ.sjɐ/ (Maputo), AFI: /ɛ̃.mĩ.ˈnẽj.sjɐ/ (coloquial)", "/e.mi.ˈnẽ.sjə/ (coloquial)", "/e.mi.ˈnẽj.sjɐ/ (Luanda)", "/e.mi.ˈnẽj.sjə/ (São Paulo), AFI: /e.mi.ˈnẽ.sjə/ (coloquial)", "/e.miˈnẽ.si.a/ [e.miˈnẽ.sɪ.a] (Região Sul), AFI: /e.miˈnẽ.sja/ (coloquial)", "/e.miˈnẽ.si.ɐ/ [e.miˈnẽ.sɪ.ɐ], AFI: /e.miˈnẽ.sjɐ/ (coloquial)", "/e.miˈnẽ.sja/ (coloquial)", "/mi.ˈnẽ.sjə/ (Díli)", "/ɛ̃.mĩ.ˈnẽj.sjɐ/ (coloquial)", "/ẽ.mĩ.ˈnẽ.sjɐ/ (Rio de Janeiro)"], "relations": []}
+{"word": "alface-d’água", "pos": "noun", "tags": ["feminine"], "ipa": [], "relations": []}
+{"word": "ziguizira", "pos": "noun", "tags": ["Brazil", "colloquial", "feminine"], "ipa": [], "relations": []}
+{"word": "ziquizira", "pos": "noun", "tags": ["Brazil", "colloquial", "feminine"], "ipa": [], "relations": []}
+{"word": "tecla", "pos": "noun", "tags": ["Brazil", "colloquial", "feminine", "figuratively"], "ipa": ["/ˈtɛ.klɐ/", "/ˈtɛ.klɐ/ (Luanda, Maputo)", "/ˈtɛ.klə/ (Díli)", "/ˈtɛ.klə/ (São Paulo), AFI: /ˈtɛ.kɽə/ (coloquial)", "/ˈtɛ.kɽə/ (coloquial)"], "relations": []}
+{"word": "brochar", "pos": "verb", "tags": ["Brazil", "colloquial", "direct", "intransitive", "transitive"], "ipa": [], "relations": []}
+{"word": "eflúvio", "pos": "noun", "tags": ["masculine", "poetic"], "ipa": [], "relations": []}
+{"word": "afe", "pos": "intj", "tags": ["colloquial"], "ipa": [], "relations": []}
+{"word": "lorota", "pos": "noun", "tags": ["Brazil", "colloquial", "feminine"], "ipa": [], "relations": []}
+{"word": "tataravô", "pos": "noun", "tags": ["Brazil", "colloquial", "figuratively", "masculine"], "ipa": ["/ta.ta.ɾaˈvo/", "/tɐ.tɐ.ɾɐˈbo/ [tɐ.tɐ.ɾɐˈβo] (Norte)", "/tɐ.tɐ.ɾɐˈvo/"], "relations": []}
+{"word": "filomela", "pos": "noun", "tags": ["feminine", "poetic"], "ipa": [], "relations": []}
+{"word": "nela", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "fístula", "pos": "noun", "tags": ["feminine", "poetic"], "ipa": [], "relations": []}
+{"word": "tuia", "pos": "noun", "tags": ["Brazil", "colloquial", "feminine"], "ipa": [], "relations": []}
+{"word": "mona", "pos": "noun", "tags": ["Angola", "Northeast-Brazil", "Rio de Janeiro", "Southeast-Brazil", "derogatory", "feminine", "informal"], "ipa": [], "relations": []}
+{"word": "cabeção", "pos": "noun", "tags": ["archaic", "colloquial", "figuratively", "masculine"], "ipa": [], "relations": []}
+{"word": "cuna", "pos": "noun", "tags": ["feminine", "poetic"], "ipa": ["/\"ku.n6/", "/ˈku.nɐ/"], "relations": []}
+{"word": "picolé", "pos": "noun", "tags": ["Brazil", "Rio de Janeiro", "colloquial", "figuratively", "masculine"], "ipa": ["/pi.koˈlɛ/"], "relations": []}
+{"word": "régia", "pos": "noun", "tags": ["feminine", "poetic"], "ipa": [], "relations": []}
+{"word": "filosofar", "pos": "verb", "tags": ["colloquial", "figuratively"], "ipa": ["/fi.lo.zoˈfa(ɻ)/ (interior)", "/fi.lo.zoˈfa(ɾ)/ (São Paulo), AFI: /fi.lo.zoˈfa(ɻ)/ (interior)", "/fi.lo.zoˈfa(ʁ)/ [fi.lo.zoˈfa(h)]", "/fi.lo.zoˈfa(ʁ)/ [fi.lo.zoˈfa(χ)] (Rio de Janeiro)", "/fi.lo.zoˈfaɾ/ (Díli, Luanda)", "/fi.lo.zoˈfaɾ/ (Maputo), AFI: /fi.lɔ.zoˈfaɾ/ (coloquial)", "/fi.lu.zuˈfa.ɾi/ (Sul)", "/fi.lu.zuˈfaɾ/", "/fi.lɔ.zoˈfaɾ/ (coloquial)"], "relations": []}
+{"word": "supimpa", "pos": "adj", "tags": ["Brazil", "colloquial", "common", "dual"], "ipa": [], "relations": []}
+{"word": "rima preciosa", "pos": "phrase", "tags": ["feminine", "poetic", "substantive"], "ipa": [], "relations": []}
+{"word": "cos", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "calisto", "pos": "noun", "tags": ["North-Brazil", "informal", "ironic", "masculine"], "ipa": [], "relations": []}
+{"word": "lho", "pos": "contraction", "tags": ["contraction", "masculine"], "ipa": [], "relations": []}
+{"word": "nestas", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "almoçado", "pos": "adj", "tags": ["Northeast-Brazil", "informal"], "ipa": [], "relations": []}
+{"word": "chega", "pos": "adv", "tags": ["Brazil", "colloquial"], "ipa": ["/ˈʃe.ɡɐ/"], "relations": []}
+{"word": "doutra", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "estoutro", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "daquela", "pos": "contraction", "tags": ["contraction"], "ipa": ["/dɐ.ˈkɛ.lɐ/"], "relations": []}
+{"word": "destas", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "dũa", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "naqueles", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "fiota", "pos": "noun", "tags": ["Brazil", "colloquial", "feminine"], "ipa": [], "relations": []}
+{"word": "caganita", "pos": "noun", "tags": ["Portugal", "colloquial", "feminine", "figuratively"], "ipa": ["/ka.gaˈni.tə/ (São Paulo)", "/ka.gãˈni.tɐ/ (Rio de Janeiro)", "/ka.ɡaˈni.ta/ (Região Sul)", "/ka.ɡaˈni.tɐ/", "/kɐ.gɐˈni.tɐ/ (Luanda)", "/kɐ.gɐˈni.tɐ/ (Maputo), AFI: /kɐ.gɐ̃ˈni.tɐ/ (coloquial)", "/kɐ.gɐ̃ˈni.tɐ/ (coloquial)", "/kɐ.ɡɐˈni.tɐ/ [kɐ.ɣɐˈni.tɐ]", "/kə.gaˈni.tə/ (Díli)"], "relations": []}
+{"word": "albarda", "pos": "noun", "tags": ["colloquial", "feminine", "figuratively"], "ipa": ["/alˈbaɾ.dɐ/ [aɫˈβaɾ.ðɐ]", "/awˈbaɻ.da/ [aʊ̯ˈbaɻ.da] (Região Sul)", "/awˈbaɾ.dɐ/ [aʊ̯ˈbaɾ.dɐ] (São Paulo)", "/awˈbaʁ.dɐ/ [aʊ̯ˈbaɦ.dɐ]", "/awˈbaʁ.dɐ/ [aʊ̯ˈbaʁ.dɐ] (Rio de Janeiro)"], "relations": []}
+{"word": "enxuga-gelo", "pos": "noun", "tags": ["Pernambuco", "common", "informal", "singular"], "ipa": ["/ẽ.ˌʃu.gə.ˈʒe.lu/"], "relations": []}
+{"word": "ex", "pos": "noun", "tags": ["colloquial", "common", "dual"], "ipa": [], "relations": []}
+{"word": "céu da boca", "pos": "phrase", "tags": ["colloquial", "masculine", "substantive"], "ipa": ["/ˈsɛw da ˈbo.ka/ [ˈsɛʊ̯ da ˈbo.ka] (Região Sul)", "/ˈsɛw da ˈbo.kɐ/ [ˈsɛʊ̯ da ˈbo.kɐ]", "/ˈsɛw dɐ ˈbo.kɐ/ [ˈsɛw ðɐ ˈβo.kɐ]"], "relations": []}
+{"word": "sarda", "pos": "noun", "tags": ["feminine", "informal"], "ipa": ["/ˈsaɾ.dɐ/"], "relations": []}
+{"word": "sororoca", "pos": "noun", "tags": ["Brazil", "feminine", "informal"], "ipa": [], "relations": []}
+{"word": "vaselina", "pos": "adj", "tags": ["common", "dual", "informal"], "ipa": [], "relations": []}
+{"word": "doutro", "pos": "contraction", "tags": ["contraction"], "ipa": ["/ˈdow.tɾu/"], "relations": []}
+{"word": "noutra", "pos": "contraction", "tags": ["contraction"], "ipa": ["/ˈnow.tɾa/ [ˈnoʊ̯.tɾa] (Região Sul)", "/ˈnow.tɾɐ/", "/ˈnow.tɾɐ/ [ˈnoʊ̯.tɾɐ]", "/ˈnow.tɾɐ/ [ˈnoʊ̯.tɾɐ] (Rio de Janeiro)"], "relations": []}
+{"word": "destoutra", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "destoutro", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "coxambre", "pos": "adj", "tags": ["Brazil", "colloquial", "masculine", "singular"], "ipa": [], "relations": []}
+{"word": "cerva", "pos": "noun", "tags": ["Brazil", "familiar", "feminine", "informal"], "ipa": [], "relations": []}
+{"word": "mezinha", "pos": "noun", "tags": ["feminine", "informal"], "ipa": [], "relations": []}
+{"word": "chifrudo", "pos": "adj", "tags": ["Brazil", "colloquial"], "ipa": ["/ʃi.ˈfɾu.du/"], "relations": []}
+{"word": "chifrudo", "pos": "noun", "tags": ["Brazil", "colloquial", "figuratively", "masculine"], "ipa": ["/ʃi.ˈfɾu.du/"], "relations": []}
+{"word": "chifrudo", "pos": "noun", "tags": ["colloquial", "figuratively", "invariable", "masculine"], "ipa": ["/ʃi.ˈfɾu.du/"], "relations": []}
+{"word": "destes", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "preá", "pos": "noun", "tags": ["Brazil", "Northeast-Brazil", "colloquial", "feminine", "figuratively", "masculine"], "ipa": ["/pɾeˈa/; /pɾiˈa/ [pɾɪˈa], AFI: /ˈpɾja/ (coloquial)"], "relations": []}
+{"word": "miscelânea", "pos": "noun", "tags": ["colloquial", "feminine", "figuratively"], "ipa": ["/mi.se.ˈla.njɐ/ (Luanda)", "/mi.se.ˈlɐ̃.njɐ/ (Rio de Janeiro)", "/mi.se.ˈlə.njə/ (São Paulo)", "/mi.seˈlɐ.ne.a/ (Região Sul)", "/mi.seˈlɐ̃.ne.ɐ/", "/miʃ.sɛ.ˈlã.njɐ/ (coloquial)", "/miʃ.sɛ.ˈlɐ.njɐ/ (Maputo), AFI: /miʃ.sɛ.ˈlã.njɐ/ (coloquial)", "/miʃ.sɨ.ˈla.njə/ (Díli)", "/miʃ.sɨ.ˈlɐ.njɐ/"], "relations": []}
+{"word": "draga", "pos": "noun", "tags": ["Brazil", "feminine", "informal"], "ipa": ["/ˈdɾa.ɡɐ/"], "relations": []}
+{"word": "chavelha", "pos": "adj", "tags": ["Portugal", "colloquial", "common", "singular"], "ipa": ["/ʃɐ.ˈvɐ.ʎɐ/"], "relations": []}
+{"word": "chavelha", "pos": "noun", "tags": ["Portugal", "colloquial", "common", "demonym", "singular"], "ipa": ["/ʃɐ.ˈvɐ.ʎɐ/"], "relations": []}
+{"word": "ter rabo-de-palha", "pos": "phrase", "tags": ["colloquial"], "ipa": [], "relations": []}
+{"word": "rapar de", "pos": "phrase", "tags": ["Portugal", "colloquial"], "ipa": [], "relations": []}
+{"word": "e daí", "pos": "phrase", "tags": ["colloquial", "interjection"], "ipa": [], "relations": []}
+{"word": "bagulho", "pos": "noun", "tags": ["informal", "masculine"], "ipa": [], "relations": []}
+{"word": "eneassílabo", "pos": "adj", "tags": ["poetic"], "ipa": [], "relations": []}
+{"word": "àquela", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "polas", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "neles", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "penca", "pos": "noun", "tags": ["Brazil", "Galicia", "archaic", "colloquial", "feminine", "figuratively", "vulgar"], "ipa": ["/ˈpẽ.kɐ/"], "relations": []}
+{"word": "ordenhar", "pos": "verb", "tags": ["informal"], "ipa": [], "relations": []}
+{"word": "polos", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "namorido", "pos": "adj", "tags": ["Brazil", "colloquial"], "ipa": [], "relations": []}
+{"word": "namorido", "pos": "noun", "tags": ["Brazil", "colloquial", "masculine"], "ipa": [], "relations": []}
+{"word": "dor-de-cotovelo", "pos": "noun", "tags": ["Brazil", "feminine", "informal"], "ipa": [], "relations": []}
+{"word": "peroba", "pos": "noun", "tags": ["feminine", "informal"], "ipa": [], "relations": []}
+{"word": "paredão", "pos": "noun", "tags": ["Brazil", "Paraíba", "Rio Grande do Sul", "informal", "masculine"], "ipa": ["/pɐ.ɾɨ.ˈdɐ̃w̃/"], "relations": []}
+{"word": "perca", "pos": "noun", "tags": ["colloquial", "feminine"], "ipa": [], "relations": []}
+{"word": "zureta", "pos": "adj", "tags": ["Brazil", "colloquial", "common", "dual"], "ipa": ["/zuˈɾe.ta/ (Região Sul)", "/zuˈɾe.tɐ/"], "relations": []}
+{"word": "caixa-d'água", "pos": "noun", "tags": ["feminine"], "ipa": [], "relations": []}
+{"word": "trifauce", "pos": "adj", "tags": ["common", "dual", "poetic"], "ipa": [], "relations": []}
+{"word": "boi-ralado", "pos": "noun", "tags": ["Brazil", "colloquial", "masculine", "singular"], "ipa": [], "relations": []}
+{"word": "duns", "pos": "contraction", "tags": ["contraction", "masculine", "plural"], "ipa": [], "relations": []}
+{"word": "dumas", "pos": "contraction", "tags": ["contraction", "feminine"], "ipa": [], "relations": []}
+{"word": "sururu", "pos": "noun", "tags": ["Alagoas", "Brazil", "Maranhão", "Southern-Brazil", "colloquial", "masculine", "vulgar"], "ipa": [], "relations": []}
+{"word": "mangar", "pos": "verb", "tags": ["Brazil", "informal"], "ipa": ["/mɐ̃.ˈɡaɾ/"], "relations": []}
+{"word": "hesterno", "pos": "adj", "tags": ["poetic"], "ipa": [], "relations": []}
+{"word": "estribado", "pos": "adj", "tags": ["Brazil", "figuratively", "informal", "masculine"], "ipa": [], "relations": []}
+{"word": "magrinha", "pos": "noun", "tags": ["Brazil", "feminine", "informal"], "ipa": [], "relations": []}
+{"word": "xilindró", "pos": "noun", "tags": ["Portugal", "colloquial", "masculine"], "ipa": [], "relations": []}
+{"word": "marimba", "pos": "noun", "tags": ["Pará", "Rio de Janeiro", "feminine", "informal"], "ipa": [], "relations": []}
+{"word": "pindonga", "pos": "noun", "tags": ["Brazil", "feminine", "informal"], "ipa": [], "relations": []}
+{"word": "tirar o cavalo da chuva", "pos": "phrase", "tags": ["informal"], "ipa": [], "relations": []}
+{"word": "mandi", "pos": "noun", "tags": ["Brazil", "colloquial", "masculine"], "ipa": ["/mɐ̃ˈdi/", "/mɐ̃ˈd͡ʒi/"], "relations": []}
+{"word": "mequetrefe", "pos": "noun", "tags": ["common", "dual", "informal"], "ipa": [], "relations": []}
+{"word": "blá-blá-blá", "pos": "noun", "tags": ["Brazil", "colloquial"], "ipa": ["/blˌablˌablˈa/"], "relations": []}
+{"word": "doença do mundo", "pos": "phrase", "tags": ["Brazil", "informal", "substantive"], "ipa": [], "relations": []}
+{"word": "doença do peito", "pos": "phrase", "tags": ["feminine", "informal", "substantive"], "ipa": [], "relations": []}
+{"word": "mal da baía de são paulo", "pos": "phrase", "tags": ["informal", "substantive"], "ipa": [], "relations": []}
+{"word": "mal de amores", "pos": "phrase", "tags": ["Ceará", "informal", "substantive"], "ipa": [], "relations": []}
+{"word": "mal de engasgo", "pos": "phrase", "tags": ["Brazil", "informal", "substantive"], "ipa": [], "relations": []}
+{"word": "papa-hóstia", "pos": "noun", "tags": ["common", "dual", "informal"], "ipa": [], "relations": []}
+{"word": "abilolar", "pos": "verb", "tags": ["informal", "intransitive"], "ipa": [], "relations": []}
+{"word": "sô", "pos": "pron", "tags": ["informal"], "ipa": [], "relations": []}
+{"word": "cê", "pos": "pron", "tags": ["Brazil", "common", "dual", "informal"], "ipa": [], "relations": []}
+{"word": "zéfiro", "pos": "noun", "tags": ["masculine", "poetic"], "ipa": [], "relations": []}
+{"word": "aperreado", "pos": "adj", "tags": ["Northeast-Brazil", "informal"], "ipa": [], "relations": []}
+{"word": "tchutchuca", "pos": "noun", "tags": ["Brazil", "feminine", "figuratively", "informal", "pejorative"], "ipa": [], "relations": []}
+{"word": "ababá", "pos": "noun", "tags": ["informal", "masculine"], "ipa": [], "relations": []}
+{"word": "auê", "pos": "noun", "tags": ["Brazil", "informal", "masculine"], "ipa": [], "relations": []}
+{"word": "cururu", "pos": "adj", "tags": ["Brazil", "colloquial", "common", "dual"], "ipa": ["/ku.ɾuˈɾu/"], "relations": []}
+{"word": "coçar o saco", "pos": "phrase", "tags": ["informal", "verb", "vulgar"], "ipa": [], "relations": []}
+{"word": "fuder", "pos": "verb", "tags": ["colloquial", "direct", "pronominal", "transitive", "vulgar"], "ipa": [], "relations": []}
+{"word": "N'Djamena", "pos": "noun", "tags": [], "ipa": [], "relations": []}
+{"word": "acoplado", "pos": "adj", "tags": ["Brazil", "informal"], "ipa": ["/a.koˈpla.du/", "/ɐ.kuˈpla.du/ [ɐ.kuˈpla.ðu]"], "relations": []}
+{"word": "encabrunhado", "pos": "adj", "tags": ["North-Brazil", "Northeast-Brazil", "informal", "masculine"], "ipa": [], "relations": []}
+{"word": "quarentão", "pos": "noun", "tags": ["informal", "masculine"], "ipa": ["kwa.rɛ̃.ˈtãw"], "relations": []}
+{"word": "ancoreta", "pos": "noun", "tags": ["informal"], "ipa": [], "relations": []}
+{"word": "andar de olho em", "pos": "phrase", "tags": ["informal", "verb"], "ipa": [], "relations": []}
+{"word": "traíra", "pos": "noun", "tags": ["Brazil", "feminine", "informal"], "ipa": [], "relations": []}
+{"word": "jesus", "pos": "noun", "tags": ["colloquial", "masculine"], "ipa": ["/ʒɨ.ˈzuʃ/"], "relations": []}
+{"word": "cada macaco no seu galho", "pos": "phrase", "tags": ["informal"], "ipa": [], "relations": []}
+{"word": "cornetar", "pos": "verb", "tags": ["Brazil", "colloquial"], "ipa": [], "relations": []}
+{"word": "bichim", "pos": "noun", "tags": ["Brazil", "North-Brazil", "Northeast-Brazil", "colloquial", "form-of", "masculine", "plural", "singular"], "ipa": ["/biˈʃĩ/"], "relations": [["form_of", "bicho"]]}
+{"word": "cafuringa", "pos": "noun", "tags": ["Bahia", "Brazil", "Northeast-Brazil", "informal"], "ipa": [], "relations": []}
+{"word": "caixa prego", "pos": "phrase", "tags": ["Brazil", "informal", "masculine", "substantive"], "ipa": [], "relations": []}
+{"word": "descuidista", "pos": "adj", "tags": ["common", "dual", "informal"], "ipa": [], "relations": []}
+{"word": "descuidista", "pos": "noun", "tags": ["common", "dual", "informal"], "ipa": [], "relations": []}
+{"word": "piranha", "pos": "noun", "tags": ["Brazil", "Goias", "colloquial", "feminine", "pejorative"], "ipa": ["/pi.ˈɾɐ.ɲɐ/", "/piˈɾa.ɲə/ (Díli)", "/piˈɾã.ɲɐ/ (coloquial)", "/piˈɾɐ.ɲɐ/ (Maputo), AFI: /piˈɾã.ɲɐ/ (coloquial)", "/piˈɾɐ̃.ɲɐ/ [piˈɾɐ̃.j̃ɐ]", "/piˈɾə.ɲə/ (São Paulo)", "/piˈɾˈa.ɲɐ/ (Luanda)"], "relations": []}
+{"word": "Aparecida d'Oeste", "pos": "phrase", "tags": ["substantive"], "ipa": [], "relations": []}
+{"word": "Estrela d'Oeste", "pos": "noun", "tags": [], "ipa": [], "relations": []}
+{"word": "Guarani d'Oeste", "pos": "phrase", "tags": ["substantive"], "ipa": [], "relations": []}
+{"word": "meia boca", "pos": "phrase", "tags": ["adjectival", "common", "dual", "informal", "popular"], "ipa": [], "relations": []}
+{"word": "Palmeira d'Oeste", "pos": "noun", "tags": [], "ipa": [], "relations": []}
+{"word": "oia", "pos": "intj", "tags": ["informal"], "ipa": [], "relations": []}
+{"word": "Santa Clara d'Oeste", "pos": "phrase", "tags": ["substantive"], "ipa": [], "relations": []}
+{"word": "Santa Rita d'Oeste", "pos": "phrase", "tags": ["substantive"], "ipa": [], "relations": []}
+{"word": "São João do Pau d'Alho", "pos": "phrase", "tags": ["substantive"], "ipa": [], "relations": []}
+{"word": "Conquista d'Oeste", "pos": "noun", "tags": [], "ipa": [], "relations": []}
+{"word": "Figueirópolis d'Oeste", "pos": "noun", "tags": [], "ipa": [], "relations": []}
+{"word": "Glória d'Oeste", "pos": "noun", "tags": [], "ipa": [], "relations": []}
+{"word": "Lambari d'Oeste", "pos": "noun", "tags": [], "ipa": [], "relations": []}
+{"word": "Mirassol d'Oeste", "pos": "phrase", "tags": ["substantive"], "ipa": [], "relations": []}
+{"word": "Dias d'Ávila", "pos": "noun", "tags": [], "ipa": [], "relations": []}
+{"word": "barruada", "pos": "noun", "tags": ["Northeast-Brazil", "colloquial", "feminine"], "ipa": [], "relations": []}
+{"word": "Olho d'Água das Flores", "pos": "noun", "tags": [], "ipa": [], "relations": []}
+{"word": "Olho d'Água do Casado", "pos": "noun", "tags": [], "ipa": [], "relations": []}
+{"word": "Olho d'Água Grande", "pos": "noun", "tags": [], "ipa": [], "relations": []}
+{"word": "Tanque d'Arca", "pos": "noun", "tags": [], "ipa": [], "relations": []}
+{"word": "mamata", "pos": "noun", "tags": ["Brazil", "colloquial", "feminine"], "ipa": ["/maˈma.tɐ/", "/mɐˈma.tɐ/"], "relations": []}
+{"word": "picardia", "pos": "noun", "tags": ["feminine", "informal"], "ipa": [], "relations": []}
+{"word": "embuchada", "pos": "adj", "tags": ["Northeast-Brazil", "colloquial", "pejorative"], "ipa": [], "relations": []}
+{"word": "Diamante d'Oeste", "pos": "noun", "tags": [], "ipa": [], "relations": []}
+{"word": "Itapejara d'Oeste", "pos": "noun", "tags": [], "ipa": [], "relations": []}
+{"word": "Pérola d'Oeste", "pos": "phrase", "tags": ["substantive"], "ipa": [], "relations": []}
+{"word": "Rancho Alegre d'Oeste", "pos": "noun", "tags": [], "ipa": [], "relations": []}
+{"word": "São Jorge d'Oeste", "pos": "noun", "tags": [], "ipa": [], "relations": []}
+{"word": "amoitado", "pos": "adj", "tags": ["informal"], "ipa": [], "relations": []}
+{"word": "Olhos-d'Água", "pos": "noun", "tags": [], "ipa": [], "relations": []}
+{"word": "Pingo-d'Água", "pos": "noun", "tags": [], "ipa": [], "relations": []}
+{"word": "São João d'Aliança", "pos": "noun", "tags": [], "ipa": [], "relations": []}
+{"word": "Sítio d'Abadia", "pos": "noun", "tags": [], "ipa": [], "relations": []}
+{"word": "fute", "pos": "noun", "tags": ["Brazil", "colloquial", "masculine", "singular"], "ipa": [], "relations": []}
+{"word": "funicular aéreo", "pos": "phrase", "tags": ["informal", "masculine", "rare", "substantive"], "ipa": [], "relations": []}
+{"word": "Pau-d'Arco", "pos": "noun", "tags": [], "ipa": [], "relations": []}
+{"word": "cascudo", "pos": "noun", "tags": ["Brazil", "informal", "masculine", "popular"], "ipa": [], "relations": []}
+{"word": "Itaporanga d'Ajuda", "pos": "phrase", "tags": ["substantive"], "ipa": [], "relations": []}
+{"word": "Alta Floresta d'Oeste", "pos": "noun", "tags": [], "ipa": [], "relations": []}
+{"word": "Alvorada d'Oeste", "pos": "noun", "tags": [], "ipa": [], "relations": []}
+{"word": "Espigão d'Oeste", "pos": "noun", "tags": [], "ipa": [], "relations": []}
+{"word": "Machadinho d'Oeste", "pos": "noun", "tags": [], "ipa": [], "relations": []}
+{"word": "Nova Brasilândia d'Oeste", "pos": "noun", "tags": [], "ipa": [], "relations": []}
+{"word": "Santa Luzia d'Oeste", "pos": "noun", "tags": [], "ipa": [], "relations": []}
+{"word": "São Felipe d'Oeste", "pos": "phrase", "tags": ["substantive"], "ipa": [], "relations": []}
+{"word": "Olho d'Água das Cunhãs", "pos": "noun", "tags": [], "ipa": [], "relations": []}
+{"word": "Mãe d'Água", "pos": "noun", "tags": [], "ipa": [], "relations": []}
+{"word": "Olho d'Água", "pos": "noun", "tags": [], "ipa": [], "relations": []}
+{"word": "Barra d'Alcântara", "pos": "noun", "tags": [], "ipa": [], "relations": []}
+{"word": "Olho d'Água do Piauí", "pos": "noun", "tags": [], "ipa": [], "relations": []}
+{"word": "Pau d'Arco do Piauí", "pos": "noun", "tags": [], "ipa": [], "relations": []}
+{"word": "Lagoa d'Anta", "pos": "noun", "tags": [], "ipa": [], "relations": []}
+{"word": "Olho-d'Água do Borges", "pos": "noun", "tags": [], "ipa": [], "relations": []}
+{"word": "Pau d'Arco", "pos": "phrase", "tags": ["substantive"], "ipa": [], "relations": []}
+{"word": "a do ó", "pos": "phrase", "tags": ["Brazil", "informal", "substantive"], "ipa": [], "relations": []}
+{"word": "falso cognato", "pos": "phrase", "tags": ["colloquial", "masculine", "singular", "substantive"], "ipa": [], "relations": []}
+{"word": "ver a avó pela greta", "pos": "phrase", "tags": ["Brazil", "colloquial", "verb"], "ipa": [], "relations": []}
+{"word": "del", "pos": "contraction", "tags": ["archaic", "contraction"], "ipa": [], "relations": []}
+{"word": "dor-d'olhos", "pos": "noun", "tags": ["Brazil", "feminine"], "ipa": [], "relations": []}
+{"word": "dindim", "pos": "noun", "tags": ["Northeast-Brazil", "colloquial", "masculine"], "ipa": [], "relations": []}
+{"word": "coas", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "na marra", "pos": "phrase", "tags": ["Brazil", "adverbial", "informal"], "ipa": [], "relations": []}
+{"word": "pra caramba", "pos": "phrase", "tags": ["Brazil", "adverbial", "informal"], "ipa": [], "relations": []}
+{"word": "tatu", "pos": "noun", "tags": ["Amazonas", "Brazil", "Rio Grande do Sul", "colloquial", "masculine"], "ipa": ["/ta.ˈtu/", "/taˈtu/"], "relations": []}
+{"word": "falou", "pos": "intj", "tags": ["Brazil", "informal"], "ipa": [], "relations": []}
+{"word": "espoletado", "pos": "adj", "tags": ["colloquial", "masculine"], "ipa": [], "relations": []}
+{"word": "ter nascido debaixo de bom planeta", "pos": "phrase", "tags": ["informal"], "ipa": [], "relations": []}
+{"word": "furiba", "pos": "adj", "tags": ["Brazil", "Northeast-Brazil", "colloquial", "common", "dual"], "ipa": [], "relations": []}
+{"word": "toró", "pos": "noun", "tags": ["Brazil", "informal"], "ipa": [], "relations": []}
+{"word": "camisinha", "pos": "noun", "tags": ["Brazil", "colloquial", "feminine"], "ipa": ["/ka.mi.ˈzi.ɲɐ/"], "relations": []}
+{"word": "dar o fora", "pos": "phrase", "tags": ["colloquial", "verb"], "ipa": [], "relations": []}
+{"word": "anjinho", "pos": "noun", "tags": ["figuratively", "informal", "ironic", "masculine"], "ipa": ["/ɐ̃.ˈʒi.ɲu/"], "relations": []}
+{"word": "chapinha", "pos": "noun", "tags": ["feminine", "informal"], "ipa": [], "relations": []}
+{"word": "faz-tudo", "pos": "noun", "tags": ["colloquial"], "ipa": [], "relations": []}
+{"word": "retrós", "pos": "noun", "tags": ["informal"], "ipa": [], "relations": []}
+{"word": "sinérese", "pos": "noun", "tags": ["feminine", "poetic"], "ipa": [], "relations": []}
+{"word": "enrustido", "pos": "adj", "tags": ["Brazil", "informal", "masculine"], "ipa": [], "relations": []}
+{"word": "brechar", "pos": "verb", "tags": ["Brazil", "Northeast-Brazil", "direct", "informal", "transitive"], "ipa": [], "relations": []}
+{"word": "cauri", "pos": "noun", "tags": ["informal", "masculine"], "ipa": [], "relations": []}
+{"word": "carteira azul", "pos": "phrase", "tags": ["informal", "substantive"], "ipa": [], "relations": []}
+{"word": "marandová", "pos": "noun", "tags": ["Brazil", "informal", "masculine"], "ipa": [], "relations": []}
+{"word": "encardido", "pos": "adj", "tags": ["Brazil", "Rio Grande do Sul", "colloquial", "figuratively", "masculine"], "ipa": ["/ẽ.karˈdi.du/ (Maputo), AFI: /ẽŋ.karˈdid.ðʊ/ (coloquial)", "/ẽ.kaɻˈd͡ʒi.du/, /ĩ.kaɻˈd͡ʒi.du/ (interior)", "/ẽ.kaɾˈd͡ʒi.du/, /ĩ.kaɾˈd͡ʒi.du/ (São Paulo), AFI: /ẽ.kaɻˈd͡ʒi.du/, /ĩ.kaɻˈd͡ʒi.du/ (interior)", "/ẽ.kaʁˈd͡ʒi.du/ [ẽ.kaɦˈd͡ʒi.du], /ĩ.kaʁˈd͡ʒi.du/ [ĩ.kaɦˈd͡ʒi.du]", "/ẽ.kaʁˈd͡ʒi.du/, /ĩ.kaʁˈd͡ʒi.du/ (Rio de Janeiro)", "/ẽ.kɐɾˈdi.du/ (Sul)", "/ẽ.kɐɾˈdi.du/ [ẽ.kɐɾˈði.ðu]", "/ẽŋ.karˈdid.ðʊ/ (coloquial)", "/ẽŋ.kəɾˈdi.dʊ/ (Díli, Luanda)"], "relations": []}
+{"word": "agundu", "pos": "noun", "tags": ["Brazil", "common", "dual", "informal"], "ipa": [], "relations": []}
+{"word": "confete", "pos": "noun", "tags": ["Brazil", "informal", "masculine"], "ipa": [], "relations": []}
+{"word": "tranqueira", "pos": "noun", "tags": ["Brazil", "Portugal", "feminine", "informal"], "ipa": [], "relations": []}
+{"word": "lulu", "pos": "noun", "tags": ["informal", "masculine"], "ipa": [], "relations": []}
+{"word": "apresentado", "pos": "adj", "tags": ["Brazil", "informal"], "ipa": [], "relations": []}
+{"word": "mancada", "pos": "noun", "tags": ["Brazil", "feminine", "informal", "obsolete"], "ipa": [], "relations": []}
+{"word": "potranca", "pos": "noun", "tags": ["feminine", "informal"], "ipa": [], "relations": []}
+{"word": "chispar", "pos": "verb", "tags": ["Brazil", "direct", "figuratively", "informal", "intransitive", "transitive"], "ipa": [], "relations": []}
+{"word": "gravateiro", "pos": "noun", "tags": ["Brazil", "informal", "masculine"], "ipa": [], "relations": []}
+{"word": "dosa", "pos": "noun", "tags": ["feminine", "informal"], "ipa": [], "relations": []}
+{"word": "nessa", "pos": "contraction", "tags": ["contraction"], "ipa": ["/\"nE.s6/", "/ˈnɛ.sɐ/"], "relations": []}
+{"word": "bandida", "pos": "noun", "tags": ["Brazil", "feminine", "informal", "pejorative", "uncommon"], "ipa": [], "relations": []}
+{"word": "embananar", "pos": "verb", "tags": ["Brazil", "direct", "informal", "pronominal", "transitive"], "ipa": [], "relations": []}
+{"word": "fu", "pos": "verb", "tags": ["form-of", "informal"], "ipa": [], "relations": [["form_of", "fuder"]]}
+{"word": "parrulo", "pos": "noun", "tags": ["Galicia", "colloquial"], "ipa": [], "relations": []}
+{"word": "batente", "pos": "noun", "tags": ["Brazil", "informal", "masculine", "singular"], "ipa": ["/bɐ.ˈtẽ.tɨ/"], "relations": []}
+{"word": "gamar", "pos": "verb", "tags": ["Brazil", "Portugal", "colloquial"], "ipa": [], "relations": []}
+{"word": "tablete", "pos": "noun", "tags": ["Portugal", "common", "dual", "informal"], "ipa": [], "relations": []}
+{"word": "xilado", "pos": "adj", "tags": ["Brazil", "informal"], "ipa": [], "relations": []}
+{"word": "pepeta", "pos": "noun", "tags": ["Acre", "feminine", "informal"], "ipa": [], "relations": []}
+{"word": "alguidá", "pos": "noun", "tags": ["colloquial"], "ipa": [], "relations": []}
+{"word": "manezinho", "pos": "noun", "tags": ["colloquial", "demonym", "masculine"], "ipa": ["/maˌnɛˈzi.ɲo/ (Região Sul)", "/maˌnɛˈzĩ.ɲu/ [maˌnɛˈzĩ.j̃u]", "/mɐˌnɛˈzi.ɲu/"], "relations": []}
+{"word": "manezinho", "pos": "noun", "tags": ["Brazil", "colloquial", "diminutive", "form-of", "masculine", "pejorative"], "ipa": ["/maˌnɛˈzi.ɲo/ (Região Sul)", "/maˌnɛˈzĩ.ɲu/ [maˌnɛˈzĩ.j̃u]", "/mɐˌnɛˈzi.ɲu/"], "relations": []}
+{"word": "nutriz", "pos": "noun", "tags": ["feminine", "poetic"], "ipa": [], "relations": []}
+{"word": "pelaí", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "queda-d'água", "pos": "noun", "tags": [], "ipa": [], "relations": []}
+{"word": "meter a boca no trombone", "pos": "phrase", "tags": ["colloquial"], "ipa": [], "relations": []}
+{"word": "doutros", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "juntar os trapos", "pos": "phrase", "tags": ["colloquial", "figuratively", "verb"], "ipa": ["/ʒũˈta(ɾ) us ˈtɾa.pus/", "/ʒũˈtaɾ uʃ ˈtɾa.puʃ/"], "relations": []}
+{"word": "fisgar", "pos": "verb", "tags": ["colloquial"], "ipa": ["/fiʒ.ˈɡaɾ/"], "relations": []}
+{"word": "tiete", "pos": "noun", "tags": ["Brazil", "common", "dual", "informal"], "ipa": ["/ˈtjɛt(ə)/"], "relations": []}
+{"word": "baiana", "pos": "noun", "tags": ["Bahia", "Rio de Janeiro", "colloquial", "demonym", "feminine"], "ipa": ["/bajˈa.nɐ/ (Luanda)", "/bajˈa.nɐ/ (Norte)", "/bajˈã.nɐ/ (coloquial)", "/bajˈɐ.nɐ/", "/bajˈɐ.nɐ/ (Maputo), AFI: /bajˈã.nɐ/ (coloquial)", "/bajˈɐ̃.nɐ/ [baɪ̯ˈɐ̃.nɐ]", "/bajˈə.nə/ (São Paulo)", "/bəjˈa.nə/ (Díli)"], "relations": []}
+{"word": "barriga d'água", "pos": "phrase", "tags": ["colloquial", "substantive"], "ipa": [], "relations": []}
+{"word": "pai-d'égua", "pos": "noun", "tags": ["North-Brazil"], "ipa": [], "relations": []}
+{"word": "batistério", "pos": "noun", "tags": ["Brazil", "colloquial", "masculine"], "ipa": [], "relations": []}
+{"word": "sôbolo", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "caipira", "pos": "adj", "tags": ["common", "derogatory", "dual", "informal"], "ipa": [], "relations": []}
+{"word": "tá", "pos": "verb", "tags": ["colloquial", "form-of"], "ipa": [], "relations": [["form_of", "está"], ["form_of", "estás"], ["form_of", "estar"], ["form_of", "estar"]]}
+{"word": "bossa", "pos": "noun", "tags": ["Brazil", "feminine", "informal"], "ipa": [], "relations": []}
+{"word": "galinha-d'angola", "pos": "noun", "tags": ["Brazil", "feminine"], "ipa": [], "relations": []}
+{"word": "delicada", "pos": "noun", "tags": ["Northeast-Brazil", "informal"], "ipa": [], "relations": []}
+{"word": "galera", "pos": "noun", "tags": ["Brazil", "feminine", "informal"], "ipa": ["/ɡɐ.ˈlɛ.ɾɐ/"], "relations": []}
+{"word": "cumeeira da casa", "pos": "phrase", "tags": ["feminine", "informal", "substantive"], "ipa": [], "relations": []}
+{"word": "cumeeira-da-casa", "pos": "noun", "tags": ["feminine", "informal"], "ipa": [], "relations": []}
+{"word": "botar fé", "pos": "phrase", "tags": ["informal", "verb"], "ipa": [], "relations": []}
+{"word": "barriga-d'água", "pos": "noun", "tags": [], "ipa": [], "relations": []}
+{"word": "B.O.", "pos": "noun", "tags": ["Brazil", "colloquial", "masculine"], "ipa": [], "relations": []}
+{"word": "sinhá-moça", "pos": "noun", "tags": ["Brazil", "feminine", "informal"], "ipa": [], "relations": []}
+{"word": "beque", "pos": "noun", "tags": ["informal", "masculine", "singular"], "ipa": [], "relations": []}
+{"word": "velhinho", "pos": "adj", "tags": ["colloquial", "masculine"], "ipa": ["/bɛˈʎi.ɲu/ (Norte)", "/vɛ.ˈʎi.ɲu/ (Maputo), AFI: /vɛ.ˈʎĩ.ɲʊ/ (coloquial)", "/vɛ.ˈʎi.ɲʊ/ (Díli, Luanda)", "/vɛ.ˈʎĩ.ɲʊ/ (coloquial)", "/vɛˈʎi.ɲo/ (Região Sul, Rio de Janeiro)", "/vɛˈʎi.ɲu/", "/vɛˈʎĩ.ɲu/ [vɛˈʎĩ.j̃u]"], "relations": []}
+{"word": "velhinho", "pos": "noun", "tags": ["colloquial", "masculine"], "ipa": ["/bɛˈʎi.ɲu/ (Norte)", "/vɛ.ˈʎi.ɲu/ (Maputo), AFI: /vɛ.ˈʎĩ.ɲʊ/ (coloquial)", "/vɛ.ˈʎi.ɲʊ/ (Díli, Luanda)", "/vɛ.ˈʎĩ.ɲʊ/ (coloquial)", "/vɛˈʎi.ɲo/ (Região Sul, Rio de Janeiro)", "/vɛˈʎi.ɲu/", "/vɛˈʎĩ.ɲu/ [vɛˈʎĩ.j̃u]"], "relations": []}
+{"word": "tar", "pos": "verb", "tags": ["informal"], "ipa": [], "relations": []}
+{"word": "puxa-saquismo", "pos": "noun", "tags": ["Brazil", "informal", "masculine"], "ipa": [], "relations": []}
+{"word": "catatau", "pos": "noun", "tags": ["Brazil", "Goias", "North-Brazil", "Northeast-Brazil", "Portugal", "Rio de Janeiro", "derogatory", "informal", "vulgar"], "ipa": [], "relations": []}
+{"word": "esbardalhar", "pos": "verb", "tags": ["Galicia", "colloquial"], "ipa": [], "relations": []}
+{"word": "fúsil", "pos": "adj", "tags": ["poetic"], "ipa": [], "relations": []}
+{"word": "pescotapa", "pos": "noun", "tags": ["Brazil", "informal", "masculine"], "ipa": [], "relations": []}
+{"word": "letícia", "pos": "noun", "tags": ["feminine", "poetic"], "ipa": [], "relations": []}
+{"word": "Horácio", "pos": "noun", "tags": ["masculine", "poetic"], "ipa": [], "relations": []}
+{"word": "bolinação", "pos": "noun", "tags": ["Brazil", "informal"], "ipa": [], "relations": []}
+{"word": "doutrora", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "teco", "pos": "noun", "tags": ["Brazil", "informal", "masculine"], "ipa": [], "relations": []}
+{"word": "goró", "pos": "noun", "tags": ["Brazil", "colloquial", "masculine"], "ipa": [], "relations": []}
+{"word": "cogote", "pos": "noun", "tags": ["colloquial", "masculine"], "ipa": [], "relations": []}
+{"word": "mutuca", "pos": "noun", "tags": ["Brazil", "Northeast-Brazil", "colloquial", "feminine"], "ipa": ["/muˈtu.kɐ/"], "relations": []}
+{"word": "mutuca", "pos": "noun", "tags": ["Bahia", "Brazil", "colloquial", "masculine"], "ipa": ["/muˈtu.kɐ/"], "relations": []}
+{"word": "bobó", "pos": "noun", "tags": ["Portugal", "colloquial", "vulgar"], "ipa": ["/boˈbɔ/", "/bɔˈbɔ/bɔˈβɔ"], "relations": []}
+{"word": "pau velho", "pos": "phrase", "tags": ["Brazil", "informal", "popular", "substantive"], "ipa": [], "relations": []}
+{"word": "entonce", "pos": "adv", "tags": ["archaic", "colloquial"], "ipa": [], "relations": []}
+{"word": "entonces", "pos": "adv", "tags": ["Brazil", "archaic", "colloquial"], "ipa": ["\\ẽ̞nˈtõ̞nse̞s\\", "\\ẽ̞nˈtõ̞nθe̞s̺\\"], "relations": []}
+{"word": "coidar", "pos": "verb", "tags": ["archaic", "colloquial", "transitive"], "ipa": [], "relations": []}
+{"word": "inté", "pos": "adv", "tags": ["colloquial", "dialectal"], "ipa": [], "relations": []}
+{"word": "inté", "pos": "intj", "tags": ["colloquial", "dialectal"], "ipa": [], "relations": []}
+{"word": "inté", "pos": "prep", "tags": ["colloquial", "dialectal"], "ipa": [], "relations": []}
+{"word": "ocê", "pos": "pron", "tags": ["Brazil", "Minas Gerais", "common", "dual", "informal"], "ipa": [], "relations": []}
+{"word": "vossuncê", "pos": "pron", "tags": ["Brazil", "colloquial"], "ipa": [], "relations": []}
+{"word": "botar a boca no trombone", "pos": "phrase", "tags": ["colloquial", "verb"], "ipa": [], "relations": []}
+{"word": "pai d'égua", "pos": "phrase", "tags": ["substantive"], "ipa": [], "relations": []}
+{"word": "naqueste", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "chapada", "pos": "noun", "tags": ["colloquial", "feminine"], "ipa": ["/ʃɐ.ˈpa.dɐ/"], "relations": []}
+{"word": "mega", "pos": "noun", "tags": ["Brazil", "informal", "masculine"], "ipa": [], "relations": []}
+{"word": "busão", "pos": "noun", "tags": ["Brazil", "informal", "masculine"], "ipa": [], "relations": []}
+{"word": "empacar", "pos": "verb", "tags": ["colloquial", "intransitive", "uncommon"], "ipa": [], "relations": []}
+{"word": "puela", "pos": "noun", "tags": ["feminine", "poetic"], "ipa": [], "relations": []}
+{"word": "furado", "pos": "adj", "tags": ["colloquial", "masculine"], "ipa": ["/fu.ˈɾa.du/"], "relations": []}
+{"word": "bicla", "pos": "noun", "tags": ["Portugal", "colloquial", "feminine"], "ipa": [], "relations": []}
+{"word": "bina", "pos": "noun", "tags": ["Portugal", "feminine", "informal"], "ipa": [], "relations": []}
+{"word": "silfo", "pos": "noun", "tags": ["figuratively", "masculine", "poetic"], "ipa": [], "relations": []}
+{"word": "palu'e", "pos": "noun", "tags": ["masculine"], "ipa": [], "relations": []}
+{"word": "coa", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "goga", "pos": "noun", "tags": ["Pernambuco", "feminine", "informal"], "ipa": [], "relations": []}
+{"word": "nuns", "pos": "contraction", "tags": ["contraction", "masculine", "plural"], "ipa": [], "relations": []}
+{"word": "perseguida", "pos": "noun", "tags": ["Brazil", "colloquial", "feminine", "ironic"], "ipa": [], "relations": []}
+{"word": "fazer pé de alferes", "pos": "phrase", "tags": ["informal", "verb"], "ipa": [], "relations": []}
+{"word": "no-lo", "pos": "contraction", "tags": ["contraction", "masculine"], "ipa": [], "relations": []}
+{"word": "vo-lo", "pos": "contraction", "tags": ["contraction", "masculine"], "ipa": [], "relations": []}
+{"word": "tos", "pos": "contraction", "tags": ["archaic", "contraction", "masculine", "plural"], "ipa": [], "relations": []}
+{"word": "lhos", "pos": "contraction", "tags": ["contraction", "masculine", "plural"], "ipa": [], "relations": []}
+{"word": "lha", "pos": "contraction", "tags": ["contraction", "feminine"], "ipa": [], "relations": []}
+{"word": "lhas", "pos": "contraction", "tags": ["contraction", "feminine", "plural"], "ipa": [], "relations": []}
+{"word": "vo-los", "pos": "contraction", "tags": ["contraction", "masculine", "plural"], "ipa": [], "relations": []}
+{"word": "vo-la", "pos": "contraction", "tags": ["contraction", "feminine"], "ipa": [], "relations": []}
+{"word": "vo-las", "pos": "contraction", "tags": ["contraction", "feminine", "plural"], "ipa": [], "relations": []}
+{"word": "no-los", "pos": "contraction", "tags": ["contraction", "masculine", "plural"], "ipa": [], "relations": []}
+{"word": "no-la", "pos": "contraction", "tags": ["contraction", "feminine"], "ipa": [], "relations": []}
+{"word": "no-las", "pos": "contraction", "tags": ["contraction", "feminine", "plural"], "ipa": [], "relations": []}
+{"word": "lhe-lo", "pos": "contraction", "tags": ["contraction", "masculine"], "ipa": [], "relations": []}
+{"word": "lhe-los", "pos": "contraction", "tags": ["contraction", "masculine", "plural"], "ipa": [], "relations": []}
+{"word": "lhe-la", "pos": "contraction", "tags": ["contraction", "feminine"], "ipa": [], "relations": []}
+{"word": "lhe-las", "pos": "contraction", "tags": ["contraction", "feminine", "plural"], "ipa": [], "relations": []}
+{"word": "gastação", "pos": "noun", "tags": ["feminine", "informal"], "ipa": [], "relations": []}
+{"word": "embarrilar", "pos": "verb", "tags": ["informal", "transitive"], "ipa": [], "relations": []}
+{"word": "domingueiro", "pos": "adj", "tags": ["colloquial", "masculine"], "ipa": ["/du.mĩ.ˈɡɐj.ɾu/"], "relations": []}
+{"word": "domingueiro", "pos": "noun", "tags": ["informal", "masculine"], "ipa": ["/du.mĩ.ˈɡɐj.ɾu/"], "relations": []}
+{"word": "piolho-de-cobra", "pos": "noun", "tags": ["Bahia", "Portugal", "archaic", "colloquial", "masculine"], "ipa": ["//ˈpjo.ʎo de ˈkɔ.bɾa/ (coloquial)", "/piˈo.ʎo de ˈkɔ.bɾa/ [pɪˈo.ʎo de ˈkɔ.bɾa] (Região Sul), AFI: //ˈpjo.ʎo de ˈkɔ.bɾa/ (coloquial)", "/piˈo.ʎu d͡ʒi ˈkɔ.bɾɐ/ [pɪˈo.ʎu d͡ʒi ˈkɔ.bɾɐ], AFI: /ˈpjo.ʎu d͡ʒi ˈkɔ.bɾɐ/ (coloquial)", "/ˈpjo.ʎu dɨ ˈkɔ.bɾɐ/ [ˈpjo.ʎu ðɨ ˈkɔ.βɾɐ]"], "relations": []}
+{"word": "pio", "pos": "noun", "tags": ["figuratively", "informal", "masculine"], "ipa": ["/ˈpi.u/"], "relations": []}
+{"word": "xumbergar", "pos": "verb", "tags": ["Pernambuco", "informal"], "ipa": [], "relations": []}
+{"word": "tacar", "pos": "verb", "tags": ["Brazil", "direct", "ditransitive", "informal", "transitive"], "ipa": [], "relations": []}
+{"word": "verso branco", "pos": "phrase", "tags": ["masculine", "poetic", "substantive"], "ipa": [], "relations": []}
+{"word": "antontem", "pos": "adv", "tags": ["colloquial"], "ipa": [], "relations": []}
+{"word": "culhão", "pos": "noun", "tags": ["colloquial", "figuratively", "masculine"], "ipa": [], "relations": []}
+{"word": "terça", "pos": "noun", "tags": ["feminine", "poetic"], "ipa": ["/ˈteɾ.sɐ/"], "relations": []}
+{"word": "numas", "pos": "contraction", "tags": ["contraction", "feminine"], "ipa": [], "relations": []}
+{"word": "prali", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "noia", "pos": "noun", "tags": ["colloquial", "feminine"], "ipa": [], "relations": []}
+{"word": "genrear", "pos": "verb", "tags": ["Brazil", "informal"], "ipa": [], "relations": []}
+{"word": "última flor do Lácio", "pos": "phrase", "tags": ["feminine", "poetic", "substantive"], "ipa": [], "relations": []}
+{"word": "aragem", "pos": "noun", "tags": ["Portugal", "colloquial", "feminine", "figuratively"], "ipa": ["/aˈɾa.ʒeɲ/ (São Paulo)", "/aˈɾa.ʒɛj/ (coloquial)", "/aˈɾa.ʒẽj/ (Luanda)", "/aˈɾa.ʒẽj/ (Rio de Janeiro)", "/aˈɾa.ʒẽj̃/ [aˈɾa.ʒẽɪ̯̃]", "/ɐˈɾa.ʒɐ̃j̃/", "/ɐˈɾa.ʒẽç_e/ (Maputo), AFI: /aˈɾa.ʒɛj/ (coloquial)", "/əˈɾa.ʒɐ̃j/ (Díli)"], "relations": []}
+{"word": "pulguento", "pos": "noun", "tags": ["informal", "masculine"], "ipa": [], "relations": []}
+{"word": "blablablá", "pos": "noun", "tags": ["Brazil", "colloquial"], "ipa": ["/blˌablˌablˈa/"], "relations": []}
+{"word": "arapongagem", "pos": "noun", "tags": ["Brazil", "colloquial", "feminine"], "ipa": [], "relations": []}
+{"word": "bebemorar", "pos": "verb", "tags": ["Brazil", "colloquial", "direct", "transitive"], "ipa": [], "relations": []}
+{"word": "trêbado", "pos": "adj", "tags": ["Brazil", "colloquial"], "ipa": [], "relations": []}
+{"word": "tuga", "pos": "adj", "tags": ["colloquial", "common", "dual"], "ipa": [], "relations": []}
+{"word": "tuga", "pos": "noun", "tags": ["colloquial", "common", "dual"], "ipa": [], "relations": []}
+{"word": "mão de obra", "pos": "phrase", "tags": ["Brazil", "colloquial", "substantive"], "ipa": [], "relations": []}
+{"word": "mambo", "pos": "noun", "tags": ["Angola", "colloquial", "masculine"], "ipa": [], "relations": []}
+{"word": "pomba", "pos": "noun", "tags": ["Central-West-Brazil", "Northeast-Brazil", "Portugal", "Southern-Brazil", "colloquial", "feminine", "figuratively"], "ipa": ["/ˈpõ.bɐ/"], "relations": []}
+{"word": "jogo-da-velha", "pos": "phrase", "tags": ["informal", "masculine", "substantive"], "ipa": [], "relations": []}
+{"word": "campana", "pos": "noun", "tags": ["Brazil", "feminine", "informal"], "ipa": [], "relations": []}
+{"word": "larilas", "pos": "adj", "tags": ["informal"], "ipa": [], "relations": []}
+{"word": "larilas", "pos": "noun", "tags": ["informal"], "ipa": [], "relations": []}
+{"word": "Santa Bárbara d'Oeste", "pos": "phrase", "tags": ["substantive"], "ipa": [], "relations": []}
+{"word": "pra caralho", "pos": "phrase", "tags": ["Brazil", "adverbial", "informal"], "ipa": [], "relations": []}
+{"word": "malcomido", "pos": "adj", "tags": ["colloquial", "masculine"], "ipa": ["/mal.kuˈmi.du/ [maɫ.kuˈmi.ðu]", "/maw.koˈmi.do/ [maʊ̯.koˈmi.do] (Região Sul)", "/maw.koˈmi.du/ [maʊ̯.koˈmi.du]"], "relations": []}
+{"word": "Face", "pos": "noun", "tags": ["colloquial", "masculine"], "ipa": [], "relations": []}
+{"word": "bundona", "pos": "noun", "tags": ["Brazil", "colloquial", "feminine", "form-of"], "ipa": [], "relations": [["form_of", "grande"]]}
+{"word": "nisso", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "flex", "pos": "adj", "tags": ["colloquial", "common", "dual", "invariable"], "ipa": [], "relations": []}
+{"word": "tubosa", "pos": "noun", "tags": ["Brazil", "colloquial", "feminine"], "ipa": [], "relations": []}
+{"word": "dogão", "pos": "noun", "tags": ["Brazil", "colloquial", "masculine"], "ipa": [], "relations": []}
+{"word": "refri", "pos": "noun", "tags": ["Brazil", "colloquial", "masculine"], "ipa": [], "relations": []}
+{"word": "jamé", "pos": "adv", "tags": ["colloquial"], "ipa": [], "relations": []}
+{"word": "pendenga", "pos": "noun", "tags": ["Brazil", "colloquial", "feminine"], "ipa": [], "relations": []}
+{"word": "apê", "pos": "noun", "tags": ["Brazil", "colloquial", "masculine"], "ipa": [], "relations": []}
+{"word": "analfa", "pos": "noun", "tags": ["Brazil", "colloquial", "common", "dual", "pejorative"], "ipa": [], "relations": []}
+{"word": "blá-blá", "pos": "noun", "tags": ["colloquial", "masculine"], "ipa": ["/blˌablˈa/"], "relations": []}
+{"word": "blablá", "pos": "noun", "tags": ["colloquial", "masculine"], "ipa": ["/blˌablˈa/"], "relations": []}
+{"word": "blá", "pos": "noun", "tags": ["colloquial", "masculine"], "ipa": ["/blˈa/"], "relations": []}
+{"word": "ficar passado", "pos": "phrase", "tags": ["colloquial", "verb"], "ipa": [], "relations": []}
+{"word": "almeida", "pos": "noun", "tags": ["Portugal", "common", "dual", "informal"], "ipa": [], "relations": []}
+{"word": "nalgum", "pos": "contraction", "tags": ["contraction", "masculine"], "ipa": [], "relations": []}
+{"word": "nonde", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "daqueloutro", "pos": "contraction", "tags": ["contraction", "masculine"], "ipa": [], "relations": []}
+{"word": "daqueloutros", "pos": "contraction", "tags": ["contraction", "masculine", "plural"], "ipa": [], "relations": []}
+{"word": "daqueloutra", "pos": "contraction", "tags": ["contraction", "feminine"], "ipa": [], "relations": []}
+{"word": "daqueloutras", "pos": "contraction", "tags": ["contraction", "feminine", "plural"], "ipa": [], "relations": []}
+{"word": "naquilo", "pos": "contraction", "tags": ["contraction"], "ipa": ["/nɐ.ˈki.lu/"], "relations": []}
+{"word": "nalgo", "pos": "contraction", "tags": ["contraction", "masculine"], "ipa": [], "relations": []}
+{"word": "butico", "pos": "noun", "tags": ["colloquial", "masculine"], "ipa": [], "relations": []}
+{"word": "Tio Sam", "pos": "phrase", "tags": ["colloquial", "masculine", "substantive"], "ipa": [], "relations": []}
+{"word": "tromba d'água", "pos": "phrase", "tags": ["feminine", "substantive"], "ipa": [], "relations": []}
+{"word": "fio d'água", "pos": "phrase", "tags": ["masculine", "substantive"], "ipa": [], "relations": []}
+{"word": "leão de chácara", "pos": "phrase", "tags": ["colloquial", "substantive"], "ipa": [], "relations": []}
+{"word": "catota", "pos": "noun", "tags": ["Brazil", "colloquial", "feminine"], "ipa": [], "relations": []}
+{"word": "carteirada", "pos": "noun", "tags": ["Brazil", "feminine", "informal"], "ipa": [], "relations": []}
+{"word": "Esteites", "pos": "noun", "tags": ["colloquial", "masculine"], "ipa": [], "relations": []}
+{"word": "mamão com açúcar", "pos": "phrase", "tags": ["Brazil", "adjectival", "colloquial", "common", "dual", "invariable"], "ipa": [], "relations": []}
+{"word": "loira", "pos": "noun", "tags": ["Brazil", "familiar", "feminine", "informal"], "ipa": [], "relations": []}
+{"word": "tou", "pos": "verb", "tags": ["form-of", "informal"], "ipa": [], "relations": [["form_of", "tar"]]}
+{"word": "tás", "pos": "verb", "tags": ["form-of", "informal"], "ipa": [], "relations": [["form_of", "tar"]]}
+{"word": "tamos", "pos": "verb", "tags": ["form-of", "informal"], "ipa": [], "relations": [["form_of", "tar"]]}
+{"word": "queima-rosca", "pos": "noun", "tags": ["Brazil", "derogatory", "informal", "masculine"], "ipa": [], "relations": []}
+{"word": "de fininho", "pos": "phrase", "tags": ["Brazil", "adverbial", "informal"], "ipa": [], "relations": []}
+{"word": "divo", "pos": "adj", "tags": ["masculine", "poetic"], "ipa": [], "relations": []}
+{"word": "sei lá", "pos": "phrase", "tags": ["informal", "interjection"], "ipa": [], "relations": []}
+{"word": "terrinha", "pos": "noun", "tags": ["Brazil", "colloquial", "feminine", "invariable"], "ipa": [], "relations": []}
+{"word": "tô", "pos": "verb", "tags": ["form-of", "informal"], "ipa": [], "relations": [["form_of", "tar"]]}
+{"word": "mastodonte", "pos": "noun", "tags": ["colloquial", "figuratively", "masculine"], "ipa": ["/ maʃ.θo.dˈõn.θɨ/ (coloquial)", "/mas.to.dˈõ.ti/ (coloquial)", "/mas.to.dˈõ.tʃi/ (São Paulo), AFI: /mas.to.dˈõ.ti/ (coloquial)", "/mas.toˈdõ.te/ (Região Sul)", "/mas.toˈdõ.t͡ʃi/", "/maʃ.to.dˈõ.tɨ/ (Maputo), AFI: / maʃ.θo.dˈõn.θɨ/ (coloquial)", "/maʃ.to.dˈõn.tɨ/ (Luanda)", "/maʃ.toˈdõ.t͡ʃi/ (Rio de Janeiro)", "/mɐʃ.tu.ˈdõ.tɨ/", "/məʃ.to.dˈõntʰ/ (Díli)"], "relations": []}
+{"word": "dalgum", "pos": "contraction", "tags": ["contraction", "masculine"], "ipa": [], "relations": []}
+{"word": "impichar", "pos": "verb", "tags": ["colloquial"], "ipa": [], "relations": []}
+{"word": "desequilíbrio", "pos": "noun", "tags": ["figuratively", "informal", "masculine"], "ipa": [], "relations": []}
+{"word": "busu", "pos": "noun", "tags": ["Brazil", "colloquial", "masculine"], "ipa": [], "relations": []}
+{"word": "pronde", "pos": "contraction", "tags": ["contraction", "invariable"], "ipa": [], "relations": []}
+{"word": "zuca", "pos": "noun", "tags": ["Portugal", "common", "dual", "informal"], "ipa": [], "relations": []}
+{"word": "profe", "pos": "noun", "tags": ["colloquial", "common", "dual"], "ipa": [], "relations": []}
+{"word": "fessor", "pos": "noun", "tags": ["Brazil", "informal", "masculine"], "ipa": [], "relations": []}
+{"word": "cinquentão", "pos": "adj", "tags": ["informal"], "ipa": ["[sĩkwẽˈtɐ̃w̃]"], "relations": []}
+{"word": "cinquentão", "pos": "noun", "tags": ["informal", "masculine"], "ipa": ["[sĩkwẽˈtɐ̃w̃]"], "relations": []}
+{"word": "níver", "pos": "noun", "tags": ["informal", "masculine"], "ipa": [], "relations": []}
+{"word": "tigresa", "pos": "noun", "tags": ["Brazil", "colloquial", "feminine", "figuratively"], "ipa": ["// (Norte)", "// (Sul)", "/ti.grˈɛ.zɐ/ (Maputo)", "/ti.gɾˈe.zɐ/ (Luanda)", "/ti.gɾˈe.zə/ (Díli)", "/ti.ˈgɽe.zə/ (coloquial)", "/tiˈɡɾe.zɐ/ [tiˈɣɾe.zɐ]", "/tʃi.ˈgɾe.zə/ (São Paulo), AFI: /ti.ˈgɽe.zə/ (coloquial)", "/t͡ʃiˈɡɾe.za/ (Região Sul)", "/t͡ʃiˈɡɾe.zɐ/"], "relations": []}
+{"word": "jus sperniandi", "pos": "phrase", "tags": ["Brazil", "informal", "masculine", "substantive"], "ipa": [], "relations": []}
+{"word": "navio espacial", "pos": "phrase", "tags": ["archaic", "masculine", "poetic", "substantive"], "ipa": [], "relations": []}
+{"word": "QI", "pos": "abbrev", "tags": ["abbreviation", "colloquial"], "ipa": [], "relations": []}
+{"word": "preju", "pos": "noun", "tags": ["Brazil", "familiar", "informal", "masculine"], "ipa": [], "relations": []}
+{"word": "abagunçar", "pos": "verb", "tags": ["Brazil", "colloquial"], "ipa": [], "relations": []}
+{"word": "pau d'água", "pos": "phrase", "tags": ["substantive"], "ipa": [], "relations": []}
+{"word": "pingulim", "pos": "noun", "tags": ["colloquial", "masculine"], "ipa": [], "relations": []}
+{"word": "orto", "pos": "noun", "tags": ["colloquial", "common", "singular"], "ipa": [], "relations": []}
+{"word": "bozó", "pos": "noun", "tags": ["colloquial", "masculine"], "ipa": [], "relations": []}
+{"word": "garrancho", "pos": "noun", "tags": ["Brazil", "colloquial", "masculine"], "ipa": [], "relations": []}
+{"word": "passarinha", "pos": "noun", "tags": ["Northeast-Brazil", "feminine", "informal"], "ipa": ["/pɐsɐˈriɲɐ/"], "relations": []}
+{"word": "pr'um", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "prum", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "ei-lo", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "feijuca", "pos": "noun", "tags": ["Brazil", "feminine", "informal"], "ipa": [], "relations": []}
+{"word": "analfabruto", "pos": "adj", "tags": ["Brazil", "colloquial", "masculine", "pejorative"], "ipa": [], "relations": []}
+{"word": "o cão chupando manga", "pos": "phrase", "tags": ["Brazil", "adjectival", "colloquial", "common"], "ipa": [], "relations": []}
+{"word": "zamboa", "pos": "noun", "tags": ["Brazil", "feminine", "figuratively", "informal"], "ipa": [], "relations": []}
+{"word": "cortesão", "pos": "noun", "tags": ["informal", "masculine"], "ipa": [], "relations": []}
+{"word": "húmile", "pos": "adj", "tags": ["masculine", "poetic", "singular"], "ipa": [], "relations": []}
+{"word": "tantã", "pos": "adj", "tags": ["colloquial", "feminine", "masculine", "singular"], "ipa": [], "relations": []}
+{"word": "cuns", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "vambora", "pos": "intj", "tags": ["colloquial"], "ipa": [], "relations": []}
+{"word": "àquilo", "pos": "contraction", "tags": ["contraction"], "ipa": ["/a.ˈki.lu/"], "relations": []}
+{"word": "brou", "pos": "noun", "tags": ["informal", "masculine"], "ipa": [], "relations": []}
+{"word": "batera", "pos": "noun", "tags": ["colloquial", "feminine"], "ipa": [], "relations": []}
+{"word": "batera", "pos": "noun", "tags": ["colloquial", "common", "dual"], "ipa": [], "relations": []}
+{"word": "zica", "pos": "noun", "tags": ["Brazil", "feminine", "informal"], "ipa": [], "relations": []}
+{"word": "procê", "pos": "contraction", "tags": ["Minas Gerais", "contraction", "informal"], "ipa": [], "relations": []}
+{"word": "pé d'água", "pos": "phrase", "tags": ["Brazil", "masculine", "substantive"], "ipa": [], "relations": []}
+{"word": "acoxambração", "pos": "noun", "tags": ["Brazil", "feminine", "informal"], "ipa": [], "relations": []}
+{"word": "n'água", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "d'água", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "abraça", "pos": "intj", "tags": ["informal"], "ipa": [], "relations": []}
+{"word": "perla", "pos": "noun", "tags": ["colloquial", "feminine"], "ipa": [], "relations": []}
+{"word": "horaciano", "pos": "adj", "tags": ["masculine", "poetic"], "ipa": [], "relations": []}
+{"word": "horaciano", "pos": "noun", "tags": ["masculine", "poetic"], "ipa": [], "relations": []}
+{"word": "melro-d'água", "pos": "noun", "tags": ["masculine"], "ipa": [], "relations": []}
+{"word": "morzinho", "pos": "noun", "tags": ["form-of", "informal", "masculine"], "ipa": [], "relations": [["form_of", "mor"]]}
+{"word": "três-oitão", "pos": "noun", "tags": ["Brazil", "informal", "masculine"], "ipa": [], "relations": []}
+{"word": "chulé", "pos": "noun", "tags": ["colloquial", "masculine"], "ipa": ["/t͡ʃuˈlɛ/ (Norte)", "/ʃuˈlɛ/", "/ʃuˈlɛ/ (Díli, Luanda, Maputo)"], "relations": []}
+{"word": "aqui se faz, aqui se paga", "pos": "proverb", "tags": ["colloquial"], "ipa": [], "relations": []}
+{"word": "pichação", "pos": "noun", "tags": ["figuratively", "informal"], "ipa": [], "relations": []}
+{"word": "de jeito nenhum", "pos": "phrase", "tags": ["colloquial", "interjection"], "ipa": [], "relations": []}
+{"word": "bacorinha", "pos": "noun", "tags": ["Brazil", "colloquial", "feminine", "singular", "vulgar"], "ipa": [], "relations": []}
+{"word": "canastrice", "pos": "noun", "tags": ["colloquial", "feminine", "pejorative", "singular"], "ipa": ["/ka.nas.ˈtɾi.si/", "/kɐ.nɐʃ.ˈtɾi.sə/"], "relations": []}
+{"word": "canastrão", "pos": "noun", "tags": ["colloquial", "masculine", "pejorative", "singular"], "ipa": ["/ka.nas.ˈtɾãw/", "/kɐ.nɐʃ.ˈtɾɐ̃w̃/"], "relations": []}
+{"word": "voadora", "pos": "noun", "tags": ["colloquial", "feminine", "figuratively"], "ipa": ["/vwɐˈðoɾɐ/"], "relations": []}
+{"word": "naqueloutro", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "cadinho", "pos": "noun", "tags": ["colloquial", "masculine"], "ipa": ["/kɐ.ˈdi.ɲu/"], "relations": []}
+{"word": "prenha", "pos": "adj", "tags": ["feminine", "form-of", "informal", "singular"], "ipa": [], "relations": [["form_of", "prenhe"]]}
+{"word": "suspirar", "pos": "verb", "tags": ["poetic", "transitive"], "ipa": [], "relations": []}
+{"word": "pichorra", "pos": "noun", "tags": ["Brazil", "feminine", "informal", "uncommon"], "ipa": [], "relations": []}
+{"word": "gosmar", "pos": "verb", "tags": ["Brazil", "Paraíba", "Pernambuco", "informal"], "ipa": [], "relations": []}
+{"word": "passaralho", "pos": "noun", "tags": ["informal", "ironic", "masculine"], "ipa": ["/pɐsɐrˈɐʎu/"], "relations": []}
+{"word": "tempestade em copo d'água", "pos": "phrase", "tags": ["feminine", "singular", "substantive"], "ipa": [], "relations": []}
+{"word": "bolar", "pos": "verb", "tags": ["Brazil", "colloquial"], "ipa": ["/bu.ˈlaɾ/"], "relations": []}
+{"word": "afetado", "pos": "adj", "tags": ["Brazil", "informal"], "ipa": [], "relations": []}
+{"word": "desdo", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "dar para trás", "pos": "phrase", "tags": ["informal", "verb"], "ipa": [], "relations": []}
+{"word": "dar pra trás", "pos": "phrase", "tags": ["informal", "verb"], "ipa": [], "relations": []}
+{"word": "vagabo", "pos": "adj", "tags": ["colloquial", "masculine"], "ipa": [], "relations": []}
+{"word": "vagabo", "pos": "noun", "tags": ["colloquial", "masculine"], "ipa": [], "relations": []}
+{"word": "arrombado", "pos": "adj", "tags": ["Brazil", "Rio de Janeiro", "informal", "masculine", "pejorative", "vulgar"], "ipa": [], "relations": []}
+{"word": "embuchar", "pos": "verb", "tags": ["informal", "intransitive"], "ipa": [], "relations": []}
+{"word": "abécula", "pos": "noun", "tags": ["Portugal", "colloquial", "feminine", "pejorative", "singular"], "ipa": ["/ɐ.ˈbɛ.ku.lɐ/"], "relations": []}
+{"word": "dessas", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "guita", "pos": "noun", "tags": ["colloquial", "feminine"], "ipa": [], "relations": []}
+{"word": "mercurial", "pos": "noun", "tags": ["colloquial", "common", "dual"], "ipa": [], "relations": []}
+{"word": "raison d'être", "pos": "phrase", "tags": ["feminine", "substantive"], "ipa": [], "relations": []}
+{"word": "dar às gâmbias", "pos": "phrase", "tags": ["Portugal", "informal", "verb"], "ipa": [], "relations": []}
+{"word": "tchutchuco", "pos": "noun", "tags": ["Brazil", "informal", "masculine"], "ipa": [], "relations": []}
+{"word": "de carteirinha", "pos": "phrase", "tags": ["Brazil", "adjectival", "colloquial", "common", "dual", "figuratively"], "ipa": [], "relations": []}
+{"word": "angolense", "pos": "noun", "tags": ["common", "demonym", "dual", "informal", "singular"], "ipa": [], "relations": []}
+{"word": "canhão d'água", "pos": "phrase", "tags": ["masculine", "substantive"], "ipa": [], "relations": []}
+{"word": "desses", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "pra valer", "pos": "phrase", "tags": ["adverbial", "informal"], "ipa": [], "relations": []}
+{"word": "para valer", "pos": "phrase", "tags": ["adverbial", "informal"], "ipa": [], "relations": []}
+{"word": "pauzinho", "pos": "noun", "tags": ["colloquial", "masculine"], "ipa": [], "relations": []}
+{"word": "aquelar", "pos": "verb", "tags": ["Portugal", "colloquial"], "ipa": [], "relations": []}
+{"word": "à prova d'", "pos": "phrase", "tags": [], "ipa": [], "relations": []}
+{"word": "trocar ideia", "pos": "phrase", "tags": ["Brazil", "colloquial"], "ipa": [], "relations": []}
+{"word": "trocar uma ideia", "pos": "phrase", "tags": ["Brazil", "colloquial"], "ipa": [], "relations": []}
+{"word": "guito", "pos": "noun", "tags": ["colloquial", "masculine"], "ipa": [], "relations": []}
+{"word": "d'eu", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "chef-d’oeuvre", "pos": "noun", "tags": ["masculine"], "ipa": [], "relations": []}
+{"word": "olhinho", "pos": "noun", "tags": ["Rio Grande do Norte", "informal"], "ipa": [], "relations": []}
+{"word": "grimpa", "pos": "noun", "tags": ["Brazil", "Southern-Brazil", "feminine", "figuratively", "informal"], "ipa": [], "relations": []}
+{"word": "no man's land", "pos": "phrase", "tags": ["feminine", "substantive"], "ipa": [], "relations": []}
+{"word": "cecê", "pos": "noun", "tags": ["Brazil", "colloquial", "masculine"], "ipa": ["/ˌseˈse/"], "relations": []}
+{"word": "xenhenhém", "pos": "noun", "tags": ["Brazil", "Northeast-Brazil", "colloquial", "invariable", "masculine"], "ipa": [], "relations": []}
+{"word": "à cagadinha", "pos": "phrase", "tags": ["adverbial", "colloquial"], "ipa": [], "relations": []}
+{"word": "pildra", "pos": "noun", "tags": ["Portugal", "colloquial", "feminine"], "ipa": [], "relations": []}
+{"word": "pular a cerca", "pos": "phrase", "tags": ["informal"], "ipa": [], "relations": []}
+{"word": "aqueloutro", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "bão", "pos": "adv", "tags": ["Brazil", "colloquial"], "ipa": [], "relations": []}
+{"word": "rock-'n-roll", "pos": "noun", "tags": ["masculine"], "ipa": [], "relations": []}
+{"word": "rock'n'roll", "pos": "noun", "tags": ["masculine"], "ipa": [], "relations": []}
+{"word": "simbora", "pos": "intj", "tags": ["colloquial"], "ipa": [], "relations": []}
+{"word": "televisão de cachorro", "pos": "phrase", "tags": ["Brazil", "colloquial", "feminine", "substantive"], "ipa": [], "relations": []}
+{"word": "dias-d’avilense", "pos": "noun", "tags": ["common", "dual"], "ipa": [], "relations": []}
+{"word": "embagulhar", "pos": "verb", "tags": ["informal"], "ipa": [], "relations": []}
+{"word": "traveler’s check", "pos": "phrase", "tags": ["masculine", "substantive"], "ipa": [], "relations": []}
+{"word": "limbo", "pos": "noun", "tags": ["figuratively", "informal", "masculine"], "ipa": [], "relations": []}
+{"word": "tem caroço nesse angu", "pos": "phrase", "tags": ["Brazil", "colloquial"], "ipa": ["/ˈtẽj̃ kaˈɾo.so ˈne.se ɐ̃ˈɡu/ [ˈtẽɪ̯̃ kaˈɾo.so ˈne.se ɐ̃ˈɡu] (Região Sul)", "/ˈtẽj̃ kaˈɾo.su ˈne.si ɐ̃ˈɡu/ [ˈtẽɪ̯̃ kaˈɾo.su ˈne.si ɐ̃ˈɡu]"], "relations": []}
+{"word": "coisa-má", "pos": "noun", "tags": ["Brazil", "informal", "masculine"], "ipa": [], "relations": []}
+{"word": "abortado", "pos": "adj", "tags": ["Brazil", "informal"], "ipa": [], "relations": []}
+{"word": "abortado", "pos": "noun", "tags": ["Brazil", "informal"], "ipa": [], "relations": []}
+{"word": "d'", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "língua d'oïl", "pos": "phrase", "tags": ["substantive"], "ipa": [], "relations": []}
+{"word": "n'", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "doutras", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "faz-me rir", "pos": "phrase", "tags": ["colloquial", "masculine", "substantive"], "ipa": [], "relations": []}
+{"word": "evém", "pos": "verb", "tags": ["Bahia", "Goias", "Minas Gerais", "form-of", "informal"], "ipa": [], "relations": [["form_of", "Coralina, Cora"]]}
+{"word": "bodejar", "pos": "verb", "tags": ["Northeast-Brazil", "colloquial", "figuratively", "intransitive"], "ipa": [], "relations": []}
+{"word": "delo", "pos": "contraction", "tags": ["archaic", "contraction", "popular"], "ipa": [], "relations": []}
+{"word": "piração", "pos": "noun", "tags": ["colloquial", "feminine"], "ipa": [], "relations": []}
+{"word": "àquelas", "pos": "contraction", "tags": ["contraction"], "ipa": ["/a.ˈkɛ.las/, /a.ˈkɛ.lɐs/, /a.ˈkɛ.lɐʃ/", "/a.ˈkɛ.lɐʃ/"], "relations": []}
+{"word": "tralha", "pos": "noun", "tags": ["Brazil", "feminine", "informal"], "ipa": [], "relations": []}
+{"word": "tapa-olho", "pos": "noun", "tags": ["colloquial", "masculine"], "ipa": ["/%ta.p6.\"o.Lu/", "/ˌta.pɐ.ˈo.ʎu/"], "relations": []}
+{"word": "perpetuidade", "pos": "noun", "tags": ["feminine", "informal"], "ipa": [], "relations": []}
+{"word": "fresquear-se", "pos": "verb", "tags": ["Rio Grande do Sul", "colloquial", "reflexive"], "ipa": ["/f4es.\"kja4.si/", "/fɾes.ˈkjaɾ.si/"], "relations": []}
+{"word": "pioca", "pos": "noun", "tags": ["Brazil", "common", "dual", "informal"], "ipa": [], "relations": []}
+{"word": "embaçamento", "pos": "noun", "tags": ["figuratively", "informal"], "ipa": [], "relations": []}
+{"word": "estrela d'alva", "pos": "phrase", "tags": ["feminine", "substantive"], "ipa": [], "relations": []}
+{"word": "mãe-carinhosa", "pos": "noun", "tags": ["Brazil", "informal"], "ipa": [], "relations": []}
+{"word": "dar PT", "pos": "phrase", "tags": ["informal", "verb"], "ipa": [], "relations": []}
+{"word": "estar pouco se fodendo", "pos": "phrase", "tags": ["Brazil", "colloquial", "verb"], "ipa": [], "relations": []}
+{"word": "ti-ti-ti", "pos": "noun", "tags": ["informal", "masculine"], "ipa": [], "relations": []}
+{"word": "lero-lero", "pos": "noun", "tags": ["informal", "masculine"], "ipa": [], "relations": []}
+{"word": "pras", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "argamandel", "pos": "noun", "tags": ["informal", "masculine"], "ipa": [], "relations": []}
+{"word": "bafafá", "pos": "noun", "tags": ["Brazil", "informal", "masculine"], "ipa": [], "relations": []}
+{"word": "sextar", "pos": "verb", "tags": ["Brazil", "informal", "intransitive"], "ipa": [], "relations": []}
+{"word": "simplão", "pos": "adj", "tags": ["Brazil", "colloquial"], "ipa": [], "relations": []}
+{"word": "maxambeta", "pos": "noun", "tags": ["Brazil", "feminine", "informal"], "ipa": [], "relations": []}
+{"word": "lindura", "pos": "noun", "tags": ["Brazil", "colloquial", "feminine"], "ipa": [], "relations": []}
+{"word": "xumberga", "pos": "noun", "tags": ["Bahia", "Pernambuco", "archaic", "informal"], "ipa": [], "relations": []}
+{"word": "chumbergar", "pos": "verb", "tags": ["Pernambuco", "informal", "pronominal"], "ipa": [], "relations": []}
+{"word": "xumbrega", "pos": "adj", "tags": ["Rio de Janeiro", "common", "dual", "informal"], "ipa": [], "relations": []}
+{"word": "xumbrega", "pos": "noun", "tags": ["Rio de Janeiro", "common", "dual", "informal"], "ipa": [], "relations": []}
+{"word": "ò", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "òs", "pos": "contraction", "tags": ["contraction", "plural"], "ipa": [], "relations": []}
+{"word": "xavasca", "pos": "noun", "tags": ["colloquial", "feminine"], "ipa": [], "relations": []}
+{"word": "marar", "pos": "verb", "tags": ["colloquial", "intransitive"], "ipa": [], "relations": []}
+{"word": "belica", "pos": "noun", "tags": ["feminine", "informal", "vulgar"], "ipa": ["/bəˈlikɐ/"], "relations": []}
+{"word": "blica", "pos": "noun", "tags": ["feminine", "informal", "vulgar"], "ipa": ["/ˈbli.ka/"], "relations": []}
+{"word": "dessoutro", "pos": "contraction", "tags": ["contraction", "masculine", "plural"], "ipa": [], "relations": []}
+{"word": "cão-d'água", "pos": "noun", "tags": [], "ipa": [], "relations": []}
+{"word": "caqueirada", "pos": "noun", "tags": ["Portugal", "archaic", "colloquial", "feminine"], "ipa": [], "relations": []}
+{"word": "Nintendinho", "pos": "noun", "tags": ["Brazil", "colloquial", "masculine"], "ipa": ["/nĩ.tẽˈd͡ʒĩ.ɲu/ [nĩ.tẽˈd͡ʒĩ.j̃u]"], "relations": []}
+{"word": "vish", "pos": "intj", "tags": ["informal"], "ipa": [], "relations": []}
+{"word": "memo", "pos": "adv", "tags": ["colloquial"], "ipa": [], "relations": []}
+{"word": "rabudo", "pos": "adj", "tags": ["colloquial"], "ipa": [], "relations": []}
+{"word": "pespineta", "pos": "adj", "tags": ["Portugal", "common", "informal", "singular"], "ipa": [], "relations": []}
+{"word": "pespineta", "pos": "noun", "tags": ["Portugal", "common", "informal", "singular"], "ipa": [], "relations": []}
+{"word": "pispineta", "pos": "noun", "tags": ["Portugal", "common", "informal", "singular"], "ipa": [], "relations": []}
+{"word": "tíbia", "pos": "noun", "tags": ["poetic"], "ipa": ["/tʃˈi.bjɐ/ (Rio de Janeiro)", "/tʃˈi.bjə/ (São Paulo), AFI: /tˈi.bjə/ (coloquial)", "/tˈi.bjɐ/ (Luanda, Maputo)", "/tˈi.bjə/ (Díli)", "/tˈi.bjə/ (coloquial)", "/ˈti.bjɐ/ [ˈti.βjɐ]", "/ˈt͡ʃi.bi.a/ [ˈt͡ʃi.bɪ.a] (Região Sul), AFI: /ˈt͡ʃi.bja/ (coloquial)", "/ˈt͡ʃi.bi.ɐ/ [ˈt͡ʃi.bɪ.ɐ], AFI: /ˈt͡ʃi.bjɐ/ (coloquial)", "/ˈt͡ʃi.bja/ (coloquial)"], "relations": []}
+{"word": "moto d'água", "pos": "phrase", "tags": ["feminine", "substantive"], "ipa": [], "relations": []}
+{"word": "bimba-n'água", "pos": "noun", "tags": [], "ipa": [], "relations": []}
+{"word": "foleiro", "pos": "adj", "tags": ["colloquial"], "ipa": [], "relations": []}
+{"word": "nestoutro", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "nessoutro", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "de copa e cozinha", "pos": "phrase", "tags": ["colloquial"], "ipa": [], "relations": []}
+{"word": "matar dois coelhos com uma caixa d'água só", "pos": "phrase", "tags": ["uncommon", "verb"], "ipa": [], "relations": []}
+{"word": "galricho-d'áugua", "pos": "noun", "tags": ["masculine"], "ipa": [], "relations": []}
+{"word": "porta-malas", "pos": "noun", "tags": ["Brazil", "colloquial"], "ipa": [], "relations": []}
+{"word": "greiro", "pos": "noun", "tags": ["Portugal", "informal", "masculine"], "ipa": [], "relations": []}
+{"word": "homem das cavernas", "pos": "phrase", "tags": ["figuratively", "informal", "masculine", "singular", "substantive"], "ipa": [], "relations": []}
+{"word": "McDonald's", "pos": "noun", "tags": ["masculine"], "ipa": [], "relations": []}
+{"word": "naice", "pos": "adj", "tags": ["Portugal", "common", "dual", "informal"], "ipa": [], "relations": []}
+{"word": "cipreste", "pos": "noun", "tags": ["figuratively", "masculine", "poetic"], "ipa": [], "relations": []}
+{"word": "noutros", "pos": "contraction", "tags": ["contraction", "masculine", "plural"], "ipa": ["/ˈnou̯.tɾo̝s/", "/ˈnou̯.tɾo̝ⁱʃ/", "/ˈnou̯.tɾuʃ/"], "relations": []}
+{"word": "sentir-se um peixe fora d'água", "pos": "phrase", "tags": ["verb"], "ipa": [], "relations": []}
+{"word": "fissura", "pos": "noun", "tags": ["Brazil", "feminine", "informal"], "ipa": [], "relations": []}
+{"word": "amigo-urso", "pos": "phrase", "tags": ["Brazil", "informal", "masculine", "substantive"], "ipa": ["/aˈmi.ɡo ˈuɻ.so/ (Região Sul)", "/aˈmi.ɡu ˈuɾ.su/ (São Paulo)", "/aˈmi.ɡu ˈuʁ.su/ [aˈmi.ɡu ˈuh.su]", "/aˈmi.ɡu ˈuʁ.su/ [aˈmi.ɡu ˈuχ.su] (Rio de Janeiro)"], "relations": []}
+{"word": "pirão na unha", "pos": "phrase", "tags": ["Bahia", "colloquial", "common", "dual", "substantive"], "ipa": [], "relations": []}
+{"word": "feministo", "pos": "noun", "tags": ["informal", "masculine", "pejorative", "rare"], "ipa": [], "relations": []}
+{"word": "amarrado", "pos": "adj", "tags": ["Brazil", "informal", "masculine"], "ipa": [], "relations": []}
+{"word": "bófia", "pos": "noun", "tags": ["Portugal", "colloquial", "feminine"], "ipa": [], "relations": []}
+{"word": "cracudo", "pos": "adj", "tags": ["informal", "pejorative"], "ipa": [], "relations": []}
+{"word": "cracudo", "pos": "noun", "tags": ["informal", "masculine", "pejorative"], "ipa": [], "relations": []}
+{"word": "dar ruim", "pos": "phrase", "tags": ["colloquial", "verb"], "ipa": [], "relations": []}
+{"word": "zoação", "pos": "noun", "tags": ["Brazil", "colloquial", "feminine"], "ipa": [], "relations": []}
+{"word": "picolé de chuchu", "pos": "phrase", "tags": ["Brazil", "adjectival", "informal"], "ipa": [], "relations": []}
+{"word": "se duvidar", "pos": "phrase", "tags": ["adverbial", "informal"], "ipa": [], "relations": []}
+{"word": "se bobear", "pos": "phrase", "tags": ["adverbial", "informal"], "ipa": [], "relations": []}
+{"word": "passar pano", "pos": "phrase", "tags": ["Brazil", "informal", "verb"], "ipa": [], "relations": []}
+{"word": "pelo amor de Deus", "pos": "phrase", "tags": ["colloquial", "interjection"], "ipa": [], "relations": []}
+{"word": "Gael", "pos": "noun", "tags": ["masculine", "poetic", "rare"], "ipa": [], "relations": []}
+{"word": "pipiu", "pos": "noun", "tags": ["Paraíba", "Rio de Janeiro", "colloquial", "masculine"], "ipa": [], "relations": []}
+{"word": "primeiro mundo", "pos": "phrase", "tags": ["informal", "masculine", "substantive"], "ipa": [], "relations": []}
+{"word": "terceiro mundo", "pos": "phrase", "tags": ["informal", "masculine", "substantive"], "ipa": [], "relations": []}
+{"word": "m'", "pos": "pron", "tags": ["poetic"], "ipa": [], "relations": []}
+{"word": "toma lá, dá cá", "pos": "phrase", "tags": ["colloquial", "masculine", "substantive"], "ipa": [], "relations": []}
+{"word": "banhista", "pos": "adj", "tags": ["Alagoas", "common", "dual", "informal"], "ipa": [], "relations": []}
+{"word": "banhista", "pos": "noun", "tags": ["Alagoas", "common", "dual", "informal"], "ipa": [], "relations": []}
+{"word": "nota preta", "pos": "phrase", "tags": ["Brazil", "feminine", "informal", "substantive"], "ipa": [], "relations": []}
+{"word": "morte morrida", "pos": "phrase", "tags": ["feminine", "informal", "substantive"], "ipa": [], "relations": []}
+{"word": "morte matada", "pos": "phrase", "tags": ["feminine", "informal", "substantive"], "ipa": [], "relations": []}
+{"word": "girumba", "pos": "noun", "tags": ["Brazil", "feminine", "informal"], "ipa": [], "relations": []}
+{"word": "pròs", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "prò", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "pros", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "prumas", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "pruns", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "cuma", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "cumas", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "daquelas", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "acocar", "pos": "verb", "tags": ["Rio Grande do Sul", "Southern-Brazil", "informal"], "ipa": [], "relations": []}
+{"word": "maître d'hôtel", "pos": "phrase", "tags": ["masculine", "substantive"], "ipa": [], "relations": []}
+{"word": "beirola", "pos": "noun", "tags": ["colloquial", "feminine"], "ipa": [], "relations": []}
+{"word": "vrau", "pos": "noun", "tags": ["colloquial", "masculine", "vulgar"], "ipa": [], "relations": []}
+{"word": "jogadouro", "pos": "noun", "tags": ["colloquial", "masculine"], "ipa": [], "relations": []}
+{"word": "chinelear", "pos": "verb", "tags": ["Rio Grande do Sul", "informal"], "ipa": [], "relations": []}
+{"word": "delirante", "pos": "adj", "tags": ["common", "dual", "informal"], "ipa": [], "relations": []}
+{"word": "carinhar", "pos": "verb", "tags": ["colloquial", "direct", "transitive"], "ipa": [], "relations": []}
+{"word": "escrevido", "pos": "verb", "tags": ["colloquial", "form-of"], "ipa": [], "relations": [["form_of", "escrito"]]}
+{"word": "ligar o foda-se", "pos": "phrase", "tags": ["Brazil", "colloquial", "verb"], "ipa": [], "relations": []}
+{"word": "pé no saco", "pos": "phrase", "tags": ["colloquial", "masculine", "substantive"], "ipa": [], "relations": []}
+{"word": "mundrunga", "pos": "noun", "tags": ["Northeast-Brazil", "informal"], "ipa": [], "relations": []}
+{"word": "raçudo", "pos": "adj", "tags": ["colloquial", "masculine"], "ipa": [], "relations": []}
+{"word": "botar a mão", "pos": "phrase", "tags": ["indirect", "informal", "transitive", "verb"], "ipa": [], "relations": []}
+{"word": "sex bomb", "pos": "phrase", "tags": ["colloquial", "substantive"], "ipa": [], "relations": []}
+{"word": "de vez em nunca", "pos": "phrase", "tags": ["adverbial", "colloquial"], "ipa": [], "relations": []}
+{"word": "caixas-d'água", "pos": "noun", "tags": ["feminine", "form-of"], "ipa": [], "relations": [["form_of", "caixa-d'água"]]}
+{"word": "fricote", "pos": "noun", "tags": ["Brazil", "informal", "masculine"], "ipa": [], "relations": []}
+{"word": "expluir", "pos": "verb", "tags": ["intransitive", "poetic", "uncommon"], "ipa": [], "relations": []}
+{"word": "dena'ina", "pos": "noun", "tags": ["masculine"], "ipa": [], "relations": []}
+{"word": "japa", "pos": "noun", "tags": ["Brazil", "colloquial", "common", "dual"], "ipa": [], "relations": []}
+{"word": "japa", "pos": "noun", "tags": ["Brazil", "colloquial", "masculine"], "ipa": [], "relations": []}
+{"word": "chochar", "pos": "verb", "tags": ["Brazil", "colloquial", "intransitive"], "ipa": [], "relations": []}
+{"word": "jereré", "pos": "noun", "tags": ["Bahia", "Brazil", "informal", "masculine", "pejorative"], "ipa": [], "relations": []}
+{"word": "de graça", "pos": "phrase", "tags": ["adverbial", "colloquial"], "ipa": [], "relations": []}
+{"word": "manjado", "pos": "adj", "tags": ["Brazil", "informal", "masculine"], "ipa": [], "relations": []}
+{"word": "manopla", "pos": "noun", "tags": ["feminine", "informal"], "ipa": [], "relations": []}
+{"word": "queijo suíço", "pos": "phrase", "tags": ["informal", "masculine", "substantive"], "ipa": [], "relations": []}
+{"word": "fazer uma vaquinha", "pos": "phrase", "tags": ["informal", "verb"], "ipa": [], "relations": []}
+{"word": "i'saka", "pos": "noun", "tags": ["masculine"], "ipa": [], "relations": []}
+{"word": "estar para", "pos": "phrase", "tags": ["colloquial", "verb"], "ipa": [], "relations": []}
+{"word": "cacura", "pos": "noun", "tags": ["feminine", "informal", "pejorative"], "ipa": [], "relations": []}
+{"word": "gozado", "pos": "adj", "tags": ["colloquial", "masculine"], "ipa": [], "relations": []}
+{"word": "complexar", "pos": "verb", "tags": ["direct", "informal", "transitive"], "ipa": [], "relations": []}
+{"word": "nem vem", "pos": "phrase", "tags": ["colloquial", "interjection"], "ipa": [], "relations": []}
+{"word": "tae'", "pos": "noun", "tags": ["masculine"], "ipa": [], "relations": []}
+{"word": "maquinaria", "pos": "noun", "tags": ["archaic", "colloquial", "masculine"], "ipa": ["/ma.ki.naˈɽi.jə/ (coloquial)", "/ma.ki.naˈɾi.jə/ (São Paulo), AFI: /ma.ki.naˈɽi.jə/ (coloquial)", "/ma.ki.naˈɾi.ɐ/", "/ma.kĩ.naˈɾi.ɐ/ (Rio de Janeiro)", "/mɐ.ki.nɐˈɾi.ɐ/ (Luanda)", "/mɐ.ki.nɐˈɾi.ɐ/ (Maputo), AFI: /mɐ.kĩ.nɐˈɾi.ɐ/ (coloquial)", "/mɐ.ki.nɐˈɾi.ɐ/, AFI: /mɐ.ki.naˈɾi.ɐ/ (coloquial)", "/mɐ.kĩ.nɐˈɾi.ɐ/ (coloquial)", "/mə.ki.naˈɾi.ə/ (Díli)"], "relations": []}
+{"word": "n'ko", "pos": "phrase", "tags": ["masculine", "substantive"], "ipa": [], "relations": []}
+{"word": "barata de igreja", "pos": "phrase", "tags": ["common", "dual", "informal", "substantive"], "ipa": [], "relations": []}
+{"word": "ouriçado", "pos": "adj", "tags": ["Brazil", "informal"], "ipa": [], "relations": []}
+{"word": "brocoió", "pos": "noun", "tags": ["Brazil", "Ceará", "informal", "masculine", "obsolete"], "ipa": [], "relations": []}
+{"word": "cabecinha", "pos": "noun", "tags": ["feminine", "informal"], "ipa": [], "relations": []}
+{"word": "dar de bandeja", "pos": "phrase", "tags": ["colloquial", "verb"], "ipa": [], "relations": []}
+{"word": "cornizolo", "pos": "noun", "tags": ["informal", "masculine"], "ipa": [], "relations": []}
+{"word": "véi", "pos": "noun", "tags": ["informal", "masculine"], "ipa": [], "relations": []}
+{"word": "dois-pontos", "pos": "noun", "tags": ["colloquial", "masculine"], "ipa": ["/ˌdojsˈpõ.tus/", "/ˌdojʃˈpõ.tuʃ/"], "relations": []}
+{"word": "àqueles", "pos": "contraction", "tags": ["contraction"], "ipa": ["/a.ˈke.les/", "/a.ˈke.lis/", "/a.ˈke.liʃ/", "/aˈke.lɨʃ/"], "relations": []}
+{"word": "nestes", "pos": "contraction", "tags": ["contraction", "masculine", "plural"], "ipa": ["/ˈnes.tes/", "/ˈnes.t͡ʃiʃ/", "/ˈneʃ.t͡ʃiʃ/", "ˈneʃ.tɨʃ"], "relations": []}
+{"word": "tico e teco", "pos": "phrase", "tags": ["informal", "masculine", "substantive"], "ipa": [], "relations": []}
+{"word": "vítimo", "pos": "noun", "tags": ["Brazil", "colloquial", "ironic", "masculine"], "ipa": [], "relations": []}
+{"word": "achismo", "pos": "noun", "tags": ["Brazil", "informal", "masculine"], "ipa": [], "relations": []}
+{"word": "lelé da cuca", "pos": "phrase", "tags": ["adjectival", "common", "dual", "informal"], "ipa": [], "relations": []}
+{"word": "corpo d'água", "pos": "phrase", "tags": ["masculine", "substantive"], "ipa": [], "relations": []}
+{"word": "soltar a franga", "pos": "phrase", "tags": ["informal", "verb"], "ipa": [], "relations": []}
+{"word": "nesses", "pos": "contraction", "tags": ["contraction"], "ipa": ["/ˈne.ses/ (Região Sul)", "/ˈne.sis/", "/ˈne.siʃ/ (Rio de Janeiro)", "/ˈne.sɨʃ/"], "relations": []}
+{"word": "nessas", "pos": "contraction", "tags": ["contraction"], "ipa": ["/ˈnɛ.sas/", "/ˈnɛ.sɐs/", "/ˈnɛ.sɐʃ/"], "relations": []}
+{"word": "galinha-d'água", "pos": "noun", "tags": ["Bahia", "Brazil", "Rio Grande do Sul", "feminine"], "ipa": [], "relations": []}
+{"word": "dedurar", "pos": "verb", "tags": ["Brazil", "direct", "informal", "transitive"], "ipa": [], "relations": []}
+{"word": "panos de bunda", "pos": "phrase", "tags": ["colloquial", "masculine", "plural", "substantive"], "ipa": [], "relations": []}
+{"word": "maratonar", "pos": "verb", "tags": ["colloquial", "intransitive", "transitive"], "ipa": ["/ma.ɾa.toˈna(ɻ)/ (Região Sul)", "/ma.ɾa.toˈna(ɾ)/ (São Paulo)", "/ma.ɾa.toˈna(ʁ)/ [ma.ɾa.toˈna(h)]", "/ma.ɾa.toˈna(ʁ)/ [ma.ɾa.toˈna(χ)] (Rio de Janeiro)", "/mɐ.ɾɐ.tuˈna.ɾi/ (Sul)", "/mɐ.ɾɐ.tuˈnaɾ/"], "relations": []}
+{"word": "naquela", "pos": "contraction", "tags": ["contraction"], "ipa": ["/naˈkɛ.la/", "/naˈkɛ.lɐ/", "/nɐˈkɛ.lɐ/"], "relations": []}
+{"word": "naquelas", "pos": "contraction", "tags": ["contraction"], "ipa": ["/naˈkɛ.las/", "/naˈkɛ.lɐs/", "/naˈkɛ.lɐʃ/", "/nɐˈkɛ.lɐʃ/"], "relations": []}
+{"word": "caçar conversa", "pos": "phrase", "tags": ["Brazil", "informal", "verb"], "ipa": [], "relations": []}
+{"word": "inzoneiro", "pos": "adj", "tags": ["Brazil", "informal", "masculine"], "ipa": [], "relations": []}
+{"word": "doutrem", "pos": "contraction", "tags": ["contraction"], "ipa": ["/ˈdo(w)trɐ̃j̃/"], "relations": []}
+{"word": "dalguma", "pos": "contraction", "tags": ["contraction"], "ipa": ["/dalˈɡu.mɐ/ [daɫˈɣu.mɐ]", "/dawˈɡu.ma/ [daʊ̯ˈɡu.ma]", "/dawˈɡũ.mɐ/ [daʊ̯ˈɡũ.mɐ]"], "relations": []}
+{"word": "dalguns", "pos": "contraction", "tags": ["contraction"], "ipa": ["/dalˈɡũʃ/ [daɫˈɣũʃ]", "/dawˈɡũs/ [daʊ̯ˈɡũs]", "/dawˈɡũʃ/ [daʊ̯ˈɡũʃ]"], "relations": []}
+{"word": "dalgumas", "pos": "contraction", "tags": ["contraction"], "ipa": ["/dalˈɡu.mɐʃ/ [daɫˈɣu.mɐʃ]", "/dawˈɡu.mas/ [daʊ̯ˈɡu.mas]", "/dawˈɡũ.mɐs/ [daʊ̯ˈɡũ.mɐs]", "/dawˈɡũ.mɐʃ/ [daʊ̯ˈɡũ.mɐʃ]"], "relations": []}
+{"word": "trintar", "pos": "verb", "tags": ["informal", "intransitive"], "ipa": [], "relations": []}
+{"word": "chegar aos finalmentes", "pos": "phrase", "tags": ["Brazil", "colloquial", "figuratively", "verb"], "ipa": ["/ʃeˈɡa(ɾ) aws fi.nawˈmẽ.t͡ʃis/"], "relations": []}
+{"word": "nareba", "pos": "noun", "tags": ["colloquial", "feminine"], "ipa": [], "relations": []}
+{"word": "mimimi", "pos": "noun", "tags": ["Brazil", "colloquial", "masculine"], "ipa": [], "relations": []}
+{"word": "mimizento", "pos": "adj", "tags": ["Brazil", "colloquial", "masculine", "singular"], "ipa": [], "relations": []}
+{"word": "papa-anjo", "pos": "noun", "tags": ["Brazil", "colloquial", "feminine", "masculine"], "ipa": [], "relations": []}
+{"word": "olho-d'água", "pos": "noun", "tags": ["masculine"], "ipa": [], "relations": []}
+{"word": "morde e assopra", "pos": "phrase", "tags": ["informal", "substantive"], "ipa": [], "relations": []}
+{"word": "pirulitar-se", "pos": "verb", "tags": ["informal"], "ipa": [], "relations": []}
+{"word": "dorameiro", "pos": "noun", "tags": ["informal", "masculine"], "ipa": [], "relations": []}
+{"word": "dorameiro", "pos": "adj", "tags": ["informal", "masculine"], "ipa": [], "relations": []}
+{"word": "fanfiqueiro", "pos": "noun", "tags": ["Brazil", "colloquial", "informal", "masculine", "singular"], "ipa": [], "relations": []}
+{"word": "àqueloutro", "pos": "contraction", "tags": ["contraction", "masculine"], "ipa": [], "relations": []}
+{"word": "aqueloutra", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "entendedores entenderão", "pos": "phrase", "tags": ["informal"], "ipa": [], "relations": []}
+{"word": "bicho-carpinteiro", "pos": "noun", "tags": ["informal", "masculine"], "ipa": [], "relations": []}
+{"word": "olhudo", "pos": "noun", "tags": ["colloquial", "masculine"], "ipa": [], "relations": []}
+{"word": "queixudo", "pos": "noun", "tags": ["informal", "masculine"], "ipa": [], "relations": []}
+{"word": "queixudo", "pos": "adj", "tags": ["informal", "masculine"], "ipa": [], "relations": []}
+{"word": "docinho", "pos": "noun", "tags": ["Southern-Brazil", "informal", "masculine"], "ipa": ["/doˈsĩ.ɲu/", "/duˈsi.ɲu/"], "relations": []}
+{"word": "cosquento", "pos": "adj", "tags": ["Brazil", "informal", "masculine", "singular"], "ipa": [], "relations": []}
+{"word": "bambambã", "pos": "noun", "tags": ["Brazil", "colloquial", "common", "pejorative", "singular"], "ipa": [], "relations": []}
+{"word": "turistar", "pos": "verb", "tags": ["informal"], "ipa": [], "relations": []}
+{"word": "pãe", "pos": "noun", "tags": ["colloquial", "feminine", "masculine"], "ipa": [], "relations": []}
+{"word": "climão", "pos": "noun", "tags": ["informal", "masculine"], "ipa": [], "relations": []}
+{"word": "entregar a rapadura", "pos": "phrase", "tags": ["Brazil", "Rio Grande do Sul", "informal", "verb"], "ipa": [], "relations": []}
+{"word": "torta de climão", "pos": "phrase", "tags": ["feminine", "informal", "substantive"], "ipa": [], "relations": []}
+{"word": "quengaral", "pos": "noun", "tags": ["Brazil", "colloquial", "masculine"], "ipa": [], "relations": []}
+{"word": "hiperbibasmo", "pos": "noun", "tags": ["masculine", "poetic"], "ipa": ["/i.peʁ.biˈbaz.mu/ [i.peɦ.biˈbaz.mu]", "/i.pɨɾ.biˈbaʒ.mu/ [i.pɨɾ.βiˈβaʒ.mu]"], "relations": []}
+{"word": "dar nome aos bois", "pos": "phrase", "tags": ["Brazil", "colloquial", "figuratively", "verb"], "ipa": ["/ˈda(ɻ) ˈno.me awz ˈbojs/ [ˈda(ɻ) ˈno.me aʊ̯z ˈboɪ̯s] (Região Sul)", "/ˈda(ɾ) ˈnõ.mi awz ˈbojs/ [ˈda(ɾ) ˈnõ.mi aʊ̯z ˈboɪ̯s] (São Paulo)", "/ˈda(ʁ) ˈnõ.mi awz ˈbojs/ [ˈda(h) ˈnõ.mi aʊ̯z ˈboɪ̯s]", "/ˈda(ʁ) ˈnõ.mi awʒ ˈbojʃ/ [ˈda(χ) ˈnõ.mi aʊ̯ʒ ˈboɪ̯ʃ] (Rio de Janeiro)"], "relations": []}
+{"word": "pandã", "pos": "noun", "tags": ["informal", "masculine", "singular"], "ipa": [], "relations": []}
+{"word": "chupada", "pos": "noun", "tags": ["Brazil", "colloquial", "feminine", "vulgar"], "ipa": ["/ʃuˈpa.da/ (Região Sul)", "/ʃuˈpa.dɐ/"], "relations": []}
+{"word": "titica", "pos": "noun", "tags": ["Brazil", "colloquial", "feminine"], "ipa": [], "relations": []}
+{"word": "só a capa do batman", "pos": "phrase", "tags": ["Brazil", "colloquial", "figuratively"], "ipa": ["/ˈsɔ a ˈka.pa do ˈba.t͡ʃi.mɐ̃/ (Região Sul)", "/ˈsɔ a ˈka.pɐ du ˈba.t͡ʃi.mɐ̃/"], "relations": []}
+{"word": "cropar", "pos": "verb", "tags": ["colloquial", "transitive"], "ipa": [], "relations": []}
+{"word": "crebro", "pos": "adj", "tags": ["masculine", "poetic"], "ipa": [], "relations": []}
+{"word": "rola-bosta", "pos": "phrase", "tags": ["Brazil", "colloquial", "masculine", "substantive"], "ipa": ["/ˈʁɔ.la ˈbɔs.ta/ [ˈhɔ.la ˈbɔs.ta] (Região Sul)", "/ˈʁɔ.lɐ ˈbɔs.tɐ/ [ˈhɔ.lɐ ˈbɔs.tɐ]", "/ˈʁɔ.lɐ ˈbɔʃ.tɐ/ [ˈχɔ.lɐ ˈbɔʃ.tɐ] (Rio de Janeiro)"], "relations": []}
+{"word": "aborteiro", "pos": "noun", "tags": ["Brazil", "informal", "masculine", "pejorative", "singular"], "ipa": [], "relations": []}
+{"word": "aborteiro", "pos": "adj", "tags": ["Brazil", "informal", "masculine", "pejorative", "singular"], "ipa": [], "relations": []}
+{"word": "'cê", "pos": "pron", "tags": ["Brazil", "common", "dual", "informal"], "ipa": ["/'se/"], "relations": []}
+{"word": "'cês", "pos": "pron", "tags": ["common", "dual", "form-of", "plural"], "ipa": [], "relations": [["form_of", "'cê"]]}
+{"word": "'s Hertogenbosch", "pos": "noun", "tags": ["feminine"], "ipa": [], "relations": []}
+{"word": "'s-Hertogenbosch", "pos": "noun", "tags": ["feminine"], "ipa": [], "relations": []}
+{"word": "otim", "pos": "noun", "tags": ["Brazil", "informal", "masculine"], "ipa": [], "relations": []}
+{"word": "água com açúcar", "pos": "phrase", "tags": ["Brazil", "adjectival", "colloquial", "invariable"], "ipa": ["/ˈa.ɡwa kõ aˈsu.kaɻ/ (Região Sul)", "/ˈa.ɡwɐ kõ aˈsu.kɐɾ/ (São Paulo)", "/ˈa.ɡwɐ kõ aˈsu.kɐʁ/ [ˈa.ɡwɐ kõ aˈsu.kɐh]", "/ˈa.ɡwɐ kõ aˈsu.kɐʁ/ [ˈa.ɡwɐ kõ aˈsu.kɐχ] (Rio de Janeiro)"], "relations": []}
+{"word": "potocar", "pos": "verb", "tags": ["Brazil", "colloquial", "intransitive"], "ipa": [], "relations": []}
+{"word": "lorotar", "pos": "verb", "tags": ["Brazil", "colloquial", "intransitive"], "ipa": [], "relations": []}
+{"word": "botar os pingos nos is", "pos": "phrase", "tags": ["colloquial", "verb"], "ipa": ["/ˌbɔˈta(ɾ) os ˈpĩ.ɡoz noz ˈis/ (Região Sul)", "/ˌbɔˈta(ɾ) us ˈpĩ.ɡuz nuz ˈis/", "/ˌbɔˈta(ɾ) uʃ ˈpĩ.ɡuʒ nuz ˈiʃ/ (Rio de Janeiro)", "/ˌbɔˈta.ɾi uʃ ˈpĩ.ɡuʒ nuz ˈiʃ/ (Sul)", "/ˌbɔˈtaɾ uʃ ˈpĩ.ɡuʒ nuz ˈiʃ/"], "relations": []}
+{"word": "avoar", "pos": "verb", "tags": ["archaic", "informal", "intransitive"], "ipa": ["/a.voˈa(ɻ)/ (Caipira)", "/a.voˈa(ɾ)/ (São Paulo)", "/a.voˈa(ʁ)/ [a.voˈa(h)]", "/a.voˈa(ʁ)/ [a.voˈa(χ)] (Rio de Janeiro)", "/ɐˈbwaɾ/ [ɐˈβwaɾ] (Norte)", "/ɐˈvwa.ɾi/ (Sul)", "/ɐˈvwaɾ/"], "relations": []}
+{"word": "caraminguá", "pos": "noun", "tags": ["Brazil", "informal", "masculine"], "ipa": [], "relations": []}
+{"word": "caraminguás", "pos": "noun", "tags": ["Brazil", "informal", "masculine", "plural"], "ipa": [], "relations": []}
+{"word": "brecha jurídica", "pos": "phrase", "tags": ["Brazil", "colloquial", "feminine", "substantive"], "ipa": ["/ˈbɾɛ.ʃa ʒuˈɾi.d͡ʒi.ka/ (Região Sul)", "/ˈbɾɛ.ʃɐ ʒuˈɾi.d͡ʒi.kɐ/"], "relations": []}
+{"word": "sinhô-moço", "pos": "noun", "tags": ["Brazil", "informal", "masculine"], "ipa": [], "relations": []}
+{"word": "sinhô", "pos": "noun", "tags": ["Brazil", "informal", "masculine"], "ipa": [], "relations": []}
+{"word": "esculhambação", "pos": "noun", "tags": ["colloquial", "feminine"], "ipa": ["/(i)ʃ.ku.ʎɐ̃.bɐˈsɐ̃w̃/", "/es.ku.ʎɐ̃.baˈsɐ̃w̃/ [es.ku.ʎɐ̃.baˈsɐ̃ʊ̯̃] (Região Sul)", "/is.ku.ʎɐ̃.baˈsɐ̃w̃/ [is.ku.ʎɐ̃.baˈsɐ̃ʊ̯̃], /es.ku.ʎɐ̃.baˈsɐ̃w̃/ [es.ku.ʎɐ̃.baˈsɐ̃ʊ̯̃]", "/iʃ.ku.ʎɐ̃.baˈsɐ̃w̃/ [iʃ.ku.ʎɐ̃.baˈsɐ̃ʊ̯̃], /eʃ.ku.ʎɐ̃.baˈsɐ̃w̃/ [eʃ.ku.ʎɐ̃.baˈsɐ̃ʊ̯̃] (Rio de Janeiro)"], "relations": []}
+{"word": "guaribar", "pos": "verb", "tags": ["Brazil", "colloquial", "direct", "transitive"], "ipa": ["/ɡwɐriˈbar/"], "relations": []}
+{"word": "guaribada", "pos": "noun", "tags": ["Brazil", "Northeast-Brazil", "colloquial", "feminine"], "ipa": ["/ɡwɐriˈbadɐ/"], "relations": []}
+{"word": "dar uma guaribada", "pos": "phrase", "tags": ["Brazil", "colloquial", "verb"], "ipa": [], "relations": []}
+{"word": "medricas", "pos": "noun", "tags": ["Portugal", "common", "informal"], "ipa": [], "relations": []}
+{"word": "medrica", "pos": "noun", "tags": ["Portugal", "common", "dual", "informal"], "ipa": [], "relations": []}
+{"word": "medrincas", "pos": "noun", "tags": ["Portugal", "common", "informal"], "ipa": [], "relations": []}
+{"word": "samicas", "pos": "noun", "tags": ["archaic", "informal", "masculine"], "ipa": [], "relations": []}
+{"word": "fiapento", "pos": "adj", "tags": ["figuratively", "informal"], "ipa": [], "relations": []}
+{"word": "esprital", "pos": "noun", "tags": ["archaic", "colloquial", "masculine"], "ipa": [], "relations": []}
+{"word": "tôdolos", "pos": "contraction", "tags": ["archaic", "colloquial", "contraction", "masculine"], "ipa": [], "relations": []}
+{"word": "varado", "pos": "adj", "tags": ["Brazil", "Rio Grande do Sul", "figuratively", "informal", "masculine"], "ipa": [], "relations": []}
+{"word": "parteiro", "pos": "adj", "tags": ["Northeast-Brazil", "informal", "ironic", "masculine"], "ipa": [], "relations": []}
+{"word": "caiana", "pos": "noun", "tags": ["colloquial", "feminine"], "ipa": ["/kajˈa.nɐ/ (Norte)", "/kajˈɐ.na/ [kaɪ̯ˈɐ.na] (Região Sul)", "/kajˈɐ.nɐ/", "/kajˈɐ̃.nɐ/ [kaɪ̯ˈɐ̃.nɐ]"], "relations": []}
+{"word": "descaroçar", "pos": "verb", "tags": ["direct", "figuratively", "informal", "transitive"], "ipa": [], "relations": []}
+{"word": "cubículo", "pos": "noun", "tags": ["Brazil", "informal", "masculine"], "ipa": [], "relations": []}
+{"word": "três-pontinhos", "pos": "noun", "tags": ["informal", "masculine"], "ipa": [], "relations": []}
+{"word": "Cidade Maravilhosa", "pos": "phrase", "tags": ["feminine", "informal", "substantive"], "ipa": [], "relations": []}
+{"word": "mirantes", "pos": "noun", "tags": ["Brazil", "informal", "masculine", "plural"], "ipa": [], "relations": []}
+{"word": "nalguns", "pos": "contraction", "tags": ["contraction"], "ipa": ["/nalˈɡũʃ/ [naɫˈɣũʃ]", "/nawˈɡũs/ [naʊ̯ˈɡũs]", "/nawˈɡũʃ/ [naʊ̯ˈɡũʃ] (Rio de Janeiro)"], "relations": []}
+{"word": "amical", "pos": "adj", "tags": ["poetic"], "ipa": [], "relations": []}
+{"word": "nalgumas", "pos": "contraction", "tags": ["contraction"], "ipa": ["/nalˈɡu.mɐʃ/ [naɫˈɣu.mɐʃ]", "/nawˈɡu.mas/ [naʊ̯ˈɡu.mas] (Região Sul)", "/nawˈɡũ.mɐs/ [naʊ̯ˈɡũ.mɐs]", "/nawˈɡũ.mɐʃ/ [naʊ̯ˈɡũ.mɐʃ] (Rio de Janeiro)"], "relations": []}
+{"word": "tongo", "pos": "adj", "tags": ["informal", "masculine"], "ipa": [], "relations": []}
+{"word": "tongo", "pos": "noun", "tags": ["informal", "masculine"], "ipa": [], "relations": []}
+{"word": "nalguma", "pos": "contraction", "tags": ["contraction"], "ipa": ["/nalˈɡu.mɐ/ [naɫˈɣu.mɐ]", "/nawˈɡu.ma/ [naʊ̯ˈɡu.ma] (Região Sul)", "/nawˈɡũ.mɐ/ [naʊ̯ˈɡũ.mɐ]"], "relations": []}
+{"word": "nalguém", "pos": "contraction", "tags": ["contraction"], "ipa": ["/nalˈɡɐ̃j̃/ [naɫˈɣɐ̃j̃]", "/nawˈɡẽj̃/ [naʊ̯ˈɡẽɪ̯̃]"], "relations": []}
+{"word": "dalguém", "pos": "contraction", "tags": ["contraction"], "ipa": ["/dalˈɡɐ̃j̃/ [daɫˈɣɐ̃j̃]", "/dawˈɡẽj̃/ [daʊ̯ˈɡẽɪ̯̃]"], "relations": []}
+{"word": "saideira", "pos": "noun", "tags": ["Brazil", "feminine", "informal"], "ipa": [], "relations": []}
+{"word": "dalgo", "pos": "contraction", "tags": ["contraction"], "ipa": ["/ˈdal.ɡu/ [ˈdaɫ.ɣu]", "/ˈdaw.ɡo/ [ˈdaʊ̯.ɡo] (Região Sul)", "/ˈdaw.ɡu/ [ˈdaʊ̯.ɡu]"], "relations": []}
+{"word": "inferninho", "pos": "noun", "tags": ["Brazil", "colloquial", "figuratively", "masculine"], "ipa": [], "relations": []}
+{"word": "bolinador", "pos": "noun", "tags": ["colloquial", "pejorative"], "ipa": [], "relations": []}
+{"word": "insanidade", "pos": "noun", "tags": ["colloquial", "feminine"], "ipa": [], "relations": []}
+{"word": "falatório", "pos": "noun", "tags": ["colloquial", "masculine"], "ipa": [], "relations": []}
+{"word": "jogar na parede e chamar de lagartixa", "pos": "phrase", "tags": ["colloquial", "verb"], "ipa": [], "relations": []}
+{"word": "botar a barba de molho", "pos": "phrase", "tags": ["colloquial"], "ipa": [], "relations": []}
+{"word": "botar as barbas de molho", "pos": "phrase", "tags": ["colloquial"], "ipa": [], "relations": []}
+{"word": "colocar as barbas de molho", "pos": "phrase", "tags": ["colloquial"], "ipa": [], "relations": []}
+{"word": "deitar a barba de molho", "pos": "phrase", "tags": ["colloquial"], "ipa": [], "relations": []}
+{"word": "deitar as barbas de molho", "pos": "phrase", "tags": ["colloquial"], "ipa": [], "relations": []}
+{"word": "pôr a barba de molho", "pos": "phrase", "tags": ["colloquial"], "ipa": [], "relations": []}
+{"word": "pôr as barbas de molho", "pos": "phrase", "tags": ["colloquial"], "ipa": [], "relations": []}
+{"word": "colocar a barba de molho", "pos": "phrase", "tags": ["colloquial"], "ipa": [], "relations": []}
+{"word": "ficar esperto", "pos": "phrase", "tags": ["Brazil", "colloquial", "verb"], "ipa": ["/fiˈka(ɾ) esˈpɛɻ.to/ (Região Sul)", "/fiˈka(ɾ) isˈpɛɾ.tu/, /fiˈka(ɾ) esˈpɛɾ.tu/ (São Paulo)", "/fiˈka(ɾ) isˈpɛʁ.tu/ [fiˈka(ɾ) isˈpɛh.tu], /fiˈka(ɾ) esˈpɛʁ.tu/ [fiˈka(ɾ) esˈpɛh.tu]", "/fiˈka(ɾ) iʃˈpɛʁ.tu/ [fiˈka(ɾ) iʃˈpɛχ.tu], /fiˈka(ɾ) eʃˈpɛʁ.tu/ [fiˈka(ɾ) eʃˈpɛχ.tu] (Rio de Janeiro)"], "relations": []}
+{"word": "dar bobeira", "pos": "phrase", "tags": ["Brazil", "colloquial", "verb"], "ipa": ["/ˈda(ɻ) boˈbe(j).ɾa/ [ˈda(ɻ) boˈbe(ɪ̯).ɾa] (Região Sul)", "/ˈda(ɾ) boˈbe(j).ɾɐ/ [ˈda(ɾ) boˈbe(ɪ̯).ɾɐ] (São Paulo)", "/ˈda(ʁ) boˈbe(j).ɾɐ/ [ˈda(h) boˈbe(ɪ̯).ɾɐ]", "/ˈda(ʁ) boˈbe(j).ɾɐ/ [ˈda(χ) boˈbe(ɪ̯).ɾɐ] (Rio de Janeiro)"], "relations": []}
+{"word": "pagodeiro", "pos": "noun", "tags": ["colloquial", "masculine", "popular"], "ipa": [], "relations": []}
+{"word": "forrozeiro", "pos": "adj", "tags": ["colloquial"], "ipa": [], "relations": []}
+{"word": "forrozeiro", "pos": "noun", "tags": ["colloquial", "masculine"], "ipa": [], "relations": []}
+{"word": "rumbeiro", "pos": "noun", "tags": ["colloquial", "masculine"], "ipa": [], "relations": []}
+{"word": "brotinho", "pos": "noun", "tags": ["colloquial", "masculine"], "ipa": [], "relations": []}
+{"word": "virada", "pos": "noun", "tags": ["Brazil", "feminine", "informal"], "ipa": [], "relations": []}
+{"word": "piscada", "pos": "noun", "tags": ["Brazil", "colloquial", "feminine"], "ipa": ["/pisˈka.da/ (Região Sul)", "/pisˈka.dɐ/", "/piʃˈka.dɐ/ (Rio de Janeiro)", "/piʃˈka.dɐ/ [piʃˈka.ðɐ]"], "relations": []}
+{"word": "matusquela", "pos": "noun", "tags": ["informal"], "ipa": [], "relations": []}
+{"word": "matusquela", "pos": "adj", "tags": ["informal"], "ipa": [], "relations": []}
+{"word": "desmiolado", "pos": "adj", "tags": ["informal"], "ipa": [], "relations": []}
+{"word": "desmiolado", "pos": "noun", "tags": ["informal"], "ipa": [], "relations": []}
+{"word": "neura", "pos": "noun", "tags": ["colloquial", "feminine"], "ipa": [], "relations": []}
+{"word": "rima rara", "pos": "phrase", "tags": ["feminine", "poetic", "substantive"], "ipa": [], "relations": []}
+{"word": "esclerosado", "pos": "adj", "tags": ["colloquial", "pejorative"], "ipa": [], "relations": []}
+{"word": "caninha", "pos": "noun", "tags": ["Brazil", "colloquial", "feminine"], "ipa": ["/kaˈni.ɲa/ (Região Sul, São Paulo)", "/kaˈnĩ.ɲɐ/ [kaˈnĩ.j̃ɐ]", "/kã.nˈĩ.ɲɐ/ (Rio de Janeiro)", "/kɐ.nˈi.ɲɐ/ (Luanda)", "/kɐ.nˈi.ɲɐ/ (Maputo), AFI: /kɐ̃.nˈĩ.ɲɐ/ (coloquial)", "/kɐˈni.ɲɐ/", "/kɐ̃.nˈĩ.ɲɐ/ (coloquial)", "/kə.nˈi.ɲə/ (Díli)"], "relations": []}
+{"word": "descaração", "pos": "noun", "tags": ["Brazil", "colloquial", "feminine"], "ipa": ["/des.ka.ɾaˈsɐ̃w̃/ [des.ka.ɾaˈsɐ̃ʊ̯̃]", "/deʃ.ka.ɾaˈsɐ̃w̃/ [deʃ.ka.ɾaˈsɐ̃ʊ̯̃] (Rio de Janeiro)"], "relations": []}
+{"word": "a preço de banana", "pos": "phrase", "tags": ["Brazil", "adverbial", "informal"], "ipa": [], "relations": []}
+{"word": "Juca", "pos": "noun", "tags": ["Brazil", "informal"], "ipa": [], "relations": []}
+{"word": "fogo-fato", "pos": "noun", "tags": ["Brazil", "colloquial", "masculine"], "ipa": [], "relations": []}
+{"word": "dalhures", "pos": "contraction", "tags": ["contraction"], "ipa": ["/daˈʎu.ɾes/ (Região Sul)", "/daˈʎu.ɾis/", "/daˈʎu.ɾiʃ/ (Rio de Janeiro)", "/dɐˈʎu.ɾɨʃ/"], "relations": []}
+{"word": "galinhas-d'água", "pos": "noun", "tags": ["feminine", "form-of", "plural"], "ipa": [], "relations": []}
+{"word": "noutras", "pos": "contraction", "tags": ["contraction"], "ipa": ["/ˈnow.tɾas/ [ˈnoʊ̯.tɾas] (Região Sul)", "/ˈnow.tɾɐs/ [ˈnoʊ̯.tɾɐs]", "/ˈnow.tɾɐʃ/", "/ˈnow.tɾɐʃ/ [ˈnoʊ̯.tɾɐʃ] (Rio de Janeiro)"], "relations": []}
+{"word": "abafadouro", "pos": "noun", "tags": ["colloquial", "masculine"], "ipa": [], "relations": []}
+{"word": "ultriz", "pos": "adj", "tags": ["feminine", "poetic"], "ipa": ["/ulˈtɾiʃ/ [uɫˈtɾiʃ]", "/uwˈtɾis/ [uʊ̯ˈtɾis]", "/uwˈtɾiʃ/ [uʊ̯ˈtɾiʃ] (Rio de Janeiro)"], "relations": []}
+{"word": "lucas", "pos": "noun", "tags": ["Portugal", "colloquial", "common", "dual", "invariable"], "ipa": ["/ˈlu.kas/ (Região Sul)", "/ˈlu.kɐs/", "/ˈlu.kɐʃ/", "/ˈlu.kɐʃ/ (Rio de Janeiro)", "/ˈlu.kəs/ (São Paulo)", "/ˈlu.kəʃ/ (Díli)"], "relations": []}
+{"word": "noutrem", "pos": "contraction", "tags": ["contraction"], "ipa": ["/ˈnow.tɾɐ̃j̃/", "/ˈnow.tɾẽj̃/ [ˈnoʊ̯.tɾẽɪ̯̃]", "/ˈo.tɾɐ̃j̃/ (Sul)", "/ˈow.tɾɐ̃j̃/ (Norte)"], "relations": []}
+{"word": "estoutra", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "estoutras", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "estoutros", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "aqueloutros", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "aqueloutras", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "àqueloutras", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "àqueloutra", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "àqueloutros", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "sobresto", "pos": "contraction", "tags": ["archaic", "contraction"], "ipa": [], "relations": []}
+{"word": "desto", "pos": "contraction", "tags": ["archaic", "contraction"], "ipa": [], "relations": []}
+{"word": "sobreste", "pos": "contraction", "tags": ["contraction"], "ipa": [], "relations": []}
+{"word": "daqueste", "pos": "contraction", "tags": ["archaic", "contraction"], "ipa": [], "relations": []}
+{"word": "daquesta", "pos": "contraction", "tags": ["archaic", "contraction"], "ipa": [], "relations": []}
+{"word": "daquesto", "pos": "contraction", "tags": ["archaic", "contraction"], "ipa": [], "relations": []}
+{"word": "destoutros", "pos": "contraction", "tags": ["contraction", "masculine", "plural"], "ipa": [], "relations": []}
+{"word": "destoutras", "pos": "contraction", "tags": ["contraction", "feminine", "plural"], "ipa": [], "relations": []}
+{"word": "dessoutras", "pos": "contraction", "tags": ["contraction", "feminine", "plural"], "ipa": [], "relations": []}
+{"word": "dessoutra", "pos": "contraction", "tags": ["contraction", "feminine", "singular"], "ipa": [], "relations": []}
+{"word": "dessoutros", "pos": "contraction", "tags": ["contraction", "masculine", "plural"], "ipa": [], "relations": []}
+{"word": "nestoutra", "pos": "contraction", "tags": ["contraction", "feminine", "singular"], "ipa": [], "relations": []}
+{"word": "nestoutras", "pos": "contraction", "tags": ["contraction", "feminine", "plural"], "ipa": [], "relations": []}
+{"word": "nestoutros", "pos": "contraction", "tags": ["contraction", "masculine", "plural"], "ipa": [], "relations": []}
+{"word": "nessoutros", "pos": "contraction", "tags": ["contraction", "masculine", "plural"], "ipa": [], "relations": []}
+{"word": "nessoutras", "pos": "contraction", "tags": ["contraction", "feminine", "plural"], "ipa": [], "relations": []}
+{"word": "nessoutra", "pos": "contraction", "tags": ["contraction", "feminine", "singular"], "ipa": [], "relations": []}
+{"word": "naqueloutras", "pos": "contraction", "tags": ["contraction", "feminine", "plural"], "ipa": [], "relations": []}
+{"word": "naqueloutra", "pos": "contraction", "tags": ["contraction", "feminine", "singular"], "ipa": [], "relations": []}
+{"word": "naqueloutros", "pos": "contraction", "tags": ["contraction", "masculine", "plural"], "ipa": [], "relations": []}
+{"word": "daquel", "pos": "contraction", "tags": ["archaic", "contraction"], "ipa": [], "relations": []}
+{"word": "carne de vinha d'alhos", "pos": "phrase", "tags": ["feminine", "substantive"], "ipa": [], "relations": []}
+{"word": "aselha", "pos": "adj", "tags": ["colloquial", "common", "dual"], "ipa": [], "relations": []}
+{"word": "mico de circo", "pos": "phrase", "tags": ["Brazil", "colloquial", "masculine", "pejorative"], "ipa": ["/ˈmi.ko de ˈsiɻ.ko/ (Região Sul)", "/ˈmi.ku d͡ʒi ˈsiɾ.ku/ (São Paulo)", "/ˈmi.ku d͡ʒi ˈsiʁ.ku/ [ˈmi.ku d͡ʒi ˈsih.ku]", "/ˈmi.ku d͡ʒi ˈsiʁ.ku/ [ˈmi.ku d͡ʒi ˈsiχ.ku] (Rio de Janeiro)"], "relations": []}
+{"word": "emboleiro", "pos": "noun", "tags": ["Brazil", "colloquial", "masculine"], "ipa": ["/ĩ.boˈle(j).ɾo/ [ĩ.boˈle(ɪ̯).ɾo] (coloquial)", "/ẽ.boˈle(j).ɾo/ [ẽ.boˈle(ɪ̯).ɾo] (Região Sul), AFI: /ĩ.boˈle(j).ɾo/ [ĩ.boˈle(ɪ̯).ɾo] (coloquial)", "/ẽ.boˈle(j).ɾu/ [ẽ.boˈle(ɪ̯).ɾu], AFI: /ĩ.boˈle(j).ɾu/ [ĩ.boˈle(ɪ̯).ɾu] (coloquial)"], "relations": []}
+{"word": "mistureba", "pos": "noun", "tags": ["Brazil", "colloquial", "feminine"], "ipa": ["/mis.tuˈɾɛ.ba/ (Região Sul)", "/mis.tuˈɾɛ.bɐ/", "/miʃ.tuˈɾɛ.bɐ/ (Rio de Janeiro)"], "relations": []}
+{"word": "marchante", "pos": "noun", "tags": ["Northeast-Brazil", "Portugal", "archaic", "colloquial", "figuratively", "masculine"], "ipa": ["/mah.ˈʃɐ̃.tʃɪ/ (coloquial)", "/mar.ˈʃã.tɨ/ (Maputo), AFI: /mar.ˈʃãn.θɨ/ (coloquial)", "/mar.ˈʃãn.θɨ/ (coloquial)", "/maɻˈʃɐ̃.t͡ʃi/ (interiorano)", "/maɽ.ˈʃə̃.ti/ (coloquial)", "/maɾ.ˈʃãn.tɨ/ (Luanda)", "/maɾˈʃɐ̃.t͡ʃi/, maɾ.ˈʃə̃.tʃi (São Paulo), AFI: /maɽ.ˈʃə̃.ti/ (coloquial)", "/maʁˈʃɐ̃.te/ [mahˈʃɐ̃.te] (Região Sul)", "/maʁˈʃɐ̃.t͡ʃi/ [mahˈʃɐ̃.t͡ʃi]", "/maʁˈʃɐ̃.t͡ʃi/ [maχˈʃɐ̃.t͡ʃi] (Rio de Janeiro), AFI: /mah.ˈʃɐ̃.tʃɪ/ (coloquial)", "/mɐɾˈt͡ʃɐ̃.tɨ/ (Norte)", "/mɐɾˈʃɐ̃.tɨ/", "/məɾ.ˈʃãntʰ/ (Díli)"], "relations": []}
+{"word": "beregodego", "pos": "noun", "tags": ["informal", "masculine"], "ipa": [], "relations": []}
+{"word": "berego", "pos": "noun", "tags": ["informal", "masculine"], "ipa": [], "relations": []}
+{"word": "pé de cabra", "pos": "phrase", "tags": ["Brazil", "colloquial", "figuratively", "masculine", "substantive"], "ipa": ["/ˈpɛ de ˈka.bɾa/ (Região Sul)", "/ˈpɛ dɨ ˈka.bɾɐ/ [ˈpɛ ðɨ ˈka.βɾɐ]", "/ˈpɛ d͡ʒi ˈka.bɾɐ/", "/ˈpɛ.diˈka.brɐ/ (Maputo), AFI: /ˈpɛ.ðiˈka.brɐ/ (coloquial)", "/ˈpɛ.diˈka.bɽə/ (coloquial)", "/ˈpɛ.diˈka.bɾɐ/ (Luanda)", "/ˈpɛ.dɨˈka.bɾə/ (Díli)", "/ˈpɛ.dʒiˈka.bɾə/ (São Paulo), AFI: /ˈpɛ.diˈka.bɽə/ (coloquial)", "/ˈpɛ.ðiˈka.brɐ/ (coloquial)"], "relations": []}
+{"word": "sanduba", "pos": "noun", "tags": ["informal", "masculine"], "ipa": [], "relations": []}
+{"word": "nesse angu tem caroço", "pos": "phrase", "tags": ["Brazil", "colloquial"], "ipa": ["/ˈne.se ɐ̃ˈɡu ˈtẽj̃ kaˈɾo.so/ [ˈne.se ɐ̃ˈɡu ˈtẽɪ̯̃ kaˈɾo.so] (Região Sul)", "/ˈne.si ɐ̃ˈɡu ˈtẽj̃ kaˈɾo.su/ [ˈne.si ɐ̃ˈɡu ˈtẽɪ̯̃ kaˈɾo.su]"], "relations": []}
+{"word": "paco", "pos": "noun", "tags": ["Brazil", "informal", "masculine"], "ipa": [], "relations": []}
+{"word": "raposar", "pos": "verb", "tags": ["Portugal", "colloquial", "intransitive", "transitive"], "ipa": ["/rɐ.poˈzaɾ/ (Maputo)", "/rə.poˈzaɾ/ (Díli)", "/ɦa.poˈza/ (coloquial)", "/ʁaˌpoˈza(ɻ)/ [haˌpoˈza(ɻ)] (interior paulista)", "/ʁaˌpoˈza(ɾ)/ [haˌpoˈza(ɾ)] (São Paulo)", "/ʁaˌpoˈza(ʁ)/ [haˌpoˈza(h)]", "/ʁaˌpoˈza(ʁ)/ [χaˌpoˈza(χ) (Rio de Janeiro), AFI: /ɦa.poˈza/ (coloquial)", "/ʁɐˌpoˈza.ɾi/ (Sul)", "/ʁɐˌpoˈzaɾ/, /ʀɐ.puˈzaɾ/", "/χɐ.poˈzaɾ/ (Luanda)"], "relations": []}
+{"word": "arraiá", "pos": "noun", "tags": ["colloquial"], "ipa": [], "relations": []}
+{"word": "petrificação", "pos": "noun", "tags": ["colloquial", "feminine", "figuratively"], "ipa": ["/pe.tri.fi.kɐˈsãw/ (Maputo), AFI: /pe.θri.fi.kɐˈsãw/ (coloquial)", "/pe.tɽi.fi.kaˈsə̃w/ (coloquial)", "/pe.tɾi.fi.kaˈsɐ̃w̃/ [pe.tɾi.fi.kaˈsɐ̃ʊ̯̃]", "/pe.tɾi.fi.kaˈsə̃w/ (Rio de Janeiro)", "/pe.tɾi.fi.kaˈsə̃w/ (São Paulo), AFI: /pe.tɽi.fi.kaˈsə̃w/ (coloquial)", "/pe.tɾi.fi.kɐˈsɐ̃w/ (Luanda)", "/pe.θri.fi.kɐˈsãw/ (coloquial)", "/pɨ.tɾi.fi.kɐˈsɐ̃w̃/, AFI: /pɨ.tɾi.fi.kɐˈsɐ̃w/ (coloquial)", "/pɨ.tɾi.fi.kəˈsə̃w/ (Díli)"], "relations": []}
+{"word": "quentão", "pos": "adj", "tags": ["Brazil", "colloquial", "form-of", "masculine"], "ipa": ["/kẽˈtɐ̃w̃/", "/kẽˈtɐ̃w̃/ [kẽˈtɐ̃ʊ̯̃]"], "relations": [["form_of", "aumentativo"]]}
+{"word": "quentona", "pos": "adj", "tags": ["Brazil", "colloquial", "feminine", "form-of"], "ipa": [], "relations": [["form_of", "aumentativo"]]}
+{"word": "quentonas", "pos": "adj", "tags": ["Brazil", "colloquial", "feminine", "form-of", "plural"], "ipa": [], "relations": [["form_of", "aumentativo"]]}
+{"word": "quentões", "pos": "adj", "tags": ["Brazil", "colloquial", "form-of", "masculine", "plural"], "ipa": [], "relations": [["form_of", "aumentativo"]]}
+{"word": "chutar o balde", "pos": "phrase", "tags": ["Brazil", "colloquial", "verb"], "ipa": ["/ʃuˈta(ɾ) u ˈbaw.d͡ʒi/ [ʃuˈta(ɾ) u ˈbaʊ̯.d͡ʒi]"], "relations": []}
+{"word": "pitaque", "pos": "noun", "tags": ["Brazil", "colloquial", "masculine"], "ipa": ["/piˈta.ki/"], "relations": []}
+{"word": "ficante", "pos": "adj", "tags": ["Brazil", "informal"], "ipa": [], "relations": []}
+{"word": "ficante", "pos": "noun", "tags": ["Brazil", "common", "dual", "informal"], "ipa": [], "relations": []}
+{"word": "cominho", "pos": "noun", "tags": ["Brazil", "Portugal", "colloquial", "masculine"], "ipa": ["/koˈmi.ɲu/ (Maputo), AFI: /kõˈmĩ.ɲʊ/ (coloquial)", "/koˈmi.ɲʊ/ (Díli, Luanda)", "/koˈmi.ɲʊ/ (São Paulo)", "/koˈmĩ.ɲu/ [koˈmĩ.j̃u]", "/kuˈmi.ɲu/", "/kõˈmĩ.ɲʊ/ (Rio de Janeiro)", "/kõˈmĩ.ɲʊ/ (coloquial)"], "relations": []}
+{"word": "cordada", "pos": "noun", "tags": ["Brazil", "colloquial", "feminine"], "ipa": ["/koɻˈda.dɐ/ (interior)", "/koɾˈda.dɐ/ (São Paulo)", "/koʁˈda.dɐ (Rio de Janeiro)", "/koʁˈda.dɐ/ [koɦˈda.dɐ]", "/kuɾˈda.dɐ/ (Sul)", "/kuɾˈda.dɐ/ [kuɾˈða.ðɐ]"], "relations": []}
+{"word": "arvoreiro", "pos": "adj", "tags": ["Brazil", "colloquial", "masculine"], "ipa": [], "relations": []}
+{"word": "raspão", "pos": "noun", "tags": ["Brazil", "colloquial", "masculine"], "ipa": ["/raʃˈpãw/ (Maputo)", "/rəʃˈpə̃w/ (Díli)", "/xasˈpə̃w/ (São Paulo), AFI: /ʁasˈpə̃w/ (coloquial)", "/ɦaʃˈpɐ̃w/ (coloquial)", "/ʀɐʃˈpɐ̃w/ (Lisboa)", "/ʁasˈpɐ̃w̃/ [hasˈpɐ̃ʊ̯̃]", "/ʁasˈpə̃w/ (coloquial)", "/ʁaʃˈpɐ̃w̃/ [χaʃˈpɐ̃ʊ̯̃] (Rio de Janeiro), AFI: /ɦaʃˈpɐ̃w/ (coloquial)", "/ʁɐʃˈpɐ̃w̃/", "/χaʃˈpɐ̃w/ (Luanda)"], "relations": []}
+{"word": "raposada", "pos": "noun", "tags": ["colloquial", "feminine", "figuratively"], "ipa": ["// (São Paulo)", "/ʁa.poˈza.dɐ/ [ha.poˈza.dɐ]", "/ʁa.poˈza.dɐ/ [χa.poˈza.dɐ] (Rio de Janeiro)", "/ʁɐ.puˈza.dɐ/ (Sul)", "/ʁɐ.puˈza.dɐ/ [ʁɐ.puˈza.ðɐ]"], "relations": []}
+{"word": "’", "pos": "symbol", "tags": [], "ipa": [], "relations": []}
+{"word": "mata-piolho", "pos": "noun", "tags": ["Brazil", "colloquial", "masculine"], "ipa": ["/ˌma.tɐ.piˈo.ʎu/; AFI: /ˌma.tɐˈpjo.ʎu/ (coloquial)", "/ˌma.tɐˈpjo.ʎu/"], "relations": []}
+{"word": "tz'utujil", "pos": "noun", "tags": [], "ipa": [], "relations": []}
+{"word": "cauril", "pos": "noun", "tags": ["informal", "masculine"], "ipa": [], "relations": []}
+{"word": "caurim", "pos": "noun", "tags": ["informal", "masculine"], "ipa": [], "relations": []}
+{"word": "calcorrear", "pos": "verb", "tags": ["informal", "intransitive", "transitive"], "ipa": [], "relations": []}
+{"word": "balangar", "pos": "verb", "tags": ["colloquial", "direct", "intransitive", "pronominal", "transitive"], "ipa": ["/ba.lɐ̃ˈɡa(ɻ)/ (interior)", "/ba.lɐ̃ˈɡa(ɾ)/ (São Paulo)", "/ba.lɐ̃ˈɡa(ʁ)/ [ba.lɐ̃ˈɡa(h)]", "/ba.lɐ̃ˈɡa(ʁ)/ [ba.lɐ̃ˈɡa(χ)] (Rio de Janeiro)", "/bɐ.lɐ̃ˈɡa.ɾi/ (Sul)", "/bɐ.lɐ̃ˈɡaɾ/"], "relations": []}
+{"word": "balango", "pos": "noun", "tags": ["colloquial", "masculine"], "ipa": ["/baˈlɐ̃.ɡu/", "/bɐˈlɐ̃.ɡu/"], "relations": []}
+{"word": "lacraia-d'água", "pos": "noun", "tags": ["feminine"], "ipa": [], "relations": []}
+{"word": "HDL", "pos": "abbrev", "tags": ["abbreviation", "informal", "masculine"], "ipa": [], "relations": []}
+{"word": "cachorrinho-d'água", "pos": "noun", "tags": ["Brazil", "masculine"], "ipa": [], "relations": []}

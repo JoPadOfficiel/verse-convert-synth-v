@@ -176,7 +176,7 @@ fn audited_compound_lexical(key: &str) -> Option<String> {
         .map(|hints| hints.join(" "))
 }
 
-fn audited_lexical(key: &str) -> Option<String> {
+pub(crate) fn audited_lexical(key: &str) -> Option<String> {
     // Missing accents are a rendering repair after French ownership is
     // established. They must not count as extra language evidence.
     match key {
@@ -1182,7 +1182,7 @@ pub(crate) fn provider_label_is_allowed(left: &str, right: &str, label: Label) -
 }
 
 /// Next attack inside this source row, allowing only touching genuine holds.
-fn next_attack(notes: &[ProjectedNote], head: usize) -> Option<usize> {
+pub(crate) fn next_attack(notes: &[ProjectedNote], head: usize) -> Option<usize> {
     let mut index = head + 1;
     while index < notes.len() && touches(&notes[index - 1], &notes[index]) {
         if source(&notes[index].lyric).is_some()
@@ -1252,7 +1252,7 @@ fn same_source_domain(left: &ProjectedNote, right: &ProjectedNote) -> bool {
         })
 }
 
-fn same_reading_domain(left: &ProjectedNote, right: &ProjectedNote) -> bool {
+pub(crate) fn same_reading_domain(left: &ProjectedNote, right: &ProjectedNote) -> bool {
     same_lane(&left.lyric, &right.lyric) && same_source_domain(left, right)
 }
 
@@ -1283,7 +1283,7 @@ fn same_moved_continuation_domain(left: &ProjectedNote, right: &ProjectedNote) -
 
 /// Only an explicitly owned, touching hold chain can extend a word's boundary.
 /// Bare extension markers never authorize a liaison through unproven notes.
-fn liaison_contact(notes: &[ProjectedNote], tail: usize, next: usize) -> bool {
+pub(crate) fn liaison_contact(notes: &[ProjectedNote], tail: usize, next: usize) -> bool {
     if tail >= next
         || !same_reading_domain(&notes[tail], &notes[next])
         || source(&notes[next].lyric).is_some_and(|s| s.line_break.is_some())
@@ -1887,6 +1887,17 @@ pub(crate) fn contextual_readings(notes: &[ProjectedNote]) -> Vec<Vec<(usize, St
     apply(&mut pronounced, &vec![String::new(); notes.len()]);
     let mut claimed = vec![false; notes.len()];
     let mut result = Vec::new();
+    for group in super::written::matches(notes) {
+        if group.members.len() > 1 && group.hints.len() == group.members.len() {
+            result.push(
+                group
+                    .members
+                    .into_iter()
+                    .zip(group.hints.iter().map(|hint| (*hint).to_owned()))
+                    .collect(),
+            );
+        }
+    }
     for head in 0..notes.len() {
         for layout in LAYOUTS.iter().filter(|layout| !layout.whole_word()) {
             let Some(members) = layout_members(notes, head, layout) else {
@@ -1987,7 +1998,12 @@ pub(crate) fn apply_contextual_reading(
     hint: &str,
     id: &str,
 ) -> Diagnostic {
-    pronounce(note, hint);
+    if super::written::is_fragment(note) {
+        let display = super::written::display(note).unwrap_or_default();
+        shared::pronounce(note, &display, hint);
+    } else {
+        pronounce(note, hint);
+    }
     diagnose(APPLIED, format!(
         "French Millefeuille: matching written lyric provenance across polyphonic members supplies [{hint}]; original lyric ownership and note geometry are preserved."
     ), id)
@@ -2097,6 +2113,42 @@ fn apply_inner(
     let mut changed = vec![false; notes.len()];
     let mut unresolved_word_heads = vec![None; notes.len()];
     let mut unresolved_words = HashMap::<usize, (String, Vec<usize>)>::new();
+    let mut written_members = vec![false; notes.len()];
+    for group in super::written::matches(notes) {
+        if automatic_recovery
+            && !group
+                .members
+                .iter()
+                .all(|&i| super::written::french_owner(&notes[i]))
+        {
+            continue;
+        }
+        let head = group.members[0];
+        let available = group
+            .members
+            .iter()
+            .all(|&i| matches!(notes[i].lyric, ProjectedLyric::Source(_)));
+        if !available {
+            continue;
+        }
+        for &i in &group.members {
+            written_members[i] = true;
+        }
+        if group.hints.len() != group.members.len() {
+            diagnostics.push(diagnose(UNSUPPORTED, "Written French contraction has no qualified allocation for this layout; source text was retained.".into(), &note_ids[head]));
+            continue;
+        }
+        for (&i, hint) in group.members.iter().zip(&group.hints) {
+            let display = super::written::display(&notes[i]).unwrap_or_default();
+            shared::pronounce(&mut notes[i], &display, hint);
+            changed[i] = true;
+        }
+        diagnostics.push(diagnose(
+            APPLIED,
+            "Verified written French contraction applied without changing source attacks.".into(),
+            &note_ids[head],
+        ));
+    }
     let fragments = shared::fragments(notes);
     let contextual_blans: Vec<_> = (0..notes.len())
         .filter(|&head| contextual_blan(notes, head))
@@ -2124,10 +2176,16 @@ fn apply_inner(
         }
     }
     for head in 0..notes.len() {
+        if written_members[head] {
+            continue;
+        }
         for layout in LAYOUTS {
             let Some(members) = layout_members(notes, head, layout) else {
                 continue;
             };
+            if members.iter().any(|&i| written_members[i]) {
+                continue;
+            }
             if layout.word.is_empty() {
                 words.extend(
                     members
@@ -2187,6 +2245,9 @@ fn apply_inner(
         })
         .collect();
     for (members, key) in unlinked {
+        if members.iter().any(|&i| written_members[i]) {
+            continue;
+        }
         let Some(hint) = audited_lexical(&key) else {
             continue;
         };
@@ -2200,6 +2261,9 @@ fn apply_inner(
     // native phonemizer's syllable allocation only when every attack has a vowel.
     let complete_words = shared::automatic_words(notes);
     for members in complete_words {
+        if members.iter().any(|&i| written_members[i]) {
+            continue;
+        }
         if !members
             .iter()
             .all(|&member| same_lane(&notes[members[0]].lyric, &notes[member].lyric))
@@ -2241,6 +2305,9 @@ fn apply_inner(
         }
     }
     for index in 0..notes.len() {
+        if written_members[index] {
+            continue;
+        }
         if let Some((head, tail)) = unresolved_noel
             .iter()
             .copied()
@@ -2514,9 +2581,13 @@ fn predict_phrases(
     // Dictionary/layout identities may repair pronunciation (blan -> blanc),
     // but remote tokens must retain the actual source-owned spelling.
     let fragments = shared::fragments(notes);
+    let protected = super::written::protected(notes);
     let tokens: Vec<Option<String>> = words
         .iter()
         .map(|(head, tail, word)| {
+            if (*head..=*tail).any(|i| protected[i]) {
+                return None;
+            }
             let attacks: Vec<_> = (*head..=*tail)
                 .filter(|&i| source_candidate(&notes[i].lyric).is_some())
                 .collect();

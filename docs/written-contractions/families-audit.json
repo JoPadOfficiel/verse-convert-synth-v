@@ -1,0 +1,20 @@
+{
+  "en": {
+    "ambiguous_base": 9,
+    "candidates": 1375,
+    "entry_sha256": "af62339b795e9b2923019111c914dfe84cc8828e88cbd22b2ef640480835e0ce",
+    "existing": 39,
+    "extract_sha256": "9b0ff9586fa1dde359e643add82504fb80d3f95e1f46163fd1f6b6ca0429c5a5",
+    "new": 827,
+    "reactivated": 39,
+    "unsupported": 500
+  },
+  "fr": {
+    "candidates": 56423,
+    "existing": 71,
+    "extract_sha256": "ffda2c886fb513b8e74aef842ab200930dbbaaeeec3ede240f487e256bb5d815",
+    "new": 400,
+    "reactivated": 0,
+    "unsupported": 55952
+  }
+}

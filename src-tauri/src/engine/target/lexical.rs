@@ -71,6 +71,15 @@ fn lectura_spelling(text: &str) -> Option<String> {
 /// Preserve literal dictionary variants `word(2)` and internal apostrophes.
 pub(crate) fn normalize(text: &str) -> String {
     let text = trim_edges(text);
+    // A final apostrophe in an attested English -in' spelling is lexical.
+    // Unrecognized closing quotes keep the ordinary punctuation behavior.
+    let written = text
+        .trim_end_matches([',', '.', ';', ':', '!', '?', '…'])
+        .to_lowercase()
+        .replace('’', "'");
+    if written.ends_with("in'") && super::written_data::lookup("en", &written).is_some() {
+        return written.nfc().collect();
+    }
     let text =
         if text.chars().count() > 2 && text.starts_with(['\'', '‘']) && text.ends_with(['\'', '’'])
         {
@@ -128,6 +137,19 @@ pub(crate) fn candidate(lyric: &ProjectedLyric) -> Option<String> {
     }
     if text.contains(['[', ']']) || text.trim_start().starts_with(['+', '?']) {
         return None;
+    }
+    let source = source(lyric)?;
+    if source.verse_from_score {
+        if let Some((number, remainder)) = text.split_once('.') {
+            if number == source.verse.to_string() {
+                let key = normalize(remainder);
+                if super::written_data::lookup("fr", &key).is_some()
+                    || super::written_data::lookup("en", &key).is_some()
+                {
+                    return Some(key);
+                }
+            }
+        }
     }
     let key = normalize(text);
     (!key.is_empty()).then_some(key)
@@ -716,10 +738,12 @@ pub(super) fn apply_provider_readings(
     let mut groups = words(original);
     groups.extend(automatic_gapped_words(original));
     let fragments = fragments(original);
+    let protected = super::written::protected(original);
     let mut by_head = std::collections::BTreeMap::new();
     let mut refused = std::collections::BTreeSet::new();
+    let mut claimed = vec![false; original.len()];
     for members in groups {
-        if members.iter().all(|&i| eligible[i])
+        if members.iter().all(|&i| eligible[i] && !protected[i])
             && members
                 .windows(2)
                 .all(|p| p[1] == p[0] + 1 && touches(&original[p[0]], &original[p[1]]))
@@ -742,15 +766,19 @@ pub(super) fn apply_provider_readings(
             if let Some(reading) =
                 reading.filter(|word| crate::engine::language::safe_for_lectura(word))
             {
+                for &index in &members {
+                    claimed[index] = true;
+                }
                 by_head.insert(members[0], (members, reading));
             }
         }
     }
     for i in 0..original.len() {
         if eligible[i]
+            && !protected[i]
             && !fragments[i]
             && standalone_word(&original[i].lyric)
-            && !by_head.values().any(|(members, _)| members.contains(&i))
+            && !claimed[i]
         {
             if let Some(key) = candidate(&original[i].lyric) {
                 let reading = lectura_spelling(&key);
@@ -776,6 +804,7 @@ pub(super) fn apply_provider_readings(
         }
     }
     let groups: Vec<_> = by_head.into_values().collect();
+    let mut superseded_ids = std::collections::HashSet::new();
     let mut diagnostics: Vec<_> = refused.into_iter().map(|i| Diagnostic {
         code: "LECTURA_CONTEXT_REFUSED".into(),
         severity: DiagnosticSeverity::Warning,
@@ -843,7 +872,10 @@ pub(super) fn apply_provider_readings(
         match result {
             Ok(hints) if hints.len() == tokens.len() => {
                 for ((members, key), hint) in groups[start..end].iter().zip(hints) {
-                    if vowel_count(&hint) != members.len()
+                    if (language == "fr" && !super::written::full_reading_allowed(key, &hint))
+                        || (language == "en"
+                            && !super::written_data::full_english_allowed(key, &hint))
+                        || vowel_count(&hint) != members.len()
                         || !hint
                             .split_whitespace()
                             .all(|p| p.starts_with(if language == "fr" { "fr/" } else { "en/" }))
@@ -874,22 +906,9 @@ pub(super) fn apply_provider_readings(
                         notes[i].lyric = original[i].lyric.clone();
                     }
                     pronounce_word(notes, members, key, &hint);
-                    local_diagnostics.retain(|d: &Diagnostic| {
-                        let superseded = if language == "fr" {
-                            d.code == super::french::UNSUPPORTED
-                        } else {
-                            matches!(
-                                d.code.as_str(),
-                                super::english::UNSUPPORTED
-                                    | super::english::AMBIGUOUS
-                                    | super::english::VOWEL_MISMATCH
-                            )
-                        };
-                        !superseded
-                            || !members
-                                .iter()
-                                .any(|&i| d.source_id.as_deref() == Some(note_ids[i].as_str()))
-                    });
+                    for &index in members {
+                        superseded_ids.insert(note_ids[index].as_str());
+                    }
                 }
             }
             failure => {
@@ -921,6 +940,23 @@ pub(super) fn apply_provider_readings(
         }
         start = end;
     }
+    local_diagnostics.retain(|d: &Diagnostic| {
+        let superseded = if language == "fr" {
+            d.code == super::french::UNSUPPORTED
+        } else {
+            matches!(
+                d.code.as_str(),
+                super::english::UNSUPPORTED
+                    | super::english::AMBIGUOUS
+                    | super::english::VOWEL_MISMATCH
+            )
+        };
+        !superseded
+            || !d
+                .source_id
+                .as_deref()
+                .is_some_and(|id| superseded_ids.contains(id))
+    });
     diagnostics
 }
 

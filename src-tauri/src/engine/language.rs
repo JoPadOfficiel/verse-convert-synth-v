@@ -331,6 +331,9 @@ fn german_cue(key: &str, membership: [bool; 4]) -> Option<GermanCue> {
     if german_core_anchor(key) {
         return Some(GermanCue::Strong);
     }
+    if crate::engine::target::multilingual_written::german_context_evidence(key) {
+        return Some(GermanCue::Contextual);
+    }
     if has_german_specific_letter(key) && !membership.into_iter().any(|known| known) {
         return Some(GermanCue::Strong);
     }
@@ -488,6 +491,11 @@ fn german_context_is_coherent(
     let mut cues = 0;
     let mut determiner_noun = false;
     for candidate in local_start..local_end {
+        // A bank-dependent contraction cannot supply its own independent
+        // evidence for the German passage.
+        if crate::engine::target::multilingual_written::german_context_evidence(&keys[candidate]) {
+            continue;
+        }
         let membership = lexical_membership(&keys[candidate]);
         let cue = german_cue(&keys[candidate], membership);
         match cue {
@@ -1613,6 +1621,22 @@ fn build_units(notes: &[ProjectedNote], note_ids: &[String]) -> Vec<Unit> {
         .collect();
 
     let mut raw_units: Vec<(Vec<usize>, String)> = Vec::new();
+    let written = crate::engine::target::written::matches(notes);
+    for group in &written {
+        let index = raw_units.len();
+        for &member in &group.members {
+            ownership[member] = Some(index);
+        }
+        let key = group
+            .members
+            .iter()
+            .filter_map(|&i| lexical::raw_text(&notes[i].lyric))
+            .collect::<String>()
+            .trim()
+            .to_lowercase()
+            .replace('’', "'");
+        raw_units.push((group.members.clone(), key));
+    }
     for members in groups {
         if members.is_empty() || members.iter().any(|&index| ownership[index].is_some()) {
             continue;
@@ -2136,8 +2160,13 @@ fn build_units(notes: &[ProjectedNote], note_ids: &[String]) -> Vec<Unit> {
         });
     }
     extend_language_scores(&mut units, notes);
+    let french_layouts: HashSet<&[usize]> = nasal_readings
+        .iter()
+        .map(Vec::as_slice)
+        .chain(written.iter().map(|group| group.members.as_slice()))
+        .collect();
     for unit in &mut units {
-        if nasal_readings.contains(&unit.members) {
+        if french_layouts.contains(unit.members.as_slice()) {
             // Source-qualified nasal layouts have explicit French ownership.
             // Snapshot/manual corrections retain their later precedence.
             unit.set_scores([
