@@ -5,6 +5,14 @@ All notable changes to Verse are documented in this file.
 The project follows [Semantic Versioning](https://semver.org/), and release
 entries are maintained by Release Please from Conventional Commits.
 
+## [0.11.0](https://github.com/JoPadOfficiel/verse-convert-synth-v/compare/v0.10.7...v0.11.0) (2026-12-27)
+
+
+### Features
+
+* **pronunciation:** support written vocal contractions ([4e86259](https://github.com/JoPadOfficiel/verse-convert-synth-v/commit/4e86259f521495da1ba9e7637abc997843abb0ad))
+* **pronunciation:** support written vocal contractions ([5692de9](https://github.com/JoPadOfficiel/verse-convert-synth-v/commit/5692de9c07e7e610993349aedbf94800ececc346))
+
 ## [0.10.7](https://github.com/JoPadOfficiel/verse-convert-synth-v/compare/v0.10.6...v0.10.7) (2026-12-20)
 
 
